@@ -19,3 +19,8 @@ To change what counts as an overlap, edit the domain rule and run its tests. To 
 The MVP has one backend template. Frontend starters, UI components and separately distributed Rails packages are deferred. The example is for local development and loses its bookings on restart.
 
 [Product specification](PRODUCT_SPEC.md)
+
+
+## License
+
+Rails is licensed under the [Apache License 2.0](LICENSE).
