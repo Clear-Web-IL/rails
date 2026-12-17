@@ -1,26 +1,26 @@
 # Rails by Clear Web
 
-Rails generates a standalone backend for an appointment-based business. The generated app uses Clean Architecture so developers and AI coding agents can change booking rules independently of HTTP and storage code.
+Generate a standalone Next.js booking backend with TypeScript and Clean Architecture. The example supports one worker and 30-minute appointments. It stores bookings in memory for local development.
 
-**Status — design stage.** This repository contains the project documentation. The generator and the workflow below are planned.
+## Create a project
 
-## What the MVP generates
+Use Node.js 24 and npm. Run these commands from the directory where you want the new app.
 
-One command takes a project name and creates one backend in its own directory. The project includes the application source, a working booking example, tests and local setup instructions. It runs outside this repository. All booking logic lives in the generated project.
+```sh
+git clone https://github.com/Clear-Web-IL/rails.git
+node rails/create.mjs studio
+cd studio
+npm ci
+npm run check
+npm start
+```
 
-## Try the booking flow
+Choose a new name starting with a lowercase letter and containing only lowercase letters, digits and hyphens. Generation refuses existing paths. The app runs independently of the checkout.
 
-The planned example uses one worker and a fixed appointment duration. Start the backend locally and request a 10:00 appointment through its API. The first request succeeds. A second request for the same time returns a conflict.
+Follow the [booking example](template/README.md) to create your first appointment. Restarting the server clears the schedule.
 
-To change what counts as an overlap, edit the domain rule and run its tests. To replace in-memory storage, implement the application's repository interface. Neither change requires rewriting the HTTP handler.
+## Development
 
-## Scope
+[Architecture](ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-The MVP has one backend template. Frontend starters, UI components and separately distributed Rails packages are deferred. The example is for local development and loses its bookings on restart.
-
-[Product specification](PRODUCT_SPEC.md)
-
-
-## License
-
-Rails is licensed under the [Apache License 2.0](LICENSE).
+Licensed under [Apache 2.0](LICENSE).

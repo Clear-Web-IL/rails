@@ -1,0 +1,9 @@
+# Contributing
+
+Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md) and [MVP acceptance tests](PRODUCT_SPEC.md).
+
+Use Node.js 24. Run `npm ci` and `npm run check` in `template/`. The [app instructions](template/README.md) include a booking request.
+
+Keep changes focused. Cover domain decisions without a server and exercise HTTP mappings through the route. For generator changes, run the root README steps in a fresh directory and confirm that a second run preserves existing files.
+
+Open a pull request linked to the issue with the behavior change, checks run and any remaining limitations.
