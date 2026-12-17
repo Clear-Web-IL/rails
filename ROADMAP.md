@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Phase 1, milestone 1.** We’re designing the booking backend. Next, we’ll turn it into a project developers can generate with one command.
+**Current focus — Phase 1.** Validate the booking backend and generator together in a fresh directory.
 
 ## Goal
 

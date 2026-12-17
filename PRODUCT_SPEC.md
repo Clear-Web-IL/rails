@@ -6,11 +6,11 @@
 
 Rails generates one standalone backend application for an appointment-based business. The generated source demonstrates Clean Architecture through a working booking flow. Developers and AI coding agents can extend that source directly.
 
-The MVP excludes UI and separately distributed Rails packages. The workflow and booking example below are proposed acceptance criteria for this narrower scope.
+The MVP excludes UI and separately distributed Rails packages. The workflow and booking example below define acceptance for the MVP.
 
 ## Generation
 
-1. The developer supplies a project name to a single generation command. There is one template and no feature wizard.
+1. From the intended parent directory the developer runs `node /path/to/rails/create.mjs studio` with a new project name. There is one template and no feature wizard.
 2. The generator writes a self-contained project into a new directory. If the destination already exists, it stops without modifying it.
 3. The developer follows the generated README to install dependencies, run tests, start the backend locally and send an example request.
 
@@ -19,6 +19,10 @@ The project contains its own domain rules, use case, HTTP adapter, storage adapt
 ## Smallest working example
 
 Use one worker, one fixed service duration of 30 minutes and in-memory storage. A booking request supplies a start time with a UTC offset. The backend calculates the end time and returns the created appointment with an identifier. Reject missing or invalid times and overlapping appointments. Adjacent appointments are allowed. Restarting the process clears the schedule.
+
+## Implementation
+
+The Next.js App Router exposes `POST /api/appointments`. Send `{"start":"2027-01-05T10:00:00Z"}`. The response contains `id`, `start` and `end`. Times are normalized to UTC. The controller validates input with Zod. Ioctopus wires TypeScript factories to an in-memory repository. Vitest and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
 
 ## Clean Architecture
 
