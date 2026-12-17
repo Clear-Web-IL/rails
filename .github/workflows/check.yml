@@ -1,0 +1,27 @@
+name: Standalone booking backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Generate outside the checkout and verify overwrite protection
+        run: |
+          cd "$RUNNER_TEMP"
+          node "$GITHUB_WORKSPACE/create.mjs" studio
+          cp -r studio before
+          if node "$GITHUB_WORKSPACE/create.mjs" studio; then exit 1; fi
+          diff -r before studio
+      - name: Validate generated application
+        run: |
+          cd "$RUNNER_TEMP/studio"
+          npm ci
+          npm run check
+          npm start &
+          trap 'kill $!' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z"}' http://localhost:3000/api/appointments | grep -F '2027-01-05T10:30:00.000Z'
