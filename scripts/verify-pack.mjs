@@ -125,6 +125,9 @@ try {
     "package.json",
     "AGENTS.md",
     ".gitignore",
+    "docker-compose.yml",
+    "env.example",
+    "drizzle",
   ]) {
     if (!existsSync(join(app, entry))) {
       throw new Error("Generated root is missing " + entry);

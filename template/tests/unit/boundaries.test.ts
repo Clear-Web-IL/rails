@@ -79,6 +79,8 @@ it.each([
   "src/interface-adapters/controllers/appointments/book-appointment.controller.ts",
   "src/application/use-cases/appointments/book-appointment.use-case.ts",
   "src/entities/models/appointment.ts",
+  "src/infrastructure/db/connection.ts",
+  "src/infrastructure/repositories/postgres-appointments.repository.ts",
 ])("allows the shipped %s", async (filePath) => {
   const report = await lintSource(filePath, readFileSync(filePath, "utf8"));
   expect(report.errorCount).toBe(0);

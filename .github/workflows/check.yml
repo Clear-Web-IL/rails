@@ -42,3 +42,53 @@ jobs:
           node-version: 24
       - name: Pack, generate, book and reject a duplicate
         run: npm run pack:check
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rails
+          POSTGRES_PASSWORD: rails
+          POSTGRES_DB: rails
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rails -d rails"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://rails:rails@localhost:5432/rails
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install, migrate twice and run database checks
+        working-directory: template
+        run: |
+          npm ci
+          npm run db:migrate
+          npm run db:migrate
+          npm run test:db
+      - name: Confirm a booking survives a process restart
+        working-directory: template
+        run: |
+          npm run build
+          node node_modules/next/dist/bin/next start -p 3000 &
+          pid=$!
+          trap 'kill $pid' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z"}' http://localhost:3000/api/appointments | grep -F '2027-01-05T10:30:00.000Z'
+          kill $pid
+          wait $pid || true
+          trap - EXIT
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if ! curl -sS -o /dev/null http://127.0.0.1:3000/api/appointments; then break; fi
+            sleep 1
+          done
+          node node_modules/next/dist/bin/next start -p 3000 &
+          pid=$!
+          trap 'kill $pid' EXIT
+          code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z"}' http://localhost:3000/api/appointments)
+          test "$code" = "409"

@@ -8,8 +8,8 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 2. `src/interface-adapters/controllers/appointments/book-appointment.controller.ts` validates the timestamp with Zod, converts it to epoch milliseconds and presents the saved appointment as UTC strings.
 3. `src/application/use-cases/appointments/book-appointment.use-case.ts` asks the domain for a 30-minute interval and calls the application's repository interface. A rejected reservation becomes a slot conflict.
 4. `src/entities/models/appointment.ts` builds the half-open interval and decides whether two intervals overlap. `src/entities/errors/appointment.ts` defines invalid-booking and slot-taken errors.
-5. `src/infrastructure/repositories/appointments.repository.ts` checks the domain overlap predicate and inserts synchronously in one process. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist.
-6. `di/modules/appointments.module.ts` binds the repository and both function factories. `di/container.ts` exposes one schedule per container. Tests can supply a replacement repository.
+5. `src/infrastructure/repositories/appointments.repository.ts` checks the domain overlap predicate and inserts synchronously in one process. `src/infrastructure/repositories/postgres-appointments.repository.ts` inserts inside a transaction and treats an exclusion-constraint conflict as a taken slot. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist.
+6. `di/container.ts` uses the memory adapter unless `DATABASE_URL` is set. `di/modules/appointments.module.ts` binds the repository and both function factories. Tests can supply a replacement repository.
 
 ## Allowed dependencies
 
@@ -21,7 +21,7 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 | src/application/use-cases | repository interfaces, entities |
 | src/application/repositories | repository interfaces, entities |
 | src/entities | entities |
-| src/infrastructure | repository interfaces, entities |
+| src/infrastructure | infrastructure, repository interfaces, entities |
 
 ESLint Boundaries checks local imports during `npm run build`. Domain and application modules use relative imports and stay independent of frameworks. Controllers must not import Next.js or React. Domain and application code must not mention HTTP `Request` or `Response`, including through `globalThis`. Literal dynamic imports of those frameworks are rejected. The tests include valid and forbidden cases.
 
@@ -29,7 +29,9 @@ Unsupported cases that still need review: a dynamic import whose module name is 
 
 ## Replace storage
 
-Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Register the adapter in `di/modules/appointments.module.ts`. Do not change the route, controller or use case to talk to a database. A persistent adapter needs a transaction or exclusion constraint; the in-memory adapter coordinates only within one process.
+Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Register the adapter in `di/container.ts`. Do not change the route, controller or use case to talk to a database. Keep Drizzle and other ORM imports in `src/infrastructure`. The PostgreSQL write boundary is one transaction: take a per-worker advisory lock, then insert. The exclusion constraint rejects overlapping intervals for the same worker. A deadlock is retried. Unexpected database errors must surface unchanged. The in-memory adapter coordinates only within one process.
+
+To persist bookings, copy `env.example` to `.env`, start PostgreSQL with `docker compose up -d --wait`, run `npm run db:migrate`, then start the app with `DATABASE_URL` set. Compose publishes PostgreSQL on port 5433. Stop Compose with `docker compose down`. The named volume keeps rows across a normal Compose restart. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 
 ## Rules that require human review
 

@@ -16,7 +16,7 @@ const allowed = {
   entities: ["entities"],
   ports: ["entities", "ports"],
   cases: ["entities", "ports"],
-  storage: ["entities", "ports"],
+  storage: ["storage", "entities", "ports"],
   controllers: ["entities", "cases"],
 };
 const frameworkImport =
