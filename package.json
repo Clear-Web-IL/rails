@@ -1,0 +1,29 @@
+{
+  "name": "@clearweb/create-rails",
+  "version": "0.1.0-alpha.1",
+  "description": "Generate a standalone Rails booking backend.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "create-rails": "create.mjs"
+  },
+  "files": [
+    "create.mjs",
+    "template",
+    "template/gitignore",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "pack:check": "node scripts/verify-pack.mjs",
+    "release:check": "node scripts/check-release.mjs",
+    "publish:dry": "npm publish --dry-run --tag alpha"
+  }
+}

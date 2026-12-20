@@ -4,7 +4,7 @@ This directory is a standalone booking backend. Read [ARCHITECTURE.md](ARCHITECT
 
 ## Setup and checks
 
-Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run check`. That command type-checks, tests, lints and builds. Run `npm start` for the built API or `npm run dev` for development.
+Use Node.js 24 and npm. Dependencies are installed during generation. From this directory run `npm run check` to type-check, test, lint and build. Run `npm run dev` for development or `npm start` for the built API. If `node_modules` is missing, run `npm ci` first.
 
 Before handing off changes, run `npm run check` again. Follow the booking request in [README.md](README.md) when you need to exercise the API.
 

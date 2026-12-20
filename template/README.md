@@ -1,6 +1,6 @@
 # Appointment backend
 
-Use Node.js 24 and npm. In this directory run `npm ci`, then `npm run check` to type-check, test, lint and build. Run `npm start` for the built API or `npm run dev` for development.
+Use Node.js 24 and npm. The generator installs dependencies from the lockfile. In this directory run `npm run check` to type-check, test, lint and build. Run `npm run dev` for development or `npm start` for the built API. If `node_modules` is missing, run `npm ci` first.
 
 From a second terminal, run this in Bash.
 

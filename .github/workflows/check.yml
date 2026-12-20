@@ -14,14 +14,31 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           node "$GITHUB_WORKSPACE/create.mjs" studio
-          cp -r studio before
+          mkdir before
+          tar -C studio --exclude=node_modules -cf - . | tar -C before -xf -
           if node "$GITHUB_WORKSPACE/create.mjs" studio; then exit 1; fi
-          diff -r before studio
+          diff -r -x node_modules before studio
       - name: Validate generated application
         run: |
           cd "$RUNNER_TEMP/studio"
-          npm ci
           npm run check
           npm start &
           trap 'kill $!' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z"}' http://localhost:3000/api/appointments | grep -F '2027-01-05T10:30:00.000Z'
+      - name: Dry-run the packed generator
+        run: |
+          npm run release:check
+          npm run publish:dry
+  pack:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pack, generate, book and reject a duplicate
+        run: npm run pack:check
