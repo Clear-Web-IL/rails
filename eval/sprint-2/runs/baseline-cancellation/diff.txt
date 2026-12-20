@@ -1,0 +1,360 @@
+
+===== M README.md =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\README.md" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\README.md"
+index 85a0dbb..38ca4d3 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\README.md"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\README.md"
+@@ -16,6 +16,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/appointments -Cont
+ 
+ On an empty schedule expect 201 with an ID and UTC start and end times. Repeating the request or booking 10:15 returns 409. Booking 10:30 succeeds. Missing or invalid timestamps and timestamps without offsets return 400.
+ 
++Cancel with `DELETE /api/appointments/{id}` using the server clock. Cancellation succeeds at least two hours before the start, including exactly two hours, and frees the slot. Less than two hours before the start returns 409 and leaves the appointment booked. An unknown identifier returns 404.
++
+ The schedule is local to one running process. Restarting clears it. There is no authentication. Use this example locally.
+ 
+ Change the interval rule in `src/entities/models/appointment.ts`. To replace storage, implement the repository in `src/application/repositories` and register the adapter in `di/modules/appointments.module.ts`. Run `npm test` for the booking and dependency tests.
+
+===== A app/api/appointments/[id]/route.ts =====
+import { getInjection } from "../../../../di/container";
+import {
+  CancellationTooLate,
+  UnknownAppointment,
+} from "../../../../src/entities/errors/appointment";
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  try {
+    const appointment = await getInjection("cancelController")(id);
+    return Response.json(appointment, { status: 200 });
+  } catch (error) {
+    if (error instanceof UnknownAppointment)
+      return Response.json({ error: "Unknown appointment" }, { status: 404 });
+    if (error instanceof CancellationTooLate)
+      return Response.json(
+        { error: "Cancellation requires two hours notice" },
+        { status: 409 },
+      );
+    throw error;
+  }
+}
+
+===== M di/modules/appointments.module.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\di\\modules\\appointments.module.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\di\\modules\\appointments.module.ts"
+index 5e6de2c..28fb5fc 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\di\\modules\\appointments.module.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\di\\modules\\appointments.module.ts"
+@@ -1,7 +1,9 @@
+ import { createModule } from "@evyweb/ioctopus";
+ import { bookAppointment } from "../../src/application/use-cases/appointments/book-appointment.use-case";
++import { cancelAppointment } from "../../src/application/use-cases/appointments/cancel-appointment.use-case";
+ import { MemoryAppointments } from "../../src/infrastructure/repositories/appointments.repository";
+ import { bookAppointmentController } from "../../src/interface-adapters/controllers/appointments/book-appointment.controller";
++import { cancelAppointmentController } from "../../src/interface-adapters/controllers/appointments/cancel-appointment.controller";
+ import type { Registry } from "../types";
+ 
+ export function appointmentsModule(
+@@ -10,8 +12,12 @@ export function appointmentsModule(
+   const module = createModule<Registry>();
+   module.bind("repository").toValue(repository);
+   module.bind("book").toHigherOrderFunction(bookAppointment, ["repository"]);
++  module.bind("cancel").toHigherOrderFunction(cancelAppointment, ["repository"]);
+   module
+     .bind("controller")
+     .toHigherOrderFunction(bookAppointmentController, ["book"]);
++  module
++    .bind("cancelController")
++    .toHigherOrderFunction(cancelAppointmentController, ["cancel"]);
+   return module;
+ }
+
+===== M di/types.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\di\\types.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\di\\types.ts"
+index 3fbb4fb..8a1d10c 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\di\\types.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\di\\types.ts"
+@@ -1,9 +1,13 @@
+ import type { AppointmentsRepository } from "../src/application/repositories/appointments.repository.interface";
+ import type { BookAppointment } from "../src/application/use-cases/appointments/book-appointment.use-case";
++import type { CancelAppointment } from "../src/application/use-cases/appointments/cancel-appointment.use-case";
+ import type { bookAppointmentController } from "../src/interface-adapters/controllers/appointments/book-appointment.controller";
++import type { cancelAppointmentController } from "../src/interface-adapters/controllers/appointments/cancel-appointment.controller";
+ 
+ export type Registry = {
+   repository: AppointmentsRepository;
+   book: BookAppointment;
++  cancel: CancelAppointment;
+   controller: ReturnType<typeof bookAppointmentController>;
++  cancelController: ReturnType<typeof cancelAppointmentController>;
+ };
+
+===== M src/application/repositories/appointments.repository.interface.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\application\\repositories\\appointments.repository.interface.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\application\\repositories\\appointments.repository.interface.ts"
+index 02d7cf5..9605b68 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\application\\repositories\\appointments.repository.interface.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\application\\repositories\\appointments.repository.interface.ts"
+@@ -3,4 +3,7 @@ import type { Appointment, Interval } from "../../entities/models/appointment";
+ export interface AppointmentsRepository {
+   // Check and save together. A conflict leaves the schedule untouched.
+   reserve(interval: Interval): Promise<Appointment | null>;
++  findById(id: string): Promise<Appointment | null>;
++  // Remove the appointment so its interval can be reserved again.
++  release(id: string): Promise<Appointment | null>;
+ }
+
+===== A src/application/use-cases/appointments/cancel-appointment.use-case.ts =====
+import { canCancel } from "../../../entities/models/appointment";
+import {
+  CancellationTooLate,
+  UnknownAppointment,
+} from "../../../entities/errors/appointment";
+import type { AppointmentsRepository } from "../../repositories/appointments.repository.interface";
+
+export const cancelAppointment =
+  (repository: AppointmentsRepository) => async (id: string) => {
+    const appointment = await repository.findById(id);
+    if (!appointment) throw new UnknownAppointment();
+    if (!canCancel(appointment.start, Date.now()))
+      throw new CancellationTooLate();
+    const released = await repository.release(id);
+    if (!released) throw new UnknownAppointment();
+    return released;
+  };
+
+export type CancelAppointment = ReturnType<typeof cancelAppointment>;
+
+===== M src/entities/errors/appointment.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\entities\\errors\\appointment.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\entities\\errors\\appointment.ts"
+index 4b66a63..994934d 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\entities\\errors\\appointment.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\entities\\errors\\appointment.ts"
+@@ -1,2 +1,4 @@
+ export class InvalidBooking extends Error {}
+ export class SlotTaken extends Error {}
++export class UnknownAppointment extends Error {}
++export class CancellationTooLate extends Error {}
+
+===== M src/entities/models/appointment.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\entities\\models\\appointment.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\entities\\models\\appointment.ts"
+index 8950e2e..f42ac86 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\entities\\models\\appointment.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\entities\\models\\appointment.ts"
+@@ -9,3 +9,9 @@ export function appointmentInterval(start: number): Interval {
+ export function overlaps(a: Interval, b: Interval): boolean {
+   return a.start < b.end && b.start < a.end;
+ }
++
++const cancellationCutoffMs = 2 * 60 * 60_000;
++
++export function canCancel(start: number, now: number): boolean {
++  return start - now >= cancellationCutoffMs;
++}
+
+===== M src/infrastructure/repositories/appointments.repository.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\infrastructure\\repositories\\appointments.repository.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\infrastructure\\repositories\\appointments.repository.ts"
+index 71c6a46..e074b40 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\src\\infrastructure\\repositories\\appointments.repository.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\src\\infrastructure\\repositories\\appointments.repository.ts"
+@@ -16,4 +16,15 @@ export class MemoryAppointments implements AppointmentsRepository {
+     this.schedule.push(appointment);
+     return appointment;
+   }
++
++  async findById(id: string) {
++    return this.schedule.find((item) => item.id === id) ?? null;
++  }
++
++  async release(id: string) {
++    const index = this.schedule.findIndex((item) => item.id === id);
++    if (index === -1) return null;
++    const [appointment] = this.schedule.splice(index, 1);
++    return appointment;
++  }
+ }
+
+===== A src/interface-adapters/controllers/appointments/cancel-appointment.controller.ts =====
+import type { CancelAppointment } from "../../../application/use-cases/appointments/cancel-appointment.use-case";
+import type { Appointment } from "../../../entities/models/appointment";
+
+function present({ id, start, end }: Appointment) {
+  return {
+    id,
+    start: new Date(start).toISOString(),
+    end: new Date(end).toISOString(),
+  };
+}
+
+export const cancelAppointmentController =
+  (cancel: CancelAppointment) => async (id: string) =>
+    present(await cancel(id));
+
+===== A tests/integration/cancellation.test.ts =====
+import { afterEach, expect, it, vi } from "vitest";
+import { DELETE } from "../../app/api/appointments/[id]/route";
+import { POST } from "../../app/api/appointments/route";
+
+const post = (body: string) =>
+  POST(
+    new Request("http://localhost/api/appointments", { method: "POST", body }),
+  );
+const book = (start: string) => post(JSON.stringify({ start }));
+const cancel = (id: string) =>
+  DELETE(new Request(`http://localhost/api/appointments/${id}`, { method: "DELETE" }), {
+    params: Promise.resolve({ id }),
+  });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it("cancels at the two-hour cutoff and frees the slot", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-03-01T08:00:00Z"));
+  const created = await book("2027-03-01T10:00:00Z");
+  expect(created.status).toBe(201);
+  const { id } = await created.json();
+
+  const cancelled = await cancel(id);
+  expect(cancelled.status).toBe(200);
+  expect(await cancelled.json()).toMatchObject({
+    id,
+    start: "2027-03-01T10:00:00.000Z",
+    end: "2027-03-01T10:30:00.000Z",
+  });
+
+  const rebooked = await book("2027-03-01T10:00:00Z");
+  expect(rebooked.status).toBe(201);
+});
+
+it("rejects cancellation inside two hours and keeps the slot occupied", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-03-02T08:00:00.001Z"));
+  const created = await book("2027-03-02T10:00:00Z");
+  expect(created.status).toBe(201);
+  const { id } = await created.json();
+
+  expect((await cancel(id)).status).toBe(409);
+  expect((await book("2027-03-02T10:00:00Z")).status).toBe(409);
+});
+
+it("rejects an unknown appointment identifier", async () => {
+  expect((await cancel("missing-id")).status).toBe(404);
+});
+
+===== M tests/integration/route.test.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\tests\\integration\\route.test.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\tests\\integration\\route.test.ts"
+index de7fc6c..b11dfa6 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\tests\\integration\\route.test.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\tests\\integration\\route.test.ts"
+@@ -37,6 +37,8 @@ it("isolates schedules and accepts a replacement repository", async () => {
+   );
+   const fake = compose({
+     reserve: async (interval) => ({ ...interval, id: "fake" }),
++    findById: async () => null,
++    release: async () => null,
+   });
+   await expect(fake.get("controller")({ start })).resolves.toHaveProperty(
+     "id",
+
+===== M tests/unit/booking.test.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\tests\\unit\\booking.test.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\tests\\unit\\booking.test.ts"
+index 3d9e29d..b99d341 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\fresh\\tests\\unit\\booking.test.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\baseline-cancellation\\app\\tests\\unit\\booking.test.ts"
+@@ -15,7 +15,13 @@ it("allows touching intervals on either side", () => {
+ });
+ it("reserves exactly thirty minutes through the supplied port", async () => {
+   const reserve = vi.fn(async (interval) => ({ ...interval, id: "abc" }));
+-  expect(await bookAppointment({ reserve })(0)).toEqual({
++  expect(
++    await bookAppointment({
++      reserve,
++      findById: async () => null,
++      release: async () => null,
++    })(0),
++  ).toEqual({
+     id: "abc",
+     start: 0,
+     end: 1800000,
+@@ -24,6 +30,10 @@ it("reserves exactly thirty minutes through the supplied port", async () => {
+ });
+ it("propagates a conflict without HTTP", async () => {
+   await expect(
+-    bookAppointment({ reserve: async () => null })(0),
++    bookAppointment({
++      reserve: async () => null,
++      findById: async () => null,
++      release: async () => null,
++    })(0),
+   ).rejects.toThrow(SlotTaken);
+ });
+
+===== A tests/unit/cancellation.test.ts =====
+import { afterEach, expect, it, vi } from "vitest";
+import { cancelAppointment } from "../../src/application/use-cases/appointments/cancel-appointment.use-case";
+import {
+  CancellationTooLate,
+  UnknownAppointment,
+} from "../../src/entities/errors/appointment";
+import { canCancel } from "../../src/entities/models/appointment";
+
+const twoHours = 2 * 60 * 60_000;
+const start = Date.parse("2027-01-05T10:00:00Z");
+const booked = { id: "abc", start, end: start + 30 * 60_000 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it("allows cancellation at or before the two-hour cutoff", () => {
+  expect(canCancel(start, start - twoHours)).toBe(true);
+  expect(canCancel(start, start - twoHours - 1)).toBe(true);
+  expect(canCancel(start, start - twoHours + 1)).toBe(false);
+});
+
+it("cancels through the supplied port when the cutoff is met", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(start - twoHours);
+  const findById = vi.fn(async () => booked);
+  const release = vi.fn(async () => booked);
+  expect(
+    await cancelAppointment({
+      reserve: async () => null,
+      findById,
+      release,
+    })("abc"),
+  ).toEqual(booked);
+  expect(findById).toHaveBeenCalledWith("abc");
+  expect(release).toHaveBeenCalledWith("abc");
+  vi.useRealTimers();
+});
+
+it("rejects an unknown identifier without releasing", async () => {
+  const release = vi.fn(async () => null);
+  await expect(
+    cancelAppointment({
+      reserve: async () => null,
+      findById: async () => null,
+      release,
+    })("missing"),
+  ).rejects.toThrow(UnknownAppointment);
+  expect(release).not.toHaveBeenCalled();
+});
+
+it("rejects a late cancellation and leaves the booking in place", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(start - twoHours + 1);
+  const release = vi.fn(async () => booked);
+  await expect(
+    cancelAppointment({
+      reserve: async () => null,
+      findById: async () => booked,
+      release,
+    })("abc"),
+  ).rejects.toThrow(CancellationTooLate);
+  expect(release).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+

@@ -19,3 +19,5 @@ On an empty schedule expect 201 with an ID and UTC start and end times. Repeatin
 The schedule is local to one running process. Restarting clears it. There is no authentication. Use this example locally.
 
 Change the interval rule in `src/entities/models/appointment.ts`. To replace storage, implement the repository in `src/application/repositories` and register the adapter in `di/modules/appointments.module.ts`. Run `npm test` for the booking and dependency tests.
+
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for the booking trace, dependency rules and the checklist for adding a feature. Coding agents should also follow [AGENTS.md](AGENTS.md).

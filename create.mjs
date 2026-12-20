@@ -31,6 +31,8 @@ for (const entry of [
   "di",
   "tests",
   "README.md",
+  "AGENTS.md",
+  "ARCHITECTURE.md",
   ".gitignore",
   "eslint.config.mjs",
   "tsconfig.json",

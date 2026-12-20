@@ -19,6 +19,36 @@ const allowed = {
   storage: ["entities", "ports"],
   controllers: ["entities", "cases"],
 };
+const frameworkImport =
+  "Keep Next.js and React out of controllers and core layers. Map HTTP in app routes.";
+const httpGlobal =
+  "Keep HTTP Request and Response out of domain and application code.";
+const dynamicFramework = [
+  {
+    selector: "ImportExpression[source.value=/^(next|react)(\\/|$)/]",
+    message: frameworkImport,
+  },
+  {
+    selector:
+      "ImportExpression[source.quasis.0.value.cooked=/^(next|react)(\\/|$)/]",
+    message: frameworkImport,
+  },
+  {
+    selector:
+      "CallExpression[callee.name='require'][arguments.0.value=/^(next|react)(\\/|$)/]",
+    message: frameworkImport,
+  },
+];
+const httpUsage = [
+  { selector: "Identifier[name='Request']", message: httpGlobal },
+  { selector: "Identifier[name='Response']", message: httpGlobal },
+  {
+    selector:
+      "MemberExpression[object.name=/^(globalThis|global|window)$/][property.name=/^(Request|Response)$/]",
+    message: httpGlobal,
+  },
+];
+
 export default [
   {
     files: ["{app,di,src}/**/*.{ts,tsx,js,jsx}"],
@@ -49,6 +79,7 @@ export default [
   },
   {
     files: ["src/{application,entities}/**/*.{ts,tsx,js,jsx}"],
+    languageOptions: { parser },
     rules: {
       "no-restricted-imports": [
         "error",
@@ -62,6 +93,30 @@ export default [
           ],
         },
       ],
+      "no-restricted-syntax": ["error", ...dynamicFramework, ...httpUsage],
+    },
+  },
+  {
+    files: ["src/interface-adapters/controllers/**/*.{ts,tsx,js,jsx}"],
+    languageOptions: { parser },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "next", message: frameworkImport },
+            { name: "react", message: frameworkImport },
+            { name: "react-dom", message: frameworkImport },
+          ],
+          patterns: [
+            {
+              group: ["next/*", "react-dom/*"],
+              message: frameworkImport,
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": ["error", ...dynamicFramework],
     },
   },
 ];

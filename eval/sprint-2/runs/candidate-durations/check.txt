@@ -1,0 +1,3 @@
+npm run check passed.
+tsc --noEmit, 25 tests, lint, and Next.js build succeeded.
+Route: /api/appointments
