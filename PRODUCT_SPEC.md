@@ -18,11 +18,11 @@ The project contains its own domain rules, use case, HTTP adapter, storage adapt
 
 ## Smallest working example
 
-Use one worker, one fixed service duration of 30 minutes and in-memory storage. A booking request supplies a start time with a UTC offset. The backend calculates the end time and returns the created appointment with an identifier. Reject missing or invalid times and overlapping appointments. Adjacent appointments are allowed. Restarting the process clears the schedule.
+Use one worker, one fixed service duration of 30 minutes and in-memory storage by default. A booking request supplies a start time with a UTC offset. The backend calculates the end time and returns the created appointment with an identifier. Reject missing or invalid times and overlapping appointments. Adjacent appointments are allowed. Restarting the default process clears the schedule. Setting `DATABASE_URL` stores appointments in PostgreSQL so they survive a restart.
 
 ## Implementation
 
-The Next.js App Router exposes `POST /api/appointments`. Send `{"start":"2027-01-05T10:00:00Z"}`. The response contains `id`, `start` and `end`. Times are normalized to UTC. The controller validates input with Zod. Ioctopus wires TypeScript factories to an in-memory repository. Vitest and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
+The Next.js App Router exposes `POST /api/appointments`. Send `{"start":"2027-01-05T10:00:00Z"}`. The response contains `id`, `start` and `end`. Times are normalized to UTC. The controller validates input with Zod. Ioctopus wires TypeScript factories to an in-memory repository unless `DATABASE_URL` selects the PostgreSQL adapter. Vitest and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
 
 ## Clean Architecture
 
@@ -41,7 +41,8 @@ The domain has no dependencies on other layers. The application depends on the d
 - Generate a fresh project outside the Rails repository. Follow only its README to run the tests and start the API. Repeat generation at the same path and verify the existing files are unchanged.
 - On an empty schedule, book 10:00 UTC. Expect HTTP 201 and an appointment ending at 10:30. On the same date, 10:00 and 10:15 return 409. A 10:30 booking succeeds. An invalid time returns 400 and creates no appointment.
 - Run the booking tests with a test repository and no HTTP server. Verify the dependency boundaries above and confirm that the HTTP handler delegates booking decisions to the use case.
+- With PostgreSQL, apply migrations twice on a clean database, keep existing rows, reject overlapping writes from concurrent connections and confirm a booking remains after the repository reconnects.
 
 ## Deferred
 
-Frontend starters, UI components, shared Rails packages, selectable modules, multiple workers, service administration, authentication, persistent storage and deployment automation are outside the MVP. The generated example is intended for local development. It makes no production-readiness guarantee.
+Frontend starters, UI components, shared Rails packages, selectable modules, multiple workers, service administration, authentication and deployment automation are outside the MVP. The generated example is intended for local development. It makes no production-readiness guarantee.

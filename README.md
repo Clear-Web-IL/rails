@@ -1,6 +1,6 @@
 # Rails by Clear Web
 
-Generate a standalone Next.js booking backend with TypeScript and Clean Architecture. The example supports one worker and 30-minute appointments. It stores bookings in memory for local development.
+Generate a standalone Next.js booking backend with TypeScript and Clean Architecture. The example supports one worker and 30-minute appointments. It stores bookings in memory by default and can persist them in PostgreSQL.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ curl -i http://localhost:3000/api/appointments -H 'Content-Type: application/jso
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/appointments -ContentType application/json -Body '{"start":"2027-01-05T10:00:00Z"}'
 ```
 
-Expect 201 with an ID and an end time 30 minutes later. Repeating the request returns 409. Restarting the process clears the in-memory schedule.
+Expect 201 with an ID and an end time 30 minutes later. Repeating the request returns 409. Restarting the default process clears the in-memory schedule. The generated README explains how to persist bookings in PostgreSQL.
 
 A first booking should take about five minutes on a machine that already has Node.js 24. Most of that time is the dependency install.
 

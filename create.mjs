@@ -46,6 +46,9 @@ for (const entry of [
   "tsconfig.json",
   "package.json",
   "package-lock.json",
+  "docker-compose.yml",
+  "env.example",
+  "drizzle",
 ]) {
   cpSync(join(source, entry), join(destination, entry), {
     recursive: true,
