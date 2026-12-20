@@ -1,0 +1,5 @@
+template/node_modules/
+template/.next/
+template/coverage/
+template/next-env.d.ts
+template/*.tsbuildinfo

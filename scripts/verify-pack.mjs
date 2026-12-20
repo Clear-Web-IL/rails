@@ -1,0 +1,200 @@
+import { spawn, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const npmCli = [
+  process.env.npm_execpath,
+  join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"),
+  join(
+    dirname(process.execPath),
+    "..",
+    "lib",
+    "node_modules",
+    "npm",
+    "bin",
+    "npm-cli.js",
+  ),
+].find((path) => path && existsSync(path));
+const npmSpawn = (args, cwd, stdio) =>
+  npmCli
+    ? { command: process.execPath, args: [npmCli, ...args], options: { cwd, stdio } }
+    : {
+        command: "npm",
+        args,
+        options: { cwd, stdio, shell: process.platform === "win32" },
+      };
+const runNpm = (args, cwd = root) => {
+  const { command, args: spawnArgs, options } = npmSpawn(args, cwd, "inherit");
+  const result = spawnSync(command, spawnArgs, options);
+  if (result.status !== 0) {
+    throw new Error(command + " " + spawnArgs.join(" ") + " failed");
+  }
+};
+const run = (command, args, cwd = root) => {
+  const result = spawnSync(command, args, {
+    cwd,
+    stdio: "inherit",
+  });
+  if (result.status !== 0) {
+    throw new Error(command + " " + args.join(" ") + " failed");
+  }
+};
+
+runNpm(["pack", "--silent"]);
+const tarball = readdirSync(root).find(
+  (name) => name.startsWith("clearweb-create-rails-") && name.endsWith(".tgz"),
+);
+if (!tarball) {
+  console.error("npm pack did not produce a tarball.");
+  process.exit(1);
+}
+
+const packed = join(root, tarball);
+const work = mkdtempSync(join(tmpdir(), "create-rails-pack-"));
+let server;
+
+const stop = async () => {
+  if (!server?.pid) return;
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"], {
+      stdio: "ignore",
+    });
+  } else {
+    try {
+      process.kill(-server.pid, "SIGTERM");
+    } catch {
+      try {
+        server.kill("SIGTERM");
+      } catch {
+        // The server already exited.
+      }
+    }
+  }
+  await Promise.race([
+    new Promise((resolve) => server.once("exit", resolve)),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+};
+const remove = (path) => {
+  rmSync(path, {
+    recursive: true,
+    force: true,
+    maxRetries: 20,
+    retryDelay: 100,
+  });
+};
+
+try {
+  runNpm(["install", packed], work);
+
+  const generator = join(
+    work,
+    "node_modules",
+    "@clearweb",
+    "create-rails",
+    "create.mjs",
+  );
+  if (!existsSync(generator)) {
+    throw new Error("Packed install did not include the generator executable.");
+  }
+
+  const invalid = spawnSync(process.execPath, [generator, "Studio"], {
+    cwd: work,
+    encoding: "utf8",
+  });
+  if (invalid.status === 0) {
+    throw new Error("Invalid project names must fail.");
+  }
+
+  run(process.execPath, [generator, "studio"], work);
+  const app = join(work, "studio");
+  for (const entry of [
+    "app",
+    "di",
+    "src",
+    "tests",
+    "package.json",
+    "AGENTS.md",
+    ".gitignore",
+  ]) {
+    if (!existsSync(join(app, entry))) {
+      throw new Error("Generated root is missing " + entry);
+    }
+  }
+  if (!existsSync(join(app, "node_modules"))) {
+    throw new Error("Generator did not install dependencies from the lockfile.");
+  }
+  if (existsSync(join(app, "template"))) {
+    throw new Error("Generated app must not nest the template directory.");
+  }
+
+  const before = readdirSync(app).sort().join("\n");
+  const overwrite = spawnSync(process.execPath, [generator, "studio"], {
+    cwd: work,
+    encoding: "utf8",
+  });
+  if (overwrite.status === 0) {
+    throw new Error("Existing destinations must be refused.");
+  }
+  if (readdirSync(app).sort().join("\n") !== before) {
+    throw new Error("Refusing an existing destination changed files.");
+  }
+
+  const port = "3456";
+  const started = npmSpawn(["run", "dev", "--", "-p", port], app, "ignore");
+  server = spawn(started.command, started.args, {
+    ...started.options,
+    detached: process.platform !== "win32",
+  });
+
+  const body = JSON.stringify({ start: "2027-01-05T10:00:00Z" });
+  let created;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      created = await fetch("http://127.0.0.1:" + port + "/api/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      });
+      if (created.ok || created.status === 409) break;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  if (!created || created.status !== 201) {
+    throw new Error("Expected HTTP 201 from the generated booking endpoint.");
+  }
+  const appointment = await created.json();
+  if (appointment.end !== "2027-01-05T10:30:00.000Z") {
+    throw new Error("Unexpected appointment payload: " + JSON.stringify(appointment));
+  }
+  const duplicate = await fetch("http://127.0.0.1:" + port + "/api/appointments", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+  });
+  if (duplicate.status !== 409) {
+    throw new Error("Expected HTTP 409 for a duplicate booking.");
+  }
+  const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
+  if (pkg.name !== "studio") {
+    throw new Error("Generated package name was not rewritten.");
+  }
+  console.log("Packed generator verified in " + work);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+} finally {
+  await stop();
+  remove(work);
+  remove(packed);
+}

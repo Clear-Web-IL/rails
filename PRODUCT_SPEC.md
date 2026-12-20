@@ -10,9 +10,9 @@ The MVP excludes UI and separately distributed Rails packages. The workflow and 
 
 ## Generation
 
-1. From the intended parent directory the developer runs `node /path/to/rails/create.mjs studio` with a new project name. There is one template and no feature wizard.
-2. The generator writes a self-contained project into a new directory. If the destination already exists, it stops without modifying it.
-3. The developer follows the generated README to install dependencies, run tests, start the backend locally and send an example request.
+1. From the intended parent directory the developer runs `npx @clearweb/create-rails@alpha studio` with a new project name. There is one template and no feature wizard. Contributors can also run `node /path/to/rails/create.mjs studio`.
+2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
+3. The developer follows the generated README to run tests, start the backend locally and send an example request.
 
 The project contains its own domain rules, use case, HTTP adapter, storage adapter and tests. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 

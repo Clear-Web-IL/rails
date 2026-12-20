@@ -1,0 +1,38 @@
+name: Release generator
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested package to npm
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check release metadata
+        run: npm run release:check
+      - name: Verify the packed generator
+        run: npm run pack:check
+      - name: Dry-run publication
+        run: npm publish --dry-run --tag alpha
+      - name: Publish
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN is required to publish."
+            exit 1
+          fi
+          npm publish --tag alpha

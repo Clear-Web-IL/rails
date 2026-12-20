@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Phase 1.** Validate the booking backend and generator together in a fresh directory.
+**Current focus — Phase 2.** Persist appointments and prevent concurrent double bookings.
 
 ## Goal
 
