@@ -22,6 +22,17 @@ it("reserves exactly thirty minutes through the supplied port", async () => {
   });
   expect(reserve).toHaveBeenCalledOnce();
 });
+it("uses the substituted domain interval", async () => {
+  const interval = vi.fn((start: number) => ({ start, end: start + 1 }));
+  const reserve = vi.fn(async (value) => ({ ...value, id: "abc" }));
+  expect(await bookAppointment({ reserve }, interval)(10)).toEqual({
+    id: "abc",
+    start: 10,
+    end: 11,
+  });
+  expect(interval).toHaveBeenCalledWith(10);
+  expect(reserve).toHaveBeenCalledWith({ start: 10, end: 11 });
+});
 it("propagates a conflict without HTTP", async () => {
   await expect(
     bookAppointment({ reserve: async () => null })(0),

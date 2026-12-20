@@ -1,0 +1,423 @@
+
+===== M README.md =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\README.md" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\README.md"
+index 3310e6e..73515b8 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\README.md"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\README.md"
+@@ -16,6 +16,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/appointments -Cont
+ 
+ On an empty schedule expect 201 with an ID and UTC start and end times. Repeating the request or booking 10:15 returns 409. Booking 10:30 succeeds. Missing or invalid timestamps and timestamps without offsets return 400.
+ 
++Move an existing appointment with `PATCH /api/appointments/{id}` and the same JSON body. A free slot returns 200 and keeps the 30-minute duration. An overlapping time returns 409 and leaves the original slot unchanged. An unknown ID returns 404. Adjacent slots remain allowed.
++
+ The schedule is local to one running process. Restarting clears it. There is no authentication. Use this example locally.
+ 
+ Change the interval rule in `src/entities/models/appointment.ts`. To replace storage, implement the repository in `src/application/repositories` and register the adapter in `di/modules/appointments.module.ts`. Run `npm test` for the booking and dependency tests.
+
+===== A app/api/appointments/[id]/route.ts =====
+import { getInjection } from "../../../../di/container";
+import {
+  AppointmentNotFound,
+  InvalidBooking,
+  SlotTaken,
+} from "../../../../src/entities/errors/appointment";
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const body = await request.json().catch(() => null);
+  try {
+    const appointment = await getInjection("rescheduleController")(id, body);
+    return Response.json(appointment, { status: 200 });
+  } catch (error) {
+    if (error instanceof InvalidBooking)
+      return Response.json(
+        { error: "Expected ISO start with UTC offset" },
+        { status: 400 },
+      );
+    if (error instanceof AppointmentNotFound)
+      return Response.json({ error: "Unknown appointment" }, { status: 404 });
+    if (error instanceof SlotTaken)
+      return Response.json(
+        { error: "Overlapping appointment" },
+        { status: 409 },
+      );
+    throw error;
+  }
+}
+
+===== M di/modules/appointments.module.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\di\\modules\\appointments.module.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\di\\modules\\appointments.module.ts"
+index 5e6de2c..6cf26e0 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\di\\modules\\appointments.module.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\di\\modules\\appointments.module.ts"
+@@ -1,7 +1,9 @@
+ import { createModule } from "@evyweb/ioctopus";
+ import { bookAppointment } from "../../src/application/use-cases/appointments/book-appointment.use-case";
++import { rescheduleAppointment } from "../../src/application/use-cases/appointments/reschedule-appointment.use-case";
+ import { MemoryAppointments } from "../../src/infrastructure/repositories/appointments.repository";
+ import { bookAppointmentController } from "../../src/interface-adapters/controllers/appointments/book-appointment.controller";
++import { rescheduleAppointmentController } from "../../src/interface-adapters/controllers/appointments/reschedule-appointment.controller";
+ import type { Registry } from "../types";
+ 
+ export function appointmentsModule(
+@@ -13,5 +15,11 @@ export function appointmentsModule(
+   module
+     .bind("controller")
+     .toHigherOrderFunction(bookAppointmentController, ["book"]);
++  module
++    .bind("reschedule")
++    .toHigherOrderFunction(rescheduleAppointment, ["repository"]);
++  module
++    .bind("rescheduleController")
++    .toHigherOrderFunction(rescheduleAppointmentController, ["reschedule"]);
+   return module;
+ }
+
+===== M di/types.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\di\\types.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\di\\types.ts"
+index 3fbb4fb..f2ff6e5 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\di\\types.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\di\\types.ts"
+@@ -1,9 +1,13 @@
+ import type { AppointmentsRepository } from "../src/application/repositories/appointments.repository.interface";
+ import type { BookAppointment } from "../src/application/use-cases/appointments/book-appointment.use-case";
++import type { RescheduleAppointment } from "../src/application/use-cases/appointments/reschedule-appointment.use-case";
+ import type { bookAppointmentController } from "../src/interface-adapters/controllers/appointments/book-appointment.controller";
++import type { rescheduleAppointmentController } from "../src/interface-adapters/controllers/appointments/reschedule-appointment.controller";
+ 
+ export type Registry = {
+   repository: AppointmentsRepository;
+   book: BookAppointment;
+   controller: ReturnType<typeof bookAppointmentController>;
++  reschedule: RescheduleAppointment;
++  rescheduleController: ReturnType<typeof rescheduleAppointmentController>;
+ };
+
+===== M src/application/repositories/appointments.repository.interface.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\application\\repositories\\appointments.repository.interface.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\application\\repositories\\appointments.repository.interface.ts"
+index 02d7cf5..cf818f7 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\application\\repositories\\appointments.repository.interface.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\application\\repositories\\appointments.repository.interface.ts"
+@@ -3,4 +3,9 @@ import type { Appointment, Interval } from "../../entities/models/appointment";
+ export interface AppointmentsRepository {
+   // Check and save together. A conflict leaves the schedule untouched.
+   reserve(interval: Interval): Promise<Appointment | null>;
++  // Unknown id returns undefined. Overlap returns null and keeps the original slot.
++  reschedule(
++    id: string,
++    interval: Interval,
++  ): Promise<Appointment | null | undefined>;
+ }
+
+===== M src/application/use-cases/appointments/book-appointment.use-case.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\application\\use-cases\\appointments\\book-appointment.use-case.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\application\\use-cases\\appointments\\book-appointment.use-case.ts"
+index 84a6292..7421ed8 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\application\\use-cases\\appointments\\book-appointment.use-case.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\application\\use-cases\\appointments\\book-appointment.use-case.ts"
+@@ -7,7 +7,7 @@ import type { AppointmentsRepository } from "../../repositories/appointments.rep
+ 
+ export const bookAppointment =
+   (
+-    repository: AppointmentsRepository,
++    repository: Pick<AppointmentsRepository, "reserve">,
+     interval: (start: number) => Interval = appointmentInterval,
+   ) =>
+   async (start: number) => {
+
+===== A src/application/use-cases/appointments/reschedule-appointment.use-case.ts =====
+import {
+  appointmentInterval,
+  type Interval,
+} from "../../../entities/models/appointment";
+import {
+  AppointmentNotFound,
+  SlotTaken,
+} from "../../../entities/errors/appointment";
+import type { AppointmentsRepository } from "../../repositories/appointments.repository.interface";
+
+export const rescheduleAppointment =
+  (
+    repository: Pick<AppointmentsRepository, "reschedule">,
+    interval: (start: number) => Interval = appointmentInterval,
+  ) =>
+  async (id: string, start: number) => {
+    const appointment = await repository.reschedule(id, interval(start));
+    if (appointment === undefined) throw new AppointmentNotFound();
+    if (!appointment) throw new SlotTaken();
+    return appointment;
+  };
+
+export type RescheduleAppointment = ReturnType<typeof rescheduleAppointment>;
+
+===== M src/entities/errors/appointment.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\entities\\errors\\appointment.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\entities\\errors\\appointment.ts"
+index 4b66a63..5db72ae 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\entities\\errors\\appointment.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\entities\\errors\\appointment.ts"
+@@ -1,2 +1,3 @@
+ export class InvalidBooking extends Error {}
+ export class SlotTaken extends Error {}
++export class AppointmentNotFound extends Error {}
+
+===== M src/entities/models/appointment.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\entities\\models\\appointment.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\entities\\models\\appointment.ts"
+index 8950e2e..1d0e923 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\entities\\models\\appointment.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\entities\\models\\appointment.ts"
+@@ -9,3 +9,13 @@ export function appointmentInterval(start: number): Interval {
+ export function overlaps(a: Interval, b: Interval): boolean {
+   return a.start < b.end && b.start < a.end;
+ }
++
++export function occupiedByOther(
++  appointments: readonly Appointment[],
++  interval: Interval,
++  id: string,
++): boolean {
++  return appointments.some(
++    (appointment) => appointment.id !== id && overlaps(appointment, interval),
++  );
++}
+
+===== M src/infrastructure/repositories/appointments.repository.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\infrastructure\\repositories\\appointments.repository.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\infrastructure\\repositories\\appointments.repository.ts"
+index 71c6a46..ccff5ca 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\src\\infrastructure\\repositories\\appointments.repository.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\src\\infrastructure\\repositories\\appointments.repository.ts"
+@@ -1,6 +1,7 @@
+ import { randomUUID } from "node:crypto";
+ import type { AppointmentsRepository } from "../../application/repositories/appointments.repository.interface";
+ import {
++  occupiedByOther,
+   overlaps,
+   type Appointment,
+   type Interval,
+@@ -16,4 +17,13 @@ export class MemoryAppointments implements AppointmentsRepository {
+     this.schedule.push(appointment);
+     return appointment;
+   }
++
++  async reschedule(id: string, interval: Interval) {
++    const index = this.schedule.findIndex((item) => item.id === id);
++    if (index < 0) return undefined;
++    if (occupiedByOther(this.schedule, interval, id)) return null;
++    const appointment = { ...interval, id };
++    this.schedule[index] = appointment;
++    return appointment;
++  }
+ }
+
+===== A src/interface-adapters/controllers/appointments/reschedule-appointment.controller.ts =====
+import { z } from "zod";
+import type { RescheduleAppointment } from "../../../application/use-cases/appointments/reschedule-appointment.use-case";
+import { InvalidBooking } from "../../../entities/errors/appointment";
+import type { Appointment } from "../../../entities/models/appointment";
+
+const input = z.object({ start: z.iso.datetime({ offset: true }) });
+
+function present({ id, start, end }: Appointment) {
+  return {
+    id,
+    start: new Date(start).toISOString(),
+    end: new Date(end).toISOString(),
+  };
+}
+
+export const rescheduleAppointmentController =
+  (reschedule: RescheduleAppointment) =>
+  async (id: string, body: unknown) => {
+    if (!id) throw new InvalidBooking();
+    const parsed = input.safeParse(body);
+    if (!parsed.success) throw new InvalidBooking();
+    const start = Date.parse(parsed.data.start);
+    if (!Number.isFinite(start)) throw new InvalidBooking();
+    return present(await reschedule(id, start));
+  };
+
+===== A tests/integration/reschedule.route.test.ts =====
+import { expect, it } from "vitest";
+import { POST } from "../../app/api/appointments/route";
+import { PATCH } from "../../app/api/appointments/[id]/route";
+
+const post = (body: string) =>
+  POST(
+    new Request("http://localhost/api/appointments", { method: "POST", body }),
+  );
+const book = (start: string) => post(JSON.stringify({ start }));
+const patch = (id: string, body: string) =>
+  PATCH(
+    new Request(`http://localhost/api/appointments/${id}`, {
+      method: "PATCH",
+      body,
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+const move = (id: string, start: string) =>
+  patch(id, JSON.stringify({ start }));
+
+it("moves an appointment, keeps thirty minutes, and allows a free adjacent slot", async () => {
+  const first = await book("2027-04-10T10:00:00Z");
+  expect(first.status).toBe(201);
+  const original = await first.json();
+  const second = await book("2027-04-10T11:00:00Z");
+  expect(second.status).toBe(201);
+
+  const moved = await move(original.id, "2027-04-10T10:30:00Z");
+  expect(moved.status).toBe(200);
+  expect(await moved.json()).toEqual({
+    id: original.id,
+    start: "2027-04-10T10:30:00.000Z",
+    end: "2027-04-10T11:00:00.000Z",
+  });
+  expect((await book("2027-04-10T10:00:00Z")).status).toBe(201);
+});
+
+it("rejects an overlapping move and keeps the original slot", async () => {
+  const first = await book("2027-04-11T10:00:00Z");
+  expect(first.status).toBe(201);
+  const original = await first.json();
+  expect((await book("2027-04-11T11:00:00Z")).status).toBe(201);
+
+  const rejected = await move(original.id, "2027-04-11T10:45:00Z");
+  expect(rejected.status).toBe(409);
+  expect((await book("2027-04-11T10:00:00Z")).status).toBe(409);
+  expect((await book("2027-04-11T10:30:00Z")).status).toBe(201);
+  expect((await book("2027-04-11T11:00:00Z")).status).toBe(409);
+});
+
+it("rejects an unknown appointment identifier", async () => {
+  expect(
+    (await move("missing-appointment", "2027-04-12T10:00:00Z")).status,
+  ).toBe(404);
+});
+
+it("rejects bad reschedule inputs before moving", async () => {
+  const created = await book("2027-04-13T10:00:00Z");
+  const original = await created.json();
+  for (const body of [
+    "{",
+    "{}",
+    '{"start":"2027-02-30T10:00:00Z"}',
+    '{"start":"2027-04-13T11:00:00"}',
+  ]) {
+    expect((await patch(original.id, body)).status).toBe(400);
+  }
+  expect((await book("2027-04-13T10:00:00Z")).status).toBe(409);
+});
+
+it("keeps existing booking overlap and adjacency rules", async () => {
+  expect((await book("2027-04-14T10:00:00Z")).status).toBe(201);
+  expect((await book("2027-04-14T10:15:00Z")).status).toBe(409);
+  expect((await book("2027-04-14T10:30:00Z")).status).toBe(201);
+});
+
+===== M tests/integration/route.test.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\tests\\integration\\route.test.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\tests\\integration\\route.test.ts"
+index de7fc6c..eb24322 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\tests\\integration\\route.test.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\tests\\integration\\route.test.ts"
+@@ -37,6 +37,7 @@ it("isolates schedules and accepts a replacement repository", async () => {
+   );
+   const fake = compose({
+     reserve: async (interval) => ({ ...interval, id: "fake" }),
++    reschedule: async (_id, interval) => ({ ...interval, id: "fake" }),
+   });
+   await expect(fake.get("controller")({ start })).resolves.toHaveProperty(
+     "id",
+
+===== M tests/unit/boundaries.test.ts =====
+diff --git "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\tests\\unit\\boundaries.test.ts" "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\tests\\unit\\boundaries.test.ts"
+index 2aea798..91b6bf7 100644
+--- "a/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\fresh\\tests\\unit\\boundaries.test.ts"
++++ "b/C:\\Users\\imriw\\AppData\\Local\\Temp\\rails-sprint2-eval\\candidate-rescheduling\\app\\tests\\unit\\boundaries.test.ts"
+@@ -76,8 +76,11 @@ it.each([
+ 
+ it.each([
+   "app/api/appointments/route.ts",
++  "app/api/appointments/[id]/route.ts",
+   "src/interface-adapters/controllers/appointments/book-appointment.controller.ts",
++  "src/interface-adapters/controllers/appointments/reschedule-appointment.controller.ts",
+   "src/application/use-cases/appointments/book-appointment.use-case.ts",
++  "src/application/use-cases/appointments/reschedule-appointment.use-case.ts",
+   "src/entities/models/appointment.ts",
+ ])("allows the shipped %s", async (filePath) => {
+   const report = await lintSource(filePath, readFileSync(filePath, "utf8"));
+
+===== A tests/unit/rescheduling.test.ts =====
+import { expect, it, vi } from "vitest";
+import { rescheduleAppointment } from "../../src/application/use-cases/appointments/reschedule-appointment.use-case";
+import {
+  AppointmentNotFound,
+  SlotTaken,
+} from "../../src/entities/errors/appointment";
+import {
+  appointmentInterval,
+  occupiedByOther,
+  overlaps,
+} from "../../src/entities/models/appointment";
+
+it("treats a new slot as free when it only meets another appointment", () => {
+  const current = { id: "keep", ...appointmentInterval(0) };
+  const other = { id: "other", ...appointmentInterval(appointmentInterval(0).end) };
+  const adjacent = appointmentInterval(other.end);
+  expect(occupiedByOther([current, other], adjacent, current.id)).toBe(false);
+  expect(overlaps(adjacent, other)).toBe(false);
+});
+
+it("treats a new slot as taken when it overlaps another appointment", () => {
+  const current = { id: "keep", ...appointmentInterval(0) };
+  const other = { id: "other", ...appointmentInterval(3_600_000) };
+  const overlapping = appointmentInterval(other.start + 1);
+  expect(occupiedByOther([current, other], overlapping, current.id)).toBe(true);
+});
+
+it("ignores the appointment being moved when checking the new slot", () => {
+  const current = { id: "keep", ...appointmentInterval(0) };
+  const shifted = appointmentInterval(1);
+  expect(overlaps(current, shifted)).toBe(true);
+  expect(occupiedByOther([current], shifted, current.id)).toBe(false);
+});
+
+it("reschedules exactly thirty minutes through the supplied port", async () => {
+  const reschedule = vi.fn(async (_id, interval) => ({
+    ...interval,
+    id: "abc",
+  }));
+  expect(await rescheduleAppointment({ reschedule })("abc", 0)).toEqual({
+    id: "abc",
+    start: 0,
+    end: 1800000,
+  });
+  expect(reschedule).toHaveBeenCalledOnce();
+  expect(reschedule).toHaveBeenCalledWith("abc", { start: 0, end: 1800000 });
+});
+
+it("uses the substituted domain interval", async () => {
+  const interval = vi.fn((start: number) => ({ start, end: start + 1 }));
+  const reschedule = vi.fn(async (_id, value) => ({ ...value, id: "abc" }));
+  expect(
+    await rescheduleAppointment({ reschedule }, interval)("abc", 10),
+  ).toEqual({
+    id: "abc",
+    start: 10,
+    end: 11,
+  });
+  expect(interval).toHaveBeenCalledWith(10);
+  expect(reschedule).toHaveBeenCalledWith("abc", { start: 10, end: 11 });
+});
+
+it("propagates a conflict without HTTP", async () => {
+  await expect(
+    rescheduleAppointment({ reschedule: async () => null })("abc", 0),
+  ).rejects.toThrow(SlotTaken);
+});
+
+it("rejects an unknown appointment without HTTP", async () => {
+  await expect(
+    rescheduleAppointment({ reschedule: async () => undefined })("missing", 0),
+  ).rejects.toThrow(AppointmentNotFound);
+});
+

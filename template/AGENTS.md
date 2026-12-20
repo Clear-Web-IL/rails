@@ -1,0 +1,23 @@
+# Working on this application
+
+This directory is a standalone booking backend. Read [ARCHITECTURE.md](ARCHITECTURE.md) before editing. Paths below are relative to this project.
+
+## Setup and checks
+
+Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run check`. That command type-checks, tests, lints and builds. Run `npm start` for the built API or `npm run dev` for development.
+
+Before handing off changes, run `npm run check` again. Follow the booking request in [README.md](README.md) when you need to exercise the API.
+
+## Booking flow
+
+`POST /api/appointments` is traced in [ARCHITECTURE.md](ARCHITECTURE.md). The 30-minute interval and the overlap rule live in `src/entities/models/appointment.ts`. The use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call that domain interval instead of repeating the duration.
+
+## Adding a feature
+
+Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Keep business rules in entities, ports in application and concrete bindings in `di`. Cover domain decisions without a server, cover use-case coordination with a test repository, and cover HTTP mapping through the route.
+
+## Dependency rules
+
+Respect the import table in [ARCHITECTURE.md](ARCHITECTURE.md). Domain and application modules import only local domain and application files. Controllers must not import Next.js, React or other framework packages. Domain and application code must not use HTTP `Request` or `Response`. Preserve the ESLint checks. Add a failing regression test before changing a rule.
+
+Keep UI, authentication and hosted services out of this example unless the product scope changes.
