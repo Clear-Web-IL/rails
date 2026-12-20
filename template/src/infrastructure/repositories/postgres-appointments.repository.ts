@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { sql } from "drizzle-orm";
-import type { AppointmentsRepository } from "../../application/repositories/appointments.repository.interface";
-import type { Appointment, Interval } from "../../entities/models/appointment";
+import { eq, sql } from "drizzle-orm";
+import type {
+  AppointmentsRepository,
+  Reservation,
+} from "../../application/repositories/appointments.repository.interface";
+import type { Appointment } from "../../entities/models/appointment";
 import type { Database } from "../db/connection";
 import { appointments } from "../db/schema";
-
-const defaultWorker = "default";
 
 function hasCode(error: unknown, code: string) {
   let current = error;
@@ -16,24 +17,35 @@ function hasCode(error: unknown, code: string) {
   return false;
 }
 
+function present(row: typeof appointments.$inferSelect): Appointment {
+  return {
+    id: row.id,
+    workerId: row.workerId,
+    serviceId: row.serviceId,
+    start: row.startAt.getTime(),
+    end: row.endAt.getTime(),
+  };
+}
+
 export class PostgresAppointments implements AppointmentsRepository {
   constructor(private readonly database: Database) {}
 
-  async reserve(interval: Interval) {
+  async reserve(booking: Reservation) {
     for (let attempt = 0; attempt < 5; attempt++) {
-      const appointment: Appointment = { ...interval, id: randomUUID() };
+      const appointment: Appointment = { ...booking, id: randomUUID() };
       try {
         // Serialize writers for one worker, then let the exclusion constraint
         // reject overlaps. The advisory lock is released with the transaction.
         await this.database.db.transaction(async (tx) => {
           await tx.execute(
-            sql`select pg_advisory_xact_lock(hashtextextended(${defaultWorker}, 0))`,
+            sql`select pg_advisory_xact_lock(hashtextextended(${booking.workerId}, 0))`,
           );
           await tx.insert(appointments).values({
             id: appointment.id,
-            workerId: defaultWorker,
-            startAt: new Date(interval.start),
-            endAt: new Date(interval.end),
+            workerId: booking.workerId,
+            serviceId: booking.serviceId,
+            startAt: new Date(booking.start),
+            endAt: new Date(booking.end),
           });
         });
         return appointment;
@@ -44,5 +56,13 @@ export class PostgresAppointments implements AppointmentsRepository {
       }
     }
     throw new Error("Could not reserve the appointment.");
+  }
+
+  async list(workerId: string) {
+    const rows = await this.database.db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.workerId, workerId));
+    return rows.map(present);
   }
 }

@@ -76,11 +76,17 @@ it.each([
 
 it.each([
   "app/api/appointments/route.ts",
+  "app/api/availability/route.ts",
   "src/interface-adapters/controllers/appointments/book-appointment.controller.ts",
+  "src/interface-adapters/controllers/appointments/list-availability.controller.ts",
   "src/application/use-cases/appointments/book-appointment.use-case.ts",
+  "src/application/use-cases/appointments/list-availability.use-case.ts",
   "src/entities/models/appointment.ts",
+  "src/entities/models/schedule.ts",
+  "src/entities/models/service.ts",
   "src/infrastructure/db/connection.ts",
   "src/infrastructure/repositories/postgres-appointments.repository.ts",
+  "src/infrastructure/repositories/postgres-catalog.repository.ts",
 ])("allows the shipped %s", async (filePath) => {
   const report = await lintSource(filePath, readFileSync(filePath, "utf8"));
   expect(report.errorCount).toBe(0);

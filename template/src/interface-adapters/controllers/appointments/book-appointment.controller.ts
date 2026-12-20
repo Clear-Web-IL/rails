@@ -3,11 +3,17 @@ import type { BookAppointment } from "../../../application/use-cases/appointment
 import { InvalidBooking } from "../../../entities/errors/appointment";
 import type { Appointment } from "../../../entities/models/appointment";
 
-const input = z.object({ start: z.iso.datetime({ offset: true }) });
+const input = z.object({
+  start: z.iso.datetime({ offset: true }),
+  serviceId: z.string().min(1),
+  workerId: z.string().min(1),
+});
 
-function present({ id, start, end }: Appointment) {
+function present({ id, start, end, workerId, serviceId }: Appointment) {
   return {
     id,
+    workerId,
+    serviceId,
     start: new Date(start).toISOString(),
     end: new Date(end).toISOString(),
   };
@@ -19,5 +25,11 @@ export const bookAppointmentController =
     if (!parsed.success) throw new InvalidBooking();
     const start = Date.parse(parsed.data.start);
     if (!Number.isFinite(start)) throw new InvalidBooking();
-    return present(await book(start));
+    return present(
+      await book({
+        start,
+        serviceId: parsed.data.serviceId,
+        workerId: parsed.data.workerId,
+      }),
+    );
   };

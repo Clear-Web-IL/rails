@@ -1,0 +1,102 @@
+import { expect, it } from "vitest";
+import { appointmentInterval, overlaps } from "../../src/entities/models/appointment";
+import { namedService, serviceDuration } from "../../src/entities/models/service";
+import {
+  assertHours,
+  assertLocalDate,
+  availableSlots,
+  fitsWorkingHours,
+  localMinuteToUtc,
+  namedWorker,
+  zonedClock,
+} from "../../src/entities/models/schedule";
+
+const zone = "Asia/Jerusalem";
+const tuesday = "2027-01-05";
+const noaHours = [
+  { weekday: 2 as const, startMinute: 9 * 60, endMinute: 17 * 60 },
+];
+const omarHours = [
+  { weekday: 2 as const, startMinute: 11 * 60, endMinute: 19 * 60 },
+];
+
+it("rejects non-positive service durations and invalid weekly hours", () => {
+  expect(() => serviceDuration(0)).toThrow(RangeError);
+  expect(() => serviceDuration(30.5)).toThrow(RangeError);
+  expect(namedService("cut", "Cut", 30).durationMinutes).toBe(30);
+  expect(() =>
+    assertHours({ weekday: 2, startMinute: 17 * 60, endMinute: 9 * 60 }),
+  ).toThrow(RangeError);
+  expect(() =>
+    namedWorker("noa", "Noa", [
+      { weekday: 2, startMinute: 9 * 60, endMinute: 9 * 60 },
+    ]),
+  ).toThrow(RangeError);
+});
+
+it("converts business-local time to UTC and keeps adjacent intervals open", () => {
+  const noonLocal = localMinuteToUtc(tuesday, 12 * 60, zone);
+  expect(new Date(noonLocal).toISOString()).toBe("2027-01-05T10:00:00.000Z");
+  expect(zonedClock(noonLocal, zone)).toMatchObject({
+    date: tuesday,
+    weekday: 2,
+    minute: 12 * 60,
+  });
+  const first = appointmentInterval(noonLocal, 30);
+  const next = appointmentInterval(first.end, 30);
+  expect(overlaps(first, next)).toBe(false);
+});
+
+it("lets two workers keep different hours and rejects out-of-hours intervals", () => {
+  const tenUtc = Date.parse("2027-01-05T10:00:00Z");
+  const thirty = appointmentInterval(tenUtc, 30);
+  const early = appointmentInterval(Date.parse("2027-01-05T06:00:00Z"), 30);
+  expect(fitsWorkingHours(thirty, noaHours, zone)).toBe(true);
+  expect(fitsWorkingHours(thirty, omarHours, zone)).toBe(true);
+  expect(fitsWorkingHours(early, noaHours, zone)).toBe(false);
+  const nineLocal = appointmentInterval(
+    localMinuteToUtc(tuesday, 9 * 60, zone),
+    30,
+  );
+  expect(fitsWorkingHours(nineLocal, noaHours, zone)).toBe(true);
+  expect(fitsWorkingHours(nineLocal, omarHours, zone)).toBe(false);
+});
+
+it("returns only slots that fit duration, hours and existing bookings", () => {
+  const booked = [
+    appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
+  ];
+  const slots = availableSlots({
+    date: tuesday,
+    durationMinutes: 30,
+    hours: noaHours,
+    timeZone: zone,
+    booked,
+  });
+  const starts = slots.map((slot) => new Date(slot.start).toISOString());
+  expect(starts).toContain("2027-01-05T07:00:00.000Z");
+  expect(starts).not.toContain("2027-01-05T10:00:00.000Z");
+  expect(starts).toContain("2027-01-05T10:30:00.000Z");
+  expect(starts.at(-1)).toBe("2027-01-05T14:30:00.000Z");
+  const longer = availableSlots({
+    date: tuesday,
+    durationMinutes: 45,
+    hours: noaHours,
+    timeZone: zone,
+    booked: [],
+  });
+  expect(longer.at(-1)?.end).toBe(Date.parse("2027-01-05T15:00:00.000Z"));
+});
+
+it("rejects impossible local dates", () => {
+  expect(() => assertLocalDate("2027-02-30")).toThrow(RangeError);
+  expect(() =>
+    availableSlots({
+      date: "2027-02-30",
+      durationMinutes: 30,
+      hours: noaHours,
+      timeZone: zone,
+      booked: [],
+    }),
+  ).toThrow(RangeError);
+});

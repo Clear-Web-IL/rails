@@ -159,7 +159,11 @@ try {
     detached: process.platform !== "win32",
   });
 
-  const body = JSON.stringify({ start: "2027-01-05T10:00:00Z" });
+  const body = JSON.stringify({
+    start: "2027-01-05T10:00:00Z",
+    serviceId: "cut",
+    workerId: "noa",
+  });
   let created;
   for (let attempt = 0; attempt < 40; attempt++) {
     try {

@@ -4,30 +4,50 @@ import {
   type Database,
 } from "../src/infrastructure/db/connection";
 import { MemoryAppointments } from "../src/infrastructure/repositories/appointments.repository";
+import { MemoryCatalog } from "../src/infrastructure/repositories/catalog.repository";
 import { PostgresAppointments } from "../src/infrastructure/repositories/postgres-appointments.repository";
+import { PostgresCatalog } from "../src/infrastructure/repositories/postgres-catalog.repository";
 import { appointmentsModule } from "./modules/appointments.module";
 import type { Registry } from "./types";
 
 let database: Database | undefined;
 let app: ReturnType<typeof compose> | undefined;
 
-function defaultRepository(): Registry["repository"] {
+export type ComposeOptions = {
+  appointments?: Registry["repository"];
+  catalog?: Registry["catalog"];
+};
+
+function defaultAdapters(): ComposeOptions {
   const url = process.env.DATABASE_URL;
-  if (!url) return new MemoryAppointments();
+  if (!url) {
+    return {
+      appointments: new MemoryAppointments(),
+      catalog: new MemoryCatalog(),
+    };
+  }
   database = connectDatabase(url);
   const close = () => {
     void closeApp();
   };
   process.once("SIGTERM", close);
   process.once("SIGINT", close);
-  return new PostgresAppointments(database);
+  return {
+    appointments: new PostgresAppointments(database),
+    catalog: new PostgresCatalog(database),
+  };
 }
 
-export function compose(repository?: Registry["repository"]) {
+export function compose(options: ComposeOptions = {}) {
+  const defaults =
+    options.appointments && options.catalog ? undefined : defaultAdapters();
   const container = createContainer<Registry>();
   container.load(
     "appointments",
-    appointmentsModule(repository ?? defaultRepository()),
+    appointmentsModule(
+      options.appointments ?? defaults?.appointments,
+      options.catalog ?? defaults?.catalog,
+    ),
   );
   return container;
 }

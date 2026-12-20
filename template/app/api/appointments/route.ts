@@ -11,10 +11,7 @@ export async function POST(request: Request) {
     return Response.json(appointment, { status: 201 });
   } catch (error) {
     if (error instanceof InvalidBooking)
-      return Response.json(
-        { error: "Expected ISO start with UTC offset" },
-        { status: 400 },
-      );
+      return Response.json({ error: "Invalid booking" }, { status: 400 });
     if (error instanceof SlotTaken)
       return Response.json(
         { error: "Overlapping appointment" },

@@ -1,40 +1,131 @@
 import { expect, it, vi } from "vitest";
 import { bookAppointment } from "../../src/application/use-cases/appointments/book-appointment.use-case";
-import { SlotTaken } from "../../src/entities/errors/appointment";
+import { listAvailability } from "../../src/application/use-cases/appointments/list-availability.use-case";
+import {
+  InvalidBooking,
+  SlotTaken,
+} from "../../src/entities/errors/appointment";
 import {
   appointmentInterval,
   overlaps,
 } from "../../src/entities/models/appointment";
+import { namedWorker } from "../../src/entities/models/schedule";
+import type { CatalogRepository } from "../../src/application/repositories/catalog.repository.interface";
+
+const start = Date.parse("2027-01-05T10:00:00Z");
+const hours = [
+  { weekday: 2 as const, startMinute: 9 * 60, endMinute: 17 * 60 },
+];
+
+function catalog(
+  overrides: Partial<CatalogRepository> = {},
+): CatalogRepository {
+  return {
+    timeZone: async () => "Asia/Jerusalem",
+    getService: async (id) =>
+      id === "cut" ? { id: "cut", name: "Cut", durationMinutes: 30 } : null,
+    getWorker: async (id) =>
+      id === "noa" ? namedWorker("noa", "Noa", hours) : null,
+    updateServiceDuration: async () => null,
+    ...overrides,
+  };
+}
+
+const request = { start, serviceId: "cut", workerId: "noa" };
 
 it("allows touching intervals on either side", () => {
-  const a = appointmentInterval(0);
-  const b = appointmentInterval(a.end);
+  const a = appointmentInterval(0, 30);
+  const b = appointmentInterval(a.end, 30);
   expect(overlaps(a, b)).toBe(false);
   expect(overlaps(b, a)).toBe(false);
-  expect(overlaps(a, appointmentInterval(a.end - 1))).toBe(true);
+  expect(overlaps(a, appointmentInterval(a.end - 1, 30))).toBe(true);
 });
-it("reserves exactly thirty minutes through the supplied port", async () => {
-  const reserve = vi.fn(async (interval) => ({ ...interval, id: "abc" }));
-  expect(await bookAppointment({ reserve })(0)).toEqual({
+
+it("reserves the service duration through the supplied port", async () => {
+  const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
+  expect(
+    await bookAppointment({ reserve, list: async () => [] }, catalog())(
+      request,
+    ),
+  ).toEqual({
     id: "abc",
-    start: 0,
-    end: 1800000,
+    start,
+    end: start + 1800000,
+    workerId: "noa",
+    serviceId: "cut",
   });
   expect(reserve).toHaveBeenCalledOnce();
 });
+
 it("uses the substituted domain interval", async () => {
-  const interval = vi.fn((start: number) => ({ start, end: start + 1 }));
-  const reserve = vi.fn(async (value) => ({ ...value, id: "abc" }));
-  expect(await bookAppointment({ reserve }, interval)(10)).toEqual({
+  const interval = vi.fn((value: number, durationMinutes: number) => ({
+    start: value,
+    end: value + durationMinutes,
+  }));
+  const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
+  expect(
+    await bookAppointment(
+      { reserve, list: async () => [] },
+      catalog(),
+      interval,
+    )({ start, serviceId: "cut", workerId: "noa" }),
+  ).toEqual({
     id: "abc",
-    start: 10,
-    end: 11,
+    start,
+    end: start + 30,
+    workerId: "noa",
+    serviceId: "cut",
   });
-  expect(interval).toHaveBeenCalledWith(10);
-  expect(reserve).toHaveBeenCalledWith({ start: 10, end: 11 });
+  expect(interval).toHaveBeenCalledWith(start, 30);
+  expect(reserve).toHaveBeenCalledWith({
+    start,
+    end: start + 30,
+    workerId: "noa",
+    serviceId: "cut",
+  });
 });
+
+it("rejects unknown selections and out-of-hours intervals without HTTP", async () => {
+  const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
+  const book = bookAppointment({ reserve, list: async () => [] }, catalog());
+  await expect(
+    book({ start, serviceId: "missing", workerId: "noa" }),
+  ).rejects.toThrow(InvalidBooking);
+  await expect(
+    book({ start, serviceId: "cut", workerId: "missing" }),
+  ).rejects.toThrow(InvalidBooking);
+  await expect(
+    book({
+      start: Date.parse("2027-01-05T06:00:00Z"),
+      serviceId: "cut",
+      workerId: "noa",
+    }),
+  ).rejects.toThrow(InvalidBooking);
+  expect(reserve).not.toHaveBeenCalled();
+});
+
 it("propagates a conflict without HTTP", async () => {
   await expect(
-    bookAppointment({ reserve: async () => null })(0),
+    bookAppointment(
+      { reserve: async () => null, list: async () => [] },
+      catalog(),
+    )(request),
   ).rejects.toThrow(SlotTaken);
+});
+
+it("asks the domain for slots using the catalog duration and worker hours", async () => {
+  const slots = vi.fn(() => [{ start, end: start + 1 }]);
+  const list = vi.fn(async () => []);
+  expect(
+    await listAvailability({ reserve: async () => null, list }, catalog(), slots)(
+      { serviceId: "cut", workerId: "noa", date: "2027-01-05" },
+    ),
+  ).toEqual([{ start, end: start + 1 }]);
+  expect(slots).toHaveBeenCalledWith({
+    date: "2027-01-05",
+    durationMinutes: 30,
+    hours,
+    timeZone: "Asia/Jerusalem",
+    booked: [],
+  });
 });
