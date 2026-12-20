@@ -7,7 +7,7 @@ This protocol compares how a coding agent extends a freshly generated booking ba
 | Role | Pin |
 | --- | --- |
 | Baseline | `e4ce5697b92c5b1db20bb7f2d766ed9a16e42926` |
-| Candidate | Sprint 2 working tree on branch `sprint-2-architecture`, generated from this checkout after the P0 changes |
+| Candidate | `c33f27cfcc2dce8970a39e187dde3237d9089ce8` |
 
 Record the candidate `git rev-parse HEAD` and `git status` at the start of the candidate runs. If the working tree is dirty, also record `git diff`.
 

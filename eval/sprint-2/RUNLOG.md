@@ -5,7 +5,8 @@ Recorded at the start of candidate generation.
 - Date: 2026-12-20
 - Baseline: `e4ce5697b92c5b1db20bb7f2d766ed9a16e42926`
 - Candidate branch: `sprint-2-architecture`
-- Candidate HEAD: `e4ce5697b92c5b1db20bb7f2d766ed9a16e42926` with uncommitted Sprint 2 P0 changes
+- Candidate commit: `c33f27cfcc2dce8970a39e187dde3237d9089ce8`
+- Note: the trials ran against the P0 working tree that became this commit. The later pin update only records the candidate SHA.
 - Agent: Cursor Task `generalPurpose`
 - Model: parent session model
 - Tools: subagent default tools

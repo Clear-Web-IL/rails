@@ -3,7 +3,7 @@
 ## Sample
 
 - Baseline: `e4ce5697b92c5b1db20bb7f2d766ed9a16e42926`
-- Candidate: Sprint 2 working tree on `sprint-2-architecture`, generated from the uncommitted P0 changes
+- Candidate: `c33f27cfcc2dce8970a39e187dde3237d9089ce8`
 - Agent: Cursor Task `generalPurpose`, parent session model, default tools
 - Run count: 1 per task per version (6 runs)
 - Prompts: `prompts/cancellation.md`, `prompts/rescheduling.md`, `prompts/durations.md`
