@@ -62,15 +62,35 @@ const packed = join(root, tarball);
 const work = mkdtempSync(join(tmpdir(), "create-rails-pack-"));
 let server;
 
-const stop = () => {
+const stop = async () => {
   if (!server?.pid) return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"], {
       stdio: "ignore",
     });
   } else {
-    server.kill("SIGTERM");
+    try {
+      process.kill(-server.pid, "SIGTERM");
+    } catch {
+      try {
+        server.kill("SIGTERM");
+      } catch {
+        // The server already exited.
+      }
+    }
   }
+  await Promise.race([
+    new Promise((resolve) => server.once("exit", resolve)),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+};
+const remove = (path) => {
+  rmSync(path, {
+    recursive: true,
+    force: true,
+    maxRetries: 20,
+    retryDelay: 100,
+  });
 };
 
 try {
@@ -131,7 +151,10 @@ try {
 
   const port = "3456";
   const started = npmSpawn(["run", "dev", "--", "-p", port], app, "ignore");
-  server = spawn(started.command, started.args, started.options);
+  server = spawn(started.command, started.args, {
+    ...started.options,
+    detached: process.platform !== "win32",
+  });
 
   const body = JSON.stringify({ start: "2027-01-05T10:00:00Z" });
   let created;
@@ -171,7 +194,7 @@ try {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 } finally {
-  stop();
-  rmSync(work, { recursive: true, force: true });
-  rmSync(packed, { force: true });
+  await stop();
+  remove(work);
+  remove(packed);
 }
