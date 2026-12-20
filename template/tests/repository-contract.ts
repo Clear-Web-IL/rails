@@ -4,20 +4,34 @@ import { appointmentInterval } from "../src/entities/models/appointment";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
 
+function booking(workerId: string, offsetMinutes = 0, durationMinutes = 30) {
+  return {
+    ...appointmentInterval(start + offsetMinutes * 60_000, durationMinutes),
+    workerId,
+    serviceId: "cut",
+  };
+}
+
 export async function assertBookingContract(
   repository: AppointmentsRepository,
 ) {
-  const first = await repository.reserve(appointmentInterval(start));
+  const first = await repository.reserve(booking("noa"));
   expect(first).toMatchObject({
     id: expect.any(String),
     start,
     end: start + 30 * 60_000,
+    workerId: "noa",
+    serviceId: "cut",
   });
-  expect(await repository.reserve(appointmentInterval(start))).toBeNull();
-  expect(
-    await repository.reserve(appointmentInterval(start + 15 * 60_000)),
-  ).toBeNull();
-  expect(
-    await repository.reserve(appointmentInterval(start + 30 * 60_000)),
-  ).toMatchObject({ start: start + 30 * 60_000 });
+  expect(await repository.reserve(booking("noa"))).toBeNull();
+  expect(await repository.reserve(booking("noa", 15))).toBeNull();
+  expect(await repository.reserve(booking("noa", 30))).toMatchObject({
+    start: start + 30 * 60_000,
+  });
+  expect(await repository.reserve(booking("omar"))).toMatchObject({
+    workerId: "omar",
+    start,
+  });
+  expect(await repository.list("noa")).toHaveLength(2);
+  expect(await repository.list("omar")).toHaveLength(1);
 }

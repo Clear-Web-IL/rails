@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Phase 2.** Persist appointments and prevent concurrent double bookings.
+**Current focus — Phase 2.** Configure services, workers and weekly hours, then book from availability.
 
 ## Goal
 

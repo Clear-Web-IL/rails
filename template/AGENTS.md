@@ -10,7 +10,7 @@ Before handing off changes, run `npm run check` again. Follow the booking reques
 
 ## Booking flow
 
-`POST /api/appointments` is traced in [ARCHITECTURE.md](ARCHITECTURE.md). The 30-minute interval and the overlap rule live in `src/entities/models/appointment.ts`. The use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call that domain interval instead of repeating the duration.
+`POST /api/appointments` and `GET /api/availability` are traced in [ARCHITECTURE.md](ARCHITECTURE.md). The interval, overlap, weekly hours and available slots live in `src/entities/models`. The booking use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call the domain interval with the service duration instead of repeating that duration. The availability use case must call the domain slot finder instead of rebuilding the grid.
 
 ## Adding a feature
 

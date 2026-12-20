@@ -2,14 +2,17 @@ import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { GET } from "../../app/api/availability/route";
 import { POST } from "../../app/api/appointments/route";
 import { closeApp } from "../../di/container";
 import { appointmentInterval } from "../../src/entities/models/appointment";
+import { seedBarbershop } from "../../src/infrastructure/catalog/seed";
 import {
   connectDatabase,
   type Database,
 } from "../../src/infrastructure/db/connection";
 import { PostgresAppointments } from "../../src/infrastructure/repositories/postgres-appointments.repository";
+import { PostgresCatalog } from "../../src/infrastructure/repositories/postgres-catalog.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -21,13 +24,28 @@ async function countAppointments(database: Database) {
   return rows[0]?.count ?? 0;
 }
 
-const post = (startAt: string) =>
+function booking(workerId: string, offsetMinutes = 0, durationMinutes = 30) {
+  return {
+    ...appointmentInterval(start + offsetMinutes * 60_000, durationMinutes),
+    workerId,
+    serviceId: "cut",
+  };
+}
+
+const post = (
+  startAt: string,
+  workerId = "noa",
+  serviceId = "cut",
+) =>
   POST(
     new Request("http://localhost/api/appointments", {
       method: "POST",
-      body: JSON.stringify({ start: startAt }),
+      body: JSON.stringify({ start: startAt, workerId, serviceId }),
     }),
   );
+
+const availability = (query: string) =>
+  GET(new Request("http://localhost/api/availability?" + query));
 
 if (!url) {
   it.skip("requires DATABASE_URL for PostgreSQL checks", () => {});
@@ -40,10 +58,14 @@ if (!url) {
     other = connectDatabase(url);
     await database.ping();
     await other.ping();
+    await migrate(database.db, { migrationsFolder });
+    await seedBarbershop(database.client);
   });
 
   beforeEach(async () => {
     await database.client`truncate appointments`;
+    await database.client`update services set duration_minutes = 30 where id = 'cut'`;
+    await database.client`update services set duration_minutes = 45 where id = 'style'`;
   });
 
   afterAll(async () => {
@@ -60,16 +82,19 @@ if (!url) {
 
   it("reapplies migrations without dropping existing appointments", async () => {
     const booked = await new PostgresAppointments(database).reserve(
-      appointmentInterval(start),
+      booking("noa"),
     );
     expect(booked).not.toBeNull();
     await migrate(database.db, { migrationsFolder });
+    await seedBarbershop(database.client);
     await migrate(database.db, { migrationsFolder });
+    await seedBarbershop(database.client);
     expect(await countAppointments(database)).toBe(1);
     const rows =
-      await database.client`select worker_id, start_at, end_at from appointments`;
+      await database.client`select worker_id, service_id, start_at, end_at from appointments`;
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.worker_id).toBe("default");
+    expect(rows[0]?.worker_id).toBe("noa");
+    expect(rows[0]?.service_id).toBe("cut");
   });
 
   it("keeps the PostgreSQL adapter on the shared booking contract", async () => {
@@ -78,18 +103,14 @@ if (!url) {
 
   it("survives a new repository instance after the previous connection closes", async () => {
     const first = connectDatabase(url);
-    const booked = await new PostgresAppointments(first).reserve(
-      appointmentInterval(start),
-    );
+    const booked = await new PostgresAppointments(first).reserve(booking("noa"));
     expect(booked).not.toBeNull();
     await first.close();
 
     const restarted = connectDatabase(url);
     try {
       expect(
-        await new PostgresAppointments(restarted).reserve(
-          appointmentInterval(start),
-        ),
+        await new PostgresAppointments(restarted).reserve(booking("noa")),
       ).toBeNull();
       expect(await countAppointments(restarted)).toBe(1);
     } finally {
@@ -100,7 +121,7 @@ if (!url) {
   it("lets only one concurrent reservation win the same slot", async () => {
     for (let attempt = 0; attempt < 20; attempt++) {
       await database.client`truncate appointments`;
-      const interval = appointmentInterval(start);
+      const interval = booking("noa");
       const results = await Promise.all([
         new PostgresAppointments(database).reserve(interval),
         new PostgresAppointments(other).reserve(interval),
@@ -114,13 +135,29 @@ if (!url) {
     for (let attempt = 0; attempt < 20; attempt++) {
       await database.client`truncate appointments`;
       const results = await Promise.all([
-        new PostgresAppointments(database).reserve(appointmentInterval(start)),
-        new PostgresAppointments(other).reserve(
-          appointmentInterval(start + 15 * 60_000),
-        ),
+        new PostgresAppointments(database).reserve(booking("noa")),
+        new PostgresAppointments(other).reserve(booking("noa", 15)),
       ]);
       expect(results.filter(Boolean)).toHaveLength(1);
       expect(await countAppointments(database)).toBe(1);
+    }
+  }, 60_000);
+
+  it("lets both workers book 10:00 concurrently and rejects a second overlap", async () => {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await database.client`truncate appointments`;
+      const results = await Promise.all([
+        new PostgresAppointments(database).reserve(booking("noa")),
+        new PostgresAppointments(other).reserve(booking("omar")),
+      ]);
+      expect(results.filter(Boolean)).toHaveLength(2);
+      expect(await countAppointments(database)).toBe(2);
+      expect(
+        await new PostgresAppointments(database).reserve(booking("noa", 15)),
+      ).toBeNull();
+      expect(
+        await new PostgresAppointments(other).reserve(booking("omar")),
+      ).toBeNull();
     }
   }, 60_000);
 
@@ -152,12 +189,29 @@ if (!url) {
     }
   }, 60_000);
 
+  it("lets both workers book 10:00 through HTTP and rejects later overlaps", async () => {
+    const responses = await Promise.all([
+      post("2027-01-05T10:00:00Z", "noa"),
+      post("2027-01-05T10:00:00Z", "omar"),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      201, 201,
+    ]);
+    expect((await post("2027-01-05T10:15:00Z", "noa")).status).toBe(409);
+    expect((await post("2027-01-05T10:00:00Z", "omar")).status).toBe(409);
+    expect((await post("2027-01-05T06:00:00Z", "noa")).status).toBe(400);
+    expect((await post("2027-01-05T10:00:00Z", "missing")).status).toBe(400);
+    expect(await countAppointments(database)).toBe(2);
+  });
+
   it("persists UTC bookings, rejects offset conflicts and allows adjacency", async () => {
     const created = await post("2027-01-05T10:00:00Z");
     expect(created.status).toBe(201);
     expect(await created.json()).toMatchObject({
       start: "2027-01-05T10:00:00.000Z",
       end: "2027-01-05T10:30:00.000Z",
+      workerId: "noa",
+      serviceId: "cut",
     });
     expect((await post("2027-01-05T12:00:00+02:00")).status).toBe(409);
     expect((await post("2027-01-05T10:15:00Z")).status).toBe(409);
@@ -165,14 +219,67 @@ if (!url) {
     expect(await countAppointments(database)).toBe(2);
   });
 
+  it("keeps a stored interval after the service duration changes", async () => {
+    const created = await post("2027-01-05T10:00:00Z");
+    expect(created.status).toBe(201);
+    const catalog = new PostgresCatalog(database);
+    expect(await catalog.updateServiceDuration("cut", 45)).toMatchObject({
+      durationMinutes: 45,
+    });
+    const rows =
+      await database.client`select start_at, end_at from appointments`;
+    expect(new Date(rows[0]?.start_at as string).toISOString()).toBe(
+      "2027-01-05T10:00:00.000Z",
+    );
+    expect(new Date(rows[0]?.end_at as string).toISOString()).toBe(
+      "2027-01-05T10:30:00.000Z",
+    );
+    const later = await post("2027-01-05T11:00:00Z");
+    expect(later.status).toBe(201);
+    expect(await later.json()).toMatchObject({
+      end: "2027-01-05T11:45:00.000Z",
+    });
+  });
+
+  it("returns PostgreSQL availability for both workers and the longer service", async () => {
+    expect((await post("2027-01-05T10:00:00Z", "noa")).status).toBe(201);
+    const noa = await availability(
+      "serviceId=cut&workerId=noa&date=2027-01-05",
+    );
+    expect(noa.status).toBe(200);
+    const noaStarts = ((await noa.json()).slots as { start: string }[]).map(
+      (slot) => slot.start,
+    );
+    expect(noaStarts).toContain("2027-01-05T07:00:00.000Z");
+    expect(noaStarts).not.toContain("2027-01-05T10:00:00.000Z");
+    expect(noaStarts).toContain("2027-01-05T10:30:00.000Z");
+
+    const omar = await availability(
+      "serviceId=cut&workerId=omar&date=2027-01-05",
+    );
+    const omarStarts = ((await omar.json()).slots as { start: string }[]).map(
+      (slot) => slot.start,
+    );
+    expect(omarStarts).not.toContain("2027-01-05T07:00:00.000Z");
+    expect(omarStarts).toContain("2027-01-05T10:00:00.000Z");
+
+    const style = await post("2027-01-05T11:00:00Z", "omar", "style");
+    expect(style.status).toBe(201);
+    expect(await style.json()).toMatchObject({
+      end: "2027-01-05T11:45:00.000Z",
+      serviceId: "style",
+    });
+  });
+
   it("rolls back a failed transaction and leaves no partial booking", async () => {
     await expect(
       database.db.transaction(async (tx) => {
         await tx.execute(sql`
-          insert into appointments (id, worker_id, start_at, end_at)
+          insert into appointments (id, worker_id, service_id, start_at, end_at)
           values (
             '11111111-1111-1111-1111-111111111111',
-            'default',
+            'noa',
+            'cut',
             '2027-01-05T10:00:00Z',
             '2027-01-05T10:30:00Z'
           )
@@ -186,7 +293,7 @@ if (!url) {
   it("preserves unexpected database errors", async () => {
     const broken = connectDatabase("postgres://rails:rails@127.0.0.1:1/rails");
     await expect(
-      new PostgresAppointments(broken).reserve(appointmentInterval(start)),
+      new PostgresAppointments(broken).reserve(booking("noa")),
     ).rejects.toThrow();
     await broken.close();
   }, 15_000);

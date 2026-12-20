@@ -1,0 +1,36 @@
+import type { Sql } from "postgres";
+import { barbershop } from "./barbershop";
+
+export async function seedBarbershop(client: Sql) {
+  await client`
+    insert into business (id, time_zone)
+    values ('default', ${barbershop.timeZone})
+    on conflict (id) do nothing
+  `;
+  for (const service of barbershop.services) {
+    await client`
+      insert into services (id, name, duration_minutes)
+      values (${service.id}, ${service.name}, ${service.durationMinutes})
+      on conflict (id) do nothing
+    `;
+  }
+  for (const worker of barbershop.workers) {
+    await client`
+      insert into workers (id, name)
+      values (${worker.id}, ${worker.name})
+      on conflict (id) do nothing
+    `;
+    for (const hours of worker.hours) {
+      await client`
+        insert into worker_hours (worker_id, weekday, start_minute, end_minute)
+        values (
+          ${worker.id},
+          ${hours.weekday},
+          ${hours.startMinute},
+          ${hours.endMinute}
+        )
+        on conflict (worker_id, weekday) do nothing
+      `;
+    }
+  }
+}
