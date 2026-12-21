@@ -4,12 +4,18 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 
 ## A booking from request to storage
 
-1. `app/api/appointments/route.ts` reads JSON, resolves the controller and maps results to HTTP 201, 400 or 409.
-2. `src/interface-adapters/controllers/appointments/book-appointment.controller.ts` validates the timestamp, service and worker with Zod, converts the start to epoch milliseconds and presents the saved appointment as UTC strings.
-3. `src/application/use-cases/appointments/book-appointment.use-case.ts` loads the service duration and worker hours, asks the domain for the interval, rejects a time outside those hours and calls the application's repository interface. A rejected reservation becomes a slot conflict.
-4. `src/entities/models/appointment.ts` builds the half-open interval from the service duration and decides whether two intervals overlap. `src/entities/models/schedule.ts` converts the business time zone, checks weekly hours and lists available slots. `src/entities/models/lifecycle.ts` decides whether a booked appointment can still change. `src/entities/errors/appointment.ts` defines invalid-booking, slot-taken, unknown-appointment and change-rejected errors.
+1. `app/api/appointments/route.ts` reads the Bearer token and JSON, resolves the caller, then maps results to HTTP 201, 400, 401, 403 or 409.
+2. `src/interface-adapters/controllers/identity/identify-caller.controller.ts` asks the identify use case for a principal. `src/interface-adapters/controllers/appointments/book-appointment.controller.ts` validates the timestamp, service and worker with Zod, converts the start to epoch milliseconds and presents the saved appointment as UTC strings.
+3. `src/application/use-cases/appointments/book-appointment.use-case.ts` checks that the principal may book that worker, loads the service duration and worker hours, asks the domain for the interval, rejects a time outside those hours and calls the application's repository interface. Customer bookings store the authenticated customer as `ownerId`. Staff bookings stay ownerless. A rejected reservation becomes a slot conflict.
+4. `src/entities/models/appointment.ts` builds the half-open interval from the service duration and decides whether two intervals overlap. `src/entities/models/schedule.ts` converts the business time zone, checks weekly hours and lists available slots. `src/entities/models/lifecycle.ts` decides whether a booked appointment can still change. `src/entities/models/access.ts` decides booking, ownership, schedule and administration rights. `src/entities/errors/appointment.ts` defines invalid-booking, slot-taken, unknown-appointment, change-rejected, unauthenticated, forbidden and unknown-catalog errors.
 5. `src/infrastructure/repositories/appointments.repository.ts` checks the domain overlap predicate for one worker and inserts synchronously in one process. `src/infrastructure/repositories/postgres-appointments.repository.ts` inserts inside a transaction and treats an exclusion-constraint conflict as a taken slot. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist. Two workers may hold the same start.
 6. `di/container.ts` uses the memory adapters unless `DATABASE_URL` is set. `di/modules/appointments.module.ts` binds the repositories, clock and function factories. Tests can supply replacement repositories or a frozen clock.
+
+## Authentication
+
+Protected routes read `Authorization: Bearer <token>`. The identify use case looks up the token through `IdentityRepository`. The memory adapter hashes the seeded local tokens. The PostgreSQL adapter stores only SHA-256 hashes and staff-to-worker assignments. The principal is `{ id, role, workerIds }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
+
+Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`. Those responses contain catalog fields and slots, not appointment rows.
 
 ## Availability
 
@@ -18,14 +24,24 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 3. `src/application/use-cases/appointments/list-availability.use-case.ts` loads the catalog, that worker's bookings and asks the domain for slots.
 4. The domain returns only intervals that fit the service duration, weekly hours and existing bookings.
 
+## Appointment queries and staff schedules
+
+1. `GET /api/appointments` lists appointments visible to the caller: a customer's own rows, a worker's assigned schedules, or every row for an administrator.
+2. `GET /api/appointments/:id` returns one appointment after the same access check. A customer sees 404 for another customer's row and for ownerless rows. An unassigned worker sees 403.
+3. `GET /api/schedules/:workerId/appointments?from=&to=` lists that worker's appointments whose start falls on the inclusive local date range, ordered by start. Only assigned workers and administrators may call it.
+
 ## Cancellation and rescheduling
 
 1. `app/api/appointments/[id]/cancel/route.ts` cancels by identifier. `app/api/appointments/[id]/route.ts` moves a booked appointment to a new start.
 2. The controllers validate the identifier and, for a move, the timestamp.
-3. The use cases load the appointment, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking.
-4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
+3. The use cases load the appointment, apply the access rule, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking. The two-hour cutoff applies to every role.
+4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected, unauthorized or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
 
-The baseline API has no authentication and is for local use only. Before any public deployment, implement the planned authenticated access requirements below.
+## Administration
+
+1. `PATCH /api/services/:id` updates a service name, duration or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours.
+2. Only an administrator may call these operations. Invalid names, durations or hours return 400 and leave the catalog unchanged.
+3. Existing appointment intervals stay as stored. Hour edits change which future slots availability returns. They do not cancel bookings that now sit outside the new hours.
 
 ## Allowed dependencies
 
@@ -45,11 +61,11 @@ Unsupported cases that still need review: a dynamic import whose module name is 
 
 ## Replace storage
 
-Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts` and `CatalogRepository` from `src/application/repositories/catalog.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Keep `cancel` and `reschedule` atomic: a failed write leaves the stored appointment unchanged. Register the adapters in `di/container.ts`. Do not change the route, controller or use case to talk to a database. Keep Drizzle and other ORM imports in `src/infrastructure`. The PostgreSQL write boundary is one transaction: take a per-worker advisory lock, then insert. The exclusion constraint rejects overlapping intervals for the same worker. A deadlock is retried. Unexpected database errors must surface unchanged. The in-memory adapters coordinate only within one process.
+Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts`, `CatalogRepository` from `src/application/repositories/catalog.repository.interface.ts` and `IdentityRepository` from `src/application/repositories/identity.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Keep `cancel` and `reschedule` atomic: a failed write leaves the stored appointment unchanged. Register the adapters in `di/container.ts`. Do not change the route, controller or use case to talk to a database. Keep Drizzle and other ORM imports in `src/infrastructure`. The PostgreSQL write boundary is one transaction: take a per-worker advisory lock, then insert. The exclusion constraint rejects overlapping intervals for the same worker. A deadlock is retried. Unexpected database errors must surface unchanged. The in-memory adapters coordinate only within one process.
 
 To persist bookings, copy `env.example` to `.env`, start PostgreSQL with `docker compose up -d --wait`, run `npm run db:migrate`, then start the app with `DATABASE_URL` set. Compose publishes PostgreSQL on port 5433. Stop Compose with `docker compose down`. The named volume keeps rows across a normal Compose restart. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 
-The seeded catalog uses `Asia/Jerusalem`, services `cut` (30 minutes) and `style` (45 minutes), and workers `noa` (Tuesday–Saturday 09:00–17:00) and `omar` (Tuesday–Saturday 11:00–19:00). Stored appointment intervals stay unchanged if a service duration later changes.
+The seeded catalog uses `Asia/Jerusalem`, services `cut` (30 minutes) and `style` (45 minutes), and workers `noa` (Tuesday–Saturday 09:00–17:00) and `omar` (Tuesday–Saturday 11:00–19:00). Stored appointment intervals stay unchanged if a service duration later changes. Existing ownerless rows stay staff-managed until deliberately assigned.
 
 ## Rules that require human review
 
@@ -69,6 +85,8 @@ Use the booking flow as the template.
 
 Reuse the existing container, error classes and route mapping when they already fit. Inject a replacement repository in tests the same way `compose` already accepts one.
 
-## Planned authenticated access and UI (Sprints 7–8)
+Pass the server-resolved principal into every protected use case. Enforce access before any mutation. Keep token hashing and identity lookup in infrastructure.
 
-The current checkout remains a local, unauthenticated backend until these features are implemented. Resolve verified identities and sessions in infrastructure/entry adapters; define principal, ownership and schedule authorization in framework-independent application/domain code. Pass the server-resolved principal to every protected use case, use repository methods that scope data and writes to the authorized customer or assigned worker/business, and enforce permission checks before any mutation. Persist ownership and staff assignments with migrations; missing ownership must not grant access. Customers manage only their own bookings; workers only assigned schedules; administrators all schedules and catalog settings of their business. Preserve the two-hour cutoff for all roles. Do not import auth framework or UI dependencies into core code. UI pages and components belong at the outer interface layer; use controllers/use cases for decisions and enforce authorization on the server, never just in the UI. Extend boundary and regression tests for new entry points; cover denied reads/writes and PostgreSQL behavior. Use configured persistent storage and verified access controls before public deployment.
+## Planned web application (Sprint 8)
+
+The current API authenticates local demo identities. Sprint 8 adds the customer, staff and administrator UI and a persistent pilot. UI pages belong at the outer interface layer and must call controllers or use cases. Authorization stays on the server. Do not expose a deployment until persistent storage, production secrets and the authenticated journeys are verified.

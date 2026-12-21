@@ -15,6 +15,7 @@ export const appointments = pgTable(
     id: uuid("id").primaryKey(),
     workerId: text("worker_id").notNull(),
     serviceId: text("service_id").notNull(),
+    ownerId: text("owner_id"),
     status: text("status").notNull().default("booked"),
     startAt: timestamp("start_at", {
       withTimezone: true,
@@ -69,4 +70,28 @@ export const workerHours = pgTable(
       sql`${table.startMinute} >= 0 and ${table.endMinute} <= 1440 and ${table.startMinute} < ${table.endMinute}`,
     ),
   ],
+);
+
+export const identities = pgTable(
+  "identities",
+  {
+    id: text("id").primaryKey(),
+    role: text("role").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+  },
+  (table) => [
+    check(
+      "identities_role_allowed",
+      sql`${table.role} in ('customer', 'worker', 'administrator')`,
+    ),
+  ],
+);
+
+export const staffAssignments = pgTable(
+  "staff_assignments",
+  {
+    identityId: text("identity_id").notNull(),
+    workerId: text("worker_id").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.identityId, table.workerId] })],
 );

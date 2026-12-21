@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type {
   AppointmentsRepository,
   Reservation,
@@ -25,6 +25,7 @@ function present(row: typeof appointments.$inferSelect): Appointment {
     id: row.id,
     workerId: row.workerId,
     serviceId: row.serviceId,
+    ownerId: row.ownerId,
     status: row.status === "cancelled" ? "cancelled" : "booked",
     start: row.startAt.getTime(),
     end: row.endAt.getTime(),
@@ -52,6 +53,7 @@ export class PostgresAppointments implements AppointmentsRepository {
             id: appointment.id,
             workerId: booking.workerId,
             serviceId: booking.serviceId,
+            ownerId: booking.ownerId,
             status: "booked",
             startAt: new Date(booking.start),
             endAt: new Date(booking.end),
@@ -74,6 +76,48 @@ export class PostgresAppointments implements AppointmentsRepository {
       .where(
         and(eq(appointments.workerId, workerId), eq(appointments.status, "booked")),
       );
+    return rows.map(present);
+  }
+
+  async listOwned(ownerId: string) {
+    const rows = await this.database.db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.ownerId, ownerId))
+      .orderBy(asc(appointments.startAt), asc(appointments.id));
+    return rows.map(present);
+  }
+
+  async listAssigned(workerIds: readonly string[]) {
+    if (workerIds.length === 0) return [];
+    const rows = await this.database.db
+      .select()
+      .from(appointments)
+      .where(inArray(appointments.workerId, [...workerIds]))
+      .orderBy(asc(appointments.startAt), asc(appointments.id));
+    return rows.map(present);
+  }
+
+  async listAll() {
+    const rows = await this.database.db
+      .select()
+      .from(appointments)
+      .orderBy(asc(appointments.startAt), asc(appointments.id));
+    return rows.map(present);
+  }
+
+  async listSchedule(workerId: string, from: number, to: number) {
+    const rows = await this.database.db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.workerId, workerId),
+          gte(appointments.startAt, new Date(from)),
+          lt(appointments.startAt, new Date(to)),
+        ),
+      )
+      .orderBy(asc(appointments.startAt), asc(appointments.id));
     return rows.map(present);
   }
 

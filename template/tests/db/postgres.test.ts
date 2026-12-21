@@ -3,9 +3,14 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { GET } from "../../app/api/availability/route";
+import { GET as listAppointments } from "../../app/api/appointments/route";
+import { GET as getAppointment } from "../../app/api/appointments/[id]/route";
 import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
+import { PATCH as updateService } from "../../app/api/services/[id]/route";
+import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
+import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { closeApp, setClock } from "../../di/container";
 import { appointmentInterval } from "../../src/entities/models/appointment";
 import { seedBarbershop } from "../../src/infrastructure/catalog/seed";
@@ -15,6 +20,7 @@ import {
 } from "../../src/infrastructure/db/connection";
 import { PostgresAppointments } from "../../src/infrastructure/repositories/postgres-appointments.repository";
 import { PostgresCatalog } from "../../src/infrastructure/repositories/postgres-catalog.repository";
+import { PostgresIdentity } from "../../src/infrastructure/repositories/postgres-identity.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -26,22 +32,38 @@ async function countAppointments(database: Database) {
   return rows[0]?.count ?? 0;
 }
 
-function booking(workerId: string, offsetMinutes = 0, durationMinutes = 30) {
+function booking(
+  workerId: string,
+  offsetMinutes = 0,
+  durationMinutes = 30,
+  ownerId: string | null = "dana",
+) {
   return {
     ...appointmentInterval(start + offsetMinutes * 60_000, durationMinutes),
     workerId,
     serviceId: "cut",
+    ownerId,
   };
 }
+
+const auth = {
+  Authorization: "Bearer local-dana",
+  "Content-Type": "application/json",
+};
 
 const post = (
   startAt: string,
   workerId = "noa",
   serviceId = "cut",
+  token = "local-dana",
 ) =>
   POST(
     new Request("http://localhost/api/appointments", {
       method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ start: startAt, workerId, serviceId }),
     }),
   );
@@ -66,13 +88,19 @@ if (!url) {
 
   beforeEach(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', duration_minutes = 30 where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', duration_minutes = 45 where id = 'style'`;
+    await database.client`delete from worker_hours`;
+    await seedBarbershop(database.client);
     setClock(() => Date.parse("2027-01-04T10:00:00Z"));
   });
 
   afterAll(async () => {
     await database.client`truncate appointments`;
+    await database.client`update services set name = 'Cut', duration_minutes = 30 where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', duration_minutes = 45 where id = 'style'`;
+    await database.client`delete from worker_hours`;
+    await seedBarbershop(database.client);
     await closeApp();
     await other.close();
     await database.close();
@@ -306,9 +334,12 @@ if (!url) {
     const created = await post("2027-01-05T10:00:00Z");
     const appointment = await created.json();
     setClock(() => Date.parse("2027-01-05T08:00:00Z"));
-    const cancelled = await cancel(new Request("http://localhost/cancel"), {
-      params: Promise.resolve({ id: appointment.id }),
-    });
+    const cancelled = await cancel(
+      new Request("http://localhost/cancel", { headers: auth }),
+      {
+        params: Promise.resolve({ id: appointment.id }),
+      },
+    );
     expect(cancelled.status).toBe(200);
     expect(
       (await database.client`select status from appointments where id = ${appointment.id}`)[0]
@@ -320,9 +351,12 @@ if (!url) {
     setClock(() => Date.parse("2027-01-05T09:00:00.001Z"));
     expect(
       (
-        await cancel(new Request("http://localhost/cancel"), {
-          params: Promise.resolve({ id: late.id }),
-        })
+        await cancel(
+          new Request("http://localhost/cancel", { headers: auth }),
+          {
+            params: Promise.resolve({ id: late.id }),
+          },
+        )
       ).status,
     ).toBe(409);
     expect(
@@ -337,6 +371,7 @@ if (!url) {
     const moved = await PATCH(
       new Request("http://localhost/appointments", {
         method: "PATCH",
+        headers: auth,
         body: JSON.stringify({ start: "2027-01-05T10:30:00Z" }),
       }),
       { params: Promise.resolve({ id: first.id }) },
@@ -345,6 +380,7 @@ if (!url) {
     const conflict = await PATCH(
       new Request("http://localhost/appointments", {
         method: "PATCH",
+        headers: auth,
         body: JSON.stringify({ start: "2027-01-05T11:00:00Z" }),
       }),
       { params: Promise.resolve({ id: first.id }) },
@@ -390,4 +426,151 @@ if (!url) {
       ).toBe(true);
     }
   }, 60_000);
+
+  it("resolves persisted identities and keeps ownerless rows staff-managed", async () => {
+    const identity = new PostgresIdentity(database);
+    expect(await identity.findByToken("local-dana")).toMatchObject({
+      id: "dana",
+      role: "customer",
+    });
+    expect(await identity.findByToken("local-noa")).toMatchObject({
+      workerIds: ["noa"],
+    });
+    expect(await identity.findByToken("missing")).toBeNull();
+
+    const ownerless = await new PostgresAppointments(database).reserve(
+      booking("noa", 0, 30, null),
+    );
+    expect(ownerless).toMatchObject({ ownerId: null });
+    await migrate(database.db, { migrationsFolder });
+    await seedBarbershop(database.client);
+    expect(await new PostgresAppointments(database).get(ownerless!.id)).toMatchObject(
+      { ownerId: null, start },
+    );
+    expect(
+      (
+        await getAppointment(
+          new Request("http://localhost/api/appointments/" + ownerless!.id, {
+            headers: auth,
+          }),
+          { params: Promise.resolve({ id: ownerless!.id }) },
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await getAppointment(
+          new Request("http://localhost/api/appointments/" + ownerless!.id, {
+            headers: { Authorization: "Bearer local-noa" },
+          }),
+          { params: Promise.resolve({ id: ownerless!.id }) },
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it("scopes customer and staff reads and leaves denied writes unchanged", async () => {
+    const created = await post("2027-01-05T10:00:00Z");
+    const appointment = await created.json();
+    expect(appointment.ownerId).toBe("dana");
+    const listed = await listAppointments(
+      new Request("http://localhost/api/appointments", { headers: auth }),
+    );
+    expect(
+      ((await listed.json()).appointments as { id: string }[]).map(
+        (item) => item.id,
+      ),
+    ).toContain(appointment.id);
+    expect(
+      (
+        await getAppointment(
+          new Request("http://localhost/api/appointments/" + appointment.id, {
+            headers: { Authorization: "Bearer local-yael" },
+          }),
+          { params: Promise.resolve({ id: appointment.id }) },
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await cancel(
+          new Request("http://localhost/cancel", {
+            headers: { Authorization: "Bearer local-omar" },
+          }),
+          { params: Promise.resolve({ id: appointment.id }) },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await database.client`select status from appointments where id = ${appointment.id}`
+      )[0]?.status,
+    ).toBe("booked");
+    const schedule = await listSchedule(
+      new Request(
+        "http://localhost/api/schedules/noa/appointments?from=2027-01-05&to=2027-01-05",
+        { headers: { Authorization: "Bearer local-noa" } },
+      ),
+      { params: Promise.resolve({ workerId: "noa" }) },
+    );
+    expect(schedule.status).toBe(200);
+    expect(
+      ((await schedule.json()).appointments as { id: string }[]).map(
+        (item) => item.id,
+      ),
+    ).toContain(appointment.id);
+  });
+
+  it("persists administrator catalog edits without rewriting appointments", async () => {
+    const created = await post("2027-01-05T10:00:00Z");
+    const appointment = await created.json();
+    expect(
+      (
+        await updateService(
+          new Request("http://localhost/api/services/cut", {
+            method: "PATCH",
+            headers: { Authorization: "Bearer local-noa" },
+            body: JSON.stringify({ durationMinutes: 40 }),
+          }),
+          { params: Promise.resolve({ id: "cut" }) },
+        )
+      ).status,
+    ).toBe(403);
+    const updated = await updateService(
+      new Request("http://localhost/api/services/cut", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer local-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: "Haircut", durationMinutes: 40 }),
+      }),
+      { params: Promise.resolve({ id: "cut" }) },
+    );
+    expect(updated.status).toBe(200);
+    const hours = await replaceHours(
+      new Request("http://localhost/api/workers/noa/hours", {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer local-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          hours: [{ weekday: 2, startMinute: 600, endMinute: 960 }],
+        }),
+      }),
+      { params: Promise.resolve({ id: "noa" }) },
+    );
+    expect(hours.status).toBe(200);
+    const row = (
+      await database.client`select start_at, end_at, status from appointments where id = ${appointment.id}`
+    )[0];
+    expect(new Date(row?.start_at as string).toISOString()).toBe(
+      "2027-01-05T10:00:00.000Z",
+    );
+    expect(new Date(row?.end_at as string).toISOString()).toBe(
+      "2027-01-05T10:30:00.000Z",
+    );
+    expect(row?.status).toBe("booked");
+  });
 }

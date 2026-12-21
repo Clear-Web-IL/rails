@@ -3,41 +3,27 @@ import { cancelAppointment } from "../../src/application/use-cases/appointments/
 import { rescheduleAppointment } from "../../src/application/use-cases/appointments/reschedule-appointment.use-case";
 import {
   ChangeRejected,
+  Forbidden,
   InvalidBooking,
   SlotTaken,
   UnknownAppointment,
 } from "../../src/entities/errors/appointment";
 import type { Appointment } from "../../src/entities/models/appointment";
-import { namedWorker } from "../../src/entities/models/schedule";
-import type { CatalogRepository } from "../../src/application/repositories/catalog.repository.interface";
+import { appointments, catalog, dana, noaStaff, omarStaff, yael } from "../fakes";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
 const booked: Appointment = {
   id: "a1",
   workerId: "noa",
   serviceId: "cut",
+  ownerId: "dana",
   start,
   end: start + 30 * 60_000,
   status: "booked",
 };
-const hours = [
-  { weekday: 2 as const, startMinute: 9 * 60, endMinute: 17 * 60 },
-];
-
-function catalog(): CatalogRepository {
-  return {
-    timeZone: async () => "Asia/Jerusalem",
-    getService: async () => ({ id: "cut", name: "Cut", durationMinutes: 45 }),
-    getWorker: async (id) =>
-      id === "noa" ? namedWorker("noa", "Noa", hours) : null,
-    updateServiceDuration: async () => null,
-  };
-}
 
 function repository(overrides: Record<string, unknown> = {}) {
-  return {
-    reserve: async () => null,
-    list: async () => [],
+  return appointments({
     get: async () => booked,
     cancel: async () => ({ ...booked, status: "cancelled" as const }),
     reschedule: async (_id: string, interval: { start: number; end: number }) => ({
@@ -45,7 +31,7 @@ function repository(overrides: Record<string, unknown> = {}) {
       ...interval,
     }),
     ...overrides,
-  };
+  });
 }
 
 it("cancels through the substituted lifecycle rule and injected clock", async () => {
@@ -53,7 +39,7 @@ it("cancels through the substituted lifecycle rule and injected clock", async ()
   const cancel = vi.fn(async () => ({ ...booked, status: "cancelled" as const }));
   const clock = vi.fn(() => start - 3 * 60 * 60_000);
   expect(
-    await cancelAppointment(repository({ cancel }), clock, allowed)("a1"),
+    await cancelAppointment(repository({ cancel }), clock, allowed)(dana, "a1"),
   ).toMatchObject({ status: "cancelled" });
   expect(allowed).toHaveBeenCalledWith(booked, start - 3 * 60 * 60_000);
   expect(cancel).toHaveBeenCalledWith("a1");
@@ -62,10 +48,13 @@ it("cancels through the substituted lifecycle rule and injected clock", async ()
 it("rejects unknown, late and repeated cancellations without HTTP", async () => {
   const clock = () => start - 3 * 60 * 60_000;
   await expect(
-    cancelAppointment(repository({ get: async () => null }), clock)("missing"),
+    cancelAppointment(repository({ get: async () => null }), clock)(
+      dana,
+      "missing",
+    ),
   ).rejects.toThrow(UnknownAppointment);
   await expect(
-    cancelAppointment(repository(), () => start - 60 * 60_000)("a1"),
+    cancelAppointment(repository(), () => start - 60 * 60_000)(dana, "a1"),
   ).rejects.toThrow(ChangeRejected);
   await expect(
     cancelAppointment(
@@ -73,8 +62,23 @@ it("rejects unknown, late and repeated cancellations without HTTP", async () => 
         get: async () => ({ ...booked, status: "cancelled" }),
       }),
       clock,
-    )("a1"),
+    )(dana, "a1"),
   ).rejects.toThrow(ChangeRejected);
+});
+
+it("hides another customer's appointment and denies an unassigned worker", async () => {
+  const cancel = vi.fn(async () => ({ ...booked, status: "cancelled" as const }));
+  const clock = () => start - 3 * 60 * 60_000;
+  await expect(
+    cancelAppointment(repository({ cancel }), clock)(yael, "a1"),
+  ).rejects.toThrow(UnknownAppointment);
+  await expect(
+    cancelAppointment(repository({ cancel }), clock)(omarStaff, "a1"),
+  ).rejects.toThrow(Forbidden);
+  expect(cancel).not.toHaveBeenCalled();
+  expect(
+    await cancelAppointment(repository({ cancel }), clock)(noaStaff, "a1"),
+  ).toMatchObject({ status: "cancelled" });
 });
 
 it("reschedules with the stored duration and substituted interval", async () => {
@@ -90,7 +94,7 @@ it("reschedules with the stored duration and substituted interval", async () => 
       catalog(),
       () => start - 3 * 60 * 60_000,
       interval,
-    )("a1", next),
+    )(dana, "a1", next),
   ).toMatchObject({ start: next, end: next + 30 * 60_000 });
   expect(interval).toHaveBeenCalledWith(next, 30);
 });
@@ -102,10 +106,11 @@ it("keeps the original slot when a move conflicts or leaves working hours", asyn
       repository({ reschedule: async () => null }),
       catalog(),
       clock,
-    )("a1", Date.parse("2027-01-05T11:00:00Z")),
+    )(dana, "a1", Date.parse("2027-01-05T11:00:00Z")),
   ).rejects.toThrow(SlotTaken);
   await expect(
     rescheduleAppointment(repository(), catalog(), clock)(
+      dana,
       "a1",
       Date.parse("2027-01-05T06:00:00Z"),
     ),

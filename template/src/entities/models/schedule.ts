@@ -42,13 +42,23 @@ export function assertHours(hours: Hours): Hours {
   return hours;
 }
 
+export function weeklyHours(hours: readonly Hours[]): Hours[] {
+  const seen = new Set<number>();
+  return hours.map((entry) => {
+    const valid = assertHours(entry);
+    if (seen.has(valid.weekday)) throw new RangeError("Invalid hours");
+    seen.add(valid.weekday);
+    return valid;
+  });
+}
+
 export function namedWorker(
   id: string,
   name: string,
   hours: readonly Hours[],
 ): Worker {
   if (!id || !name) throw new RangeError("Invalid worker");
-  return { id, name, hours: hours.map(assertHours) };
+  return { id, name, hours: weeklyHours(hours) };
 }
 
 function weekdaysValue(value: number): value is Weekday {
@@ -115,6 +125,27 @@ export function assertLocalDate(date: string): string {
     throw new RangeError("Invalid date");
   }
   return date;
+}
+
+export function nextLocalDate(date: string): string {
+  assertLocalDate(date);
+  const utc = new Date(date + "T00:00:00.000Z");
+  utc.setUTCDate(utc.getUTCDate() + 1);
+  return utc.toISOString().slice(0, 10);
+}
+
+export function localDayBounds(
+  from: string,
+  to: string,
+  timeZone: string,
+): Interval {
+  assertLocalDate(from);
+  assertLocalDate(to);
+  if (from > to) throw new RangeError("Invalid date range");
+  return {
+    start: localMinuteToUtc(from, 0, timeZone),
+    end: localMinuteToUtc(nextLocalDate(to), 0, timeZone),
+  };
 }
 
 export function localMinuteToUtc(

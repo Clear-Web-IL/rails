@@ -4,10 +4,19 @@ import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
 import { compose, setClock } from "../../di/container";
+import { dana } from "../fakes";
 
+const headers = {
+  Authorization: "Bearer local-dana",
+  "Content-Type": "application/json",
+};
 const post = (body: string) =>
   POST(
-    new Request("http://localhost/api/appointments", { method: "POST", body }),
+    new Request("http://localhost/api/appointments", {
+      method: "POST",
+      body,
+      headers,
+    }),
   );
 const book = (
   start: string,
@@ -37,6 +46,7 @@ it("rejects bad inputs before reserving and compares instants across offsets", a
     id: expect.any(String),
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
     end: "2027-01-05T10:30:00.000Z",
   });
   for (const time of [
@@ -92,9 +102,9 @@ it("returns availability that respects duration, hours, bookings and adjacency",
 });
 
 it("isolates schedules and accepts a replacement repository", async () => {
-  await expect(compose().get("controller")(booking)).resolves.toHaveProperty(
-    "id",
-  );
+  await expect(
+    compose().get("controller")(dana, booking),
+  ).resolves.toHaveProperty("id");
   const fake = compose({
     appointments: {
       reserve: async (interval) => ({
@@ -103,12 +113,16 @@ it("isolates schedules and accepts a replacement repository", async () => {
         status: "booked" as const,
       }),
       list: async () => [],
+      listOwned: async () => [],
+      listAssigned: async () => [],
+      listAll: async () => [],
+      listSchedule: async () => [],
       get: async () => null,
       cancel: async () => null,
       reschedule: async () => null,
     },
   });
-  await expect(fake.get("controller")(booking)).resolves.toHaveProperty(
+  await expect(fake.get("controller")(dana, booking)).resolves.toHaveProperty(
     "id",
     "fake",
   );
@@ -126,9 +140,12 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   expect(created.status).toBe(201);
   const appointment = await created.json();
 
-  const cancelled = await cancel(new Request("http://localhost/cancel"), {
-    params: Promise.resolve({ id: appointment.id }),
-  });
+  const cancelled = await cancel(
+    new Request("http://localhost/cancel", { headers }),
+    {
+      params: Promise.resolve({ id: appointment.id }),
+    },
+  );
   expect(cancelled.status).toBe(200);
   expect(await cancelled.json()).toMatchObject({
     id: appointment.id,
@@ -136,22 +153,31 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   });
   expect((await book(startAt)).status).toBe(201);
 
-  const again = await cancel(new Request("http://localhost/cancel"), {
-    params: Promise.resolve({ id: appointment.id }),
-  });
+  const again = await cancel(
+    new Request("http://localhost/cancel", { headers }),
+    {
+      params: Promise.resolve({ id: appointment.id }),
+    },
+  );
   expect(again.status).toBe(409);
 
-  const unknown = await cancel(new Request("http://localhost/cancel"), {
-    params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000" }),
-  });
+  const unknown = await cancel(
+    new Request("http://localhost/cancel", { headers }),
+    {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000" }),
+    },
+  );
   expect(unknown.status).toBe(404);
 
   const lateBooking = await book("2027-01-07T11:00:00Z");
   const late = await lateBooking.json();
   setClock(() => Date.parse("2027-01-07T11:00:00Z") - 2 * 60 * 60_000 + 1);
-  const rejected = await cancel(new Request("http://localhost/cancel"), {
-    params: Promise.resolve({ id: late.id }),
-  });
+  const rejected = await cancel(
+    new Request("http://localhost/cancel", { headers }),
+    {
+      params: Promise.resolve({ id: late.id }),
+    },
+  );
   expect(rejected.status).toBe(409);
   expect((await book("2027-01-07T11:00:00Z")).status).toBe(409);
 });
@@ -165,6 +191,7 @@ it("reschedules onto a free adjacent slot and keeps the original slot on conflic
   const moved = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
+      headers,
       body: JSON.stringify({ start: "2027-01-08T10:30:00Z" }),
     }),
     { params: Promise.resolve({ id: first.id }) },
@@ -178,6 +205,7 @@ it("reschedules onto a free adjacent slot and keeps the original slot on conflic
   const conflict = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
+      headers,
       body: JSON.stringify({ start: "2027-01-08T11:00:00Z" }),
     }),
     { params: Promise.resolve({ id: first.id }) },

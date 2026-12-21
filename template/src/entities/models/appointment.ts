@@ -5,6 +5,7 @@ export type Appointment = Interval & {
   readonly id: string;
   readonly workerId: string;
   readonly serviceId: string;
+  readonly ownerId: string | null;
   readonly status: AppointmentStatus;
 };
 

@@ -10,6 +10,10 @@ import {
   type Interval,
 } from "../../entities/models/appointment";
 
+function byStart(a: Appointment, b: Appointment) {
+  return a.start - b.start || a.id.localeCompare(b.id);
+}
+
 export class MemoryAppointments implements AppointmentsRepository {
   private readonly schedule: Appointment[] = [];
 
@@ -34,6 +38,29 @@ export class MemoryAppointments implements AppointmentsRepository {
     return this.schedule.filter(
       (item) => item.workerId === workerId && booked(item),
     );
+  }
+
+  async listOwned(ownerId: string) {
+    return this.schedule.filter((item) => item.ownerId === ownerId).sort(byStart);
+  }
+
+  async listAssigned(workerIds: readonly string[]) {
+    return this.schedule
+      .filter((item) => workerIds.includes(item.workerId))
+      .sort(byStart);
+  }
+
+  async listAll() {
+    return [...this.schedule].sort(byStart);
+  }
+
+  async listSchedule(workerId: string, from: number, to: number) {
+    return this.schedule
+      .filter(
+        (item) =>
+          item.workerId === workerId && item.start >= from && item.start < to,
+      )
+      .sort(byStart);
   }
 
   async get(id: string) {
