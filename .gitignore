@@ -1,3 +1,8 @@
 node_modules/
 *.tgz
 .npm/
+template/.next/
+template/.vercel/
+template/test-results/
+template/playwright-report/
+template/blob-report/

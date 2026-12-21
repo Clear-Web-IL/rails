@@ -75,6 +75,7 @@ it.each([
 );
 
 it.each([
+  "app/api/session/route.ts",
   "app/api/appointments/route.ts",
   "app/api/appointments/[id]/route.ts",
   "app/api/appointments/[id]/cancel/route.ts",

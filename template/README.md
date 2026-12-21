@@ -1,6 +1,8 @@
-# Appointment backend
+# Appointment application
 
-Use Node.js 24 and npm. The generator installs dependencies from the lockfile. In this directory run `npm run check` to type-check, test, lint and build. Run `npm run dev` for development or `npm start` for the built API. If `node_modules` is missing, run `npm ci` first.
+Use Node.js 24 and npm. The generator installs dependencies from the lockfile. In this directory run `npm run check` to type-check, test, lint and build. Run `npm run test:browser` after `npx playwright install chromium` to exercise the browser journeys. Run `npm run dev` for development or `npm start` for the built application. If `node_modules` is missing, run `npm ci` first.
+
+Open `http://localhost:3000` and sign in with a local demo token. Customers book, list, cancel and reschedule their own appointments. Workers manage assigned schedules. Administrators edit services and weekly hours. Times are shown in `Asia/Jerusalem`. The browser stores the token and never sends a role as proof of authority.
 
 The seeded barbershop uses time zone `Asia/Jerusalem`, services `cut` (30 minutes) and `style` (45 minutes), and workers `noa` (Tuesday–Saturday 09:00–17:00) and `omar` (Tuesday–Saturday 11:00–19:00). Local demo identities use `Authorization: Bearer <token>`:
 
@@ -32,7 +34,7 @@ Invoke-RestMethod -Uri 'http://localhost:3000/api/availability?serviceId=cut&wor
 
 On an empty schedule expect 201 with an ID, `ownerId` `dana`, and UTC start and end times. Repeating the request or booking 10:15 for the same worker returns 409. Booking 10:30 succeeds. The same 10:00 start succeeds for `omar`. Missing identifiers, unknown workers or services, timestamps without offsets and times outside that worker's hours return 400.
 
-Availability lists starts that fit the service duration, that worker's hours and existing bookings. After Noa takes 10:00 UTC, 10:30 remains available. `GET /api/services` and `GET /api/workers` return the public catalog.
+Availability lists starts that fit the service duration, that worker's hours and existing bookings. After Noa takes 10:00 UTC, 10:30 remains available. `GET /api/services` returns the public catalog and the business `timeZone`. `GET /api/workers` returns the public worker list. `GET /api/session` returns the server-resolved principal for a valid Bearer token.
 
 Customers list their appointments with `GET /api/appointments` and read one with `GET /api/appointments/<id>`. Another customer receives 404 for that identifier. Staff list a schedule with `GET /api/schedules/<workerId>/appointments?from=2027-01-05&to=2027-01-05`. Workers may manage only assigned schedules. Administrators may manage every schedule.
 
@@ -40,7 +42,16 @@ Cancel with `POST /api/appointments/<id>/cancel`. Move with `PATCH /api/appointm
 
 Administrators edit a service with `PATCH /api/services/<id>` and replace weekly hours with `PUT /api/workers/<id>/hours`. Catalog and hour edits change future availability. They do not rewrite or cancel stored appointment intervals. Bookings that fall outside new hours stay on the schedule until an authorized caller cancels or moves them.
 
-The default schedule is local to one running process. Restarting clears it. These local tokens are for development. Do not expose this process publicly.
+The default schedule is local to one running process. Restarting clears it. These local tokens are for development. A public deployment needs `DATABASE_URL`, applied migrations and authentication. Do not publish the unauthenticated in-memory process.
+
+## Pilot deployment
+
+1. Create a PostgreSQL database and set `DATABASE_URL` to a connection string that requires TLS.
+2. From this directory run `npm run db:migrate` twice. The migrations seed the barbershop catalog and hashed demo identities.
+3. Deploy this application with `DATABASE_URL` configured as a host secret. Keep authentication enabled. Confirm `POST /api/appointments` without a token returns 401.
+4. Sign in as `local-dana`, book a slot, then sign in as `local-noa` and confirm the staff schedule shows the same local time and service. Restart or redeploy the host and confirm the booking remains.
+
+A verification deployment of the Rails checkout is `https://rails-sprint8-pilot.vercel.app`. That host used a temporary database. Replace it with a claimed or permanent database before treating the demo as durable. The seeded tokens are demo credentials, not production secrets.
 
 To persist bookings, copy `env.example` to `.env`, run `docker compose up -d --wait`, then run `npm run db:migrate`. Compose publishes PostgreSQL on port 5433 so it does not collide with a local server on 5432. Start the app with `DATABASE_URL` from `.env`. A booking then survives an app or Compose restart. Run `npm run test:db` for the database checks. Stop Compose with `docker compose down`. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 

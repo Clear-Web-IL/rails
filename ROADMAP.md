@@ -1,10 +1,10 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 8:** customer booking UI and the first deployed demo.
+**Current focus — Sprint 8 complete in this repository:** customer booking UI and the first deployed demo. The published generator is still the unauthenticated backend alpha.
 
 ## Goal
 
-Give developers one reusable template for quickly building and deploying appointment-based web apps with enforced Clean Architecture. The [product specification](PRODUCT_SPEC.md) separates the completed backend baseline from planned web application requirements. The [Rails Tasks Board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1) tracks individual acceptance criteria and progress.
+Give developers one reusable template for quickly building and deploying appointment-based web apps with enforced Clean Architecture. The [product specification](PRODUCT_SPEC.md) separates completed repository behavior from published releases. The [Rails Tasks Board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1) tracks individual acceptance criteria and progress.
 
 ## Milestones
 
@@ -20,7 +20,7 @@ Give developers one reusable template for quickly building and deploying appoint
 | Web application | [7 — Staff access and scheduling API](https://github.com/Clear-Web-IL/rails/issues/54) | Server-resolved identity, customer ownership, scoped staff access, staff appointment management, customer appointment/catalog queries and authorized administration APIs. |
 | Web application | [8 — Customer booking UI and first deployed demo](https://github.com/Clear-Web-IL/rails/issues/55) | Customers book, view, cancel and reschedule in a browser; staff manage schedules; administrators edit services/hours; secure persistent single-business pilot verified end to end. |
 
-Sprints 1–7 and the Sprint 6.5 backend alpha are complete. Sprint 7 authentication is in this repository and is not yet a published package. The published `0.1.0-alpha.2` backend remains local-only and unauthenticated. Do not equate a closed issue with an independently verified release. Sprint 8's public deployment still depends on the planned UI and a verified authenticated pilot.
+Sprints 1–8 and the Sprint 6.5 backend alpha are complete. Sprint 7 authentication, the Sprint 8 browser UI and a verified authenticated pilot are in this repository and are not yet a published package. The published `0.1.0-alpha.2` backend remains local-only and unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for a published authenticated generator.
 
 ## Later direction (not scheduled)
 

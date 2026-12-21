@@ -1,0 +1,143 @@
+import { expect, test } from "@playwright/test";
+import { chooseSlot, signIn, signOut } from "./helpers";
+
+const date = "2027-01-06";
+const start = "2027-01-06T10:00:00.000Z";
+const moved = "2027-01-06T10:30:00.000Z";
+
+test("cancels and reschedules a customer appointment and hides it from another customer", async ({
+  page,
+}) => {
+  await signIn(page, "local-dana");
+  await page.getByTestId("date-input").fill(date);
+  await chooseSlot(page, start);
+  await page.getByTestId("confirm-booking").click();
+  await expect(page.getByTestId("booking-confirmed")).toBeVisible();
+
+  await page.getByRole("link", { name: "My appointments" }).click();
+  const card = page.locator("article[data-testid^='appointment-']").filter({
+    hasText: "06 Jan 2027",
+  }).first();
+  await expect(card).toContainText("booked");
+  await expect(card).toContainText("12:00");
+  const testId = await card.getAttribute("data-testid");
+  const id = testId?.replace("appointment-", "") ?? "";
+  expect(id).toBeTruthy();
+
+  await page.getByTestId("reschedule-" + id).click();
+  await page.getByTestId("reschedule-slot-" + moved).click();
+  await page.getByTestId("confirm-reschedule").click();
+  await expect(page.getByTestId("appointments-notice")).toContainText("moved");
+  await expect(page.getByTestId("appointment-time-" + id)).toContainText("12:30");
+
+  await page.getByTestId("reschedule-" + id).click();
+  await page.getByTestId("reschedule-slot-" + start).click();
+  const conflict = await page.request.post("/api/appointments", {
+    headers: {
+      Authorization: "Bearer local-yael",
+      "Content-Type": "application/json",
+    },
+    data: { start, serviceId: "cut", workerId: "noa" },
+  });
+  expect(conflict.status()).toBe(201);
+  await page.getByTestId("confirm-reschedule").click();
+  await expect(page.getByTestId("appointments-error")).toBeVisible();
+  await expect(page.getByTestId("appointment-time-" + id)).toContainText("12:30");
+
+  await signOut(page);
+  await signIn(page, "local-yael");
+  await page.goto("/appointments/" + id);
+  await expect(page.getByTestId("appointment-detail-error")).toContainText(
+    "Appointment not found",
+  );
+  await expect(page.getByTestId("detail-cancel")).toHaveCount(0);
+  const hidden = await page.request.post("/api/appointments/" + id + "/cancel", {
+    headers: { Authorization: "Bearer local-yael" },
+  });
+  expect(hidden.status()).toBe(404);
+
+  await signOut(page);
+  await signIn(page, "local-dana");
+  await page.getByRole("link", { name: "My appointments" }).click();
+  await page.getByTestId("cancel-" + id).click();
+  await expect(page.getByTestId("appointment-status-" + id)).toContainText(
+    "cancelled",
+  );
+
+  const freed = await page.request.get(
+    "/api/availability?serviceId=cut&workerId=noa&date=" + date,
+  );
+  const slots = (await freed.json()).slots as { start: string }[];
+  expect(slots.some((slot) => slot.start === moved)).toBe(true);
+});
+
+test("rejects a late cancellation and keeps the original appointment", async ({
+  page,
+}) => {
+  const weekday = jerusalemWeekday(new Date());
+  const soon = soonSlot();
+  await page.request.put("/api/workers/noa/hours", {
+    headers: {
+      Authorization: "Bearer local-admin",
+      "Content-Type": "application/json",
+    },
+    data: {
+      hours: [
+        { weekday: 2, startMinute: 540, endMinute: 1020 },
+        { weekday: 3, startMinute: 540, endMinute: 1020 },
+        { weekday: 4, startMinute: 540, endMinute: 1020 },
+        { weekday: 5, startMinute: 540, endMinute: 1020 },
+        { weekday: 6, startMinute: 540, endMinute: 1020 },
+        { weekday, startMinute: 0, endMinute: 24 * 60 },
+      ],
+    },
+  });
+
+  const created = await page.request.post("/api/appointments", {
+    headers: {
+      Authorization: "Bearer local-dana",
+      "Content-Type": "application/json",
+    },
+    data: { start: soon.start, serviceId: "cut", workerId: "noa" },
+  });
+  expect(created.status()).toBe(201);
+  const appointment = await created.json();
+
+  await signIn(page, "local-dana");
+  await page.goto("/appointments");
+  await page.getByTestId("cancel-" + appointment.id).click();
+  await expect(page.getByTestId("appointments-error")).toBeVisible();
+  await expect(
+    page.getByTestId("appointment-status-" + appointment.id),
+  ).toContainText("booked");
+
+  await page.request.put("/api/workers/noa/hours", {
+    headers: {
+      Authorization: "Bearer local-admin",
+      "Content-Type": "application/json",
+    },
+    data: {
+      hours: [2, 3, 4, 5, 6].map((day) => ({
+        weekday: day,
+        startMinute: 540,
+        endMinute: 1020,
+      })),
+    },
+  });
+});
+
+function jerusalemWeekday(now: Date) {
+  const label = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jerusalem",
+    weekday: "short",
+  }).format(now);
+  return { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[label] ?? 1;
+}
+
+function soonSlot() {
+  const start = new Date(Date.now() + 30 * 60_000);
+  start.setUTCSeconds(0, 0);
+  const minutes = start.getUTCMinutes();
+  start.setUTCMinutes(minutes + ((15 - (minutes % 15)) % 15));
+  return { start: start.toISOString() };
+}

@@ -8,6 +8,7 @@ import { PATCH as updateService } from "../../app/api/services/[id]/route";
 import { GET as listWorkers } from "../../app/api/workers/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
+import { GET as session } from "../../app/api/session/route";
 import { setClock } from "../../di/container";
 
 const json = (token?: string) => ({
@@ -32,9 +33,24 @@ it("keeps catalog and availability public and rejects missing credentials on pro
   const services = await listServices();
   expect(services.status).toBe(200);
   expect(await services.json()).toMatchObject({
+    timeZone: "Asia/Jerusalem",
     services: expect.arrayContaining([
       expect.objectContaining({ id: "cut", durationMinutes: 30 }),
     ]),
+  });
+  expect((await session(new Request("http://localhost/api/session"))).status).toBe(
+    401,
+  );
+  const signedIn = await session(
+    new Request("http://localhost/api/session", {
+      headers: json("local-dana"),
+    }),
+  );
+  expect(signedIn.status).toBe(200);
+  expect(await signedIn.json()).toEqual({
+    id: "dana",
+    role: "customer",
+    workerIds: [],
   });
   const workers = await listWorkers();
   expect(workers.status).toBe(200);

@@ -1,6 +1,6 @@
 # Application architecture
 
-This project is a self-contained Next.js booking backend. Paths below are relative to this directory.
+This project is a self-contained Next.js booking application. Paths below are relative to this directory.
 
 ## A booking from request to storage
 
@@ -15,7 +15,7 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 
 Protected routes read `Authorization: Bearer <token>`. The identify use case looks up the token through `IdentityRepository`. The memory adapter hashes the seeded local tokens. The PostgreSQL adapter stores only SHA-256 hashes and staff-to-worker assignments. The principal is `{ id, role, workerIds }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
 
-Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`. Those responses contain catalog fields and slots, not appointment rows.
+Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
 
 ## Availability
 
@@ -87,6 +87,8 @@ Reuse the existing container, error classes and route mapping when they already 
 
 Pass the server-resolved principal into every protected use case. Enforce access before any mutation. Keep token hashing and identity lookup in infrastructure.
 
-## Planned web application (Sprint 8)
+## Web application
 
-The current API authenticates local demo identities. Sprint 8 adds the customer, staff and administrator UI and a persistent pilot. UI pages belong at the outer interface layer and must call controllers or use cases. Authorization stays on the server. Do not expose a deployment until persistent storage, production secrets and the authenticated journeys are verified.
+Browser pages live in `app/` and call the HTTP APIs. They do not import `di/container.ts`, because that container loads Node and PostgreSQL adapters. The sign-in page stores the token in `sessionStorage`. Navigation is role-specific. Customers use `/book` and `/appointments`. Workers and administrators use `/schedule`. Administrators also use `/admin`. Times are formatted in the business time zone. UI checks hide controls; every read and mutation still goes through the authorized routes.
+
+A public deployment needs persistent storage, host secrets and verified authentication. The in-memory process stays local.
