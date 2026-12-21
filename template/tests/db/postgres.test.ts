@@ -72,6 +72,7 @@ if (!url) {
   });
 
   afterAll(async () => {
+    await database.client`truncate appointments`;
     await closeApp();
     await other.close();
     await database.close();

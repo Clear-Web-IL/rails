@@ -75,6 +75,7 @@ jobs:
       - name: Confirm a booking survives a process restart
         working-directory: template
         run: |
+          node --input-type=module -e 'import postgres from "postgres"; const sql = postgres(process.env.DATABASE_URL, { max: 1 }); await sql.unsafe("truncate appointments"); await sql.end();'
           npm run build
           node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
