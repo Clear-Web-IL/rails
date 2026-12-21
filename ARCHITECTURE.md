@@ -1,5 +1,7 @@
 # Application architecture
 
+**Current implementation (Sprints 1–8).** The accepted target is [module-first Clean Architecture](MODULE_ARCHITECTURE.md), with explicit module dependencies and public contracts. The migration begins after the Sprint 8.5 baseline release. The paths and layer rules below describe the current working code until migrated; do not treat target paths as implemented.
+
 The generator copies one self-contained Next.js application. The generator has no runtime role. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`.
 
 ## A booking from request to storage

@@ -1,10 +1,10 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 8 complete in this repository:** customer booking UI and the first deployed demo. The published generator is still the unauthenticated backend alpha.
+**Current focus — Sprint 8.5:** publish and verify the full-stack baseline. Sprint 9 then migrates to module-first Clean Architecture, followed by dependency-aware generation. The verified public package is still the unauthenticated backend alpha.
 
 ## Goal
 
-Give developers one reusable template for quickly building and deploying appointment-based web apps with enforced Clean Architecture. The [product specification](PRODUCT_SPEC.md) separates completed repository behavior from published releases. The [Rails Tasks Board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1) tracks individual acceptance criteria and progress.
+Give developers one reusable template for quickly building and deploying appointment-based web apps with enforced module-first Clean Architecture and explicit module dependency management. The [product specification](PRODUCT_SPEC.md) separates completed repository behavior from published releases. The [Rails Tasks Board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1) tracks individual acceptance criteria and progress.
 
 ## Milestones
 
@@ -19,12 +19,16 @@ Give developers one reusable template for quickly building and deploying appoint
 | Alignment | 6.5 — Documentation, planning and backend alpha | Update requirements and agent guidance; expand Sprints 7–8; verify a new public backend alpha with all completed capabilities. |
 | Web application | [7 — Staff access and scheduling API](https://github.com/Clear-Web-IL/rails/issues/54) | Server-resolved identity, customer ownership, scoped staff access, staff appointment management, customer appointment/catalog queries and authorized administration APIs. |
 | Web application | [8 — Customer booking UI and first deployed demo](https://github.com/Clear-Web-IL/rails/issues/55) | Customers book, view, cancel and reschedule in a browser; staff manage schedules; administrators edit services/hours; secure persistent single-business pilot verified end to end. |
+| Release | [8.5 — First authenticated full-stack alpha](https://github.com/Clear-Web-IL/rails/issues/88) | Publish and verify a fresh registry installation of the Sprint 8 application; retain safe demo and persistence evidence. |
+| Architecture | [9 — Module-first Clean Architecture](https://github.com/Clear-Web-IL/rails/issues/89) | Extract cohesive business modules; define manifests, contracts, schema ownership and dependency boundaries; preserve all current behavior and regression tests. |
+| Generation | [10 — Dependency-aware configurable application generation](https://github.com/Clear-Web-IL/rails/issues/90) | Resolve module dependencies recursively; reject invalid graphs; generate standalone app profiles; keep capabilities within installed modules configurable at runtime. |
+| Validation | [11 — Validate module extensibility](https://github.com/Clear-Web-IL/rails/issues/91) | Integrate another independently testable business module without changing unrelated internals; validate agent workflow and architecture checks. |
 
 Sprints 1–8 and the Sprint 6.5 backend alpha are complete. Sprint 7 authentication, the Sprint 8 browser UI and a verified authenticated pilot are in this repository and are not yet a published package. The published `0.1.0-alpha.2` backend remains local-only and unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for a published authenticated generator.
 
 ## Later direction (not scheduled)
 
-Customizable template delivery, branding and repeatable delivery for different businesses remain longer-term goals. No additional sprint commitments are made here.
+Branding, reusable frontend starters, wider business domains and repeatable deployment remain longer-term goals. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 8.5–11 are planned, not completed; later sprint commitments are not scheduled.
 
 ## Delivery target
 

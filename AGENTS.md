@@ -1,9 +1,16 @@
 # Working on Rails
 
-Read PRODUCT_SPEC.md, ARCHITECTURE.md and ROADMAP.md before editing. Work from the assigned sprint issue and distinguish completed baseline behavior from planned requirements. Work in template/ for changes that must reach generated applications. Keep create.mjs independent of application code.
+Read PRODUCT_SPEC.md, ARCHITECTURE.md, MODULE_ARCHITECTURE.md and ROADMAP.md before editing. Work from the assigned sprint issue and distinguish completed baseline behavior from planned requirements. Work in template/ for changes that must reach generated applications. Keep create.mjs independent of application code.
 
 - Follow the booking flow for new operations. Keep rules in entities, ports in application and concrete bindings in di.
 - Preserve the dependency checks. Add a failing regression test before changing a rule.
 - Run npm ci and npm run check inside template/. For generator changes also run npm run pack:check, create a project outside the checkout, run its documented checks and verify that rerunning generation preserves all files.
 - Report which checks ran and any unverified behavior. Authentication, the browser UI and a verified authenticated pilot live in this repository. Do not expose the unauthenticated baseline publicly. Implement identity resolution in an adapter, authorization in application/domain rules, and UI through HTTP adapters that call controllers/use cases; retain the dependency checks and add negative permission tests.
 - For each issue, record the evidence for its acceptance criteria before closing it. Update the product spec, root and generated documentation and roadmap when a delivered capability changes. Do not claim a release until a clean install of the published version is verified.
+
+## Module migration work (planned Sprints 9–11)
+
+- Follow [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Preserve the full Sprint 8 behavior and existing layer checks while extracting modules in dependency order. Do not begin Sprint 10 generation before Sprint 9's boundary and regression gate.
+- Each module owns its entities, use cases, ports, adapters, tests, persistence and DI; declare direct dependencies in its manifest and use only public contracts across boundaries. Keep core technical and composition limited to wiring; no reverse imports or hidden dependencies. Missing, cyclic and undeclared dependencies must fail CI; add negative fixtures alongside valid cases.
+- Preserve SQL migration history, prior data, atomic booking and authorization semantics. Module selection is generation-time; capability settings are validated server-side at runtime without dropping code or data. Do not expand business scope during the extraction.
+- Update generated AGENTS.md and ARCHITECTURE.md as actual paths change, with the same enforced rules. Until migrated, keep existing generated guidance accurate. Do not claim implementation or publication based on this plan alone.
