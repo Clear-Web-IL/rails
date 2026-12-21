@@ -1,8 +1,11 @@
+export type AppointmentStatus = "booked" | "cancelled";
+
 export type Interval = Readonly<{ start: number; end: number }>;
 export type Appointment = Interval & {
   readonly id: string;
   readonly workerId: string;
   readonly serviceId: string;
+  readonly status: AppointmentStatus;
 };
 
 export function appointmentInterval(
@@ -18,4 +21,8 @@ export function appointmentInterval(
 
 export function overlaps(a: Interval, b: Interval): boolean {
   return a.start < b.end && b.start < a.end;
+}
+
+export function booked(appointment: Appointment): boolean {
+  return appointment.status === "booked";
 }

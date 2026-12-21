@@ -12,10 +12,13 @@ import type { Registry } from "./types";
 
 let database: Database | undefined;
 let app: ReturnType<typeof compose> | undefined;
+let currentClock: Registry["clock"] = Date.now;
+const clock: Registry["clock"] = () => currentClock();
 
 export type ComposeOptions = {
   appointments?: Registry["repository"];
   catalog?: Registry["catalog"];
+  clock?: Registry["clock"];
 };
 
 function defaultAdapters(): ComposeOptions {
@@ -47,9 +50,14 @@ export function compose(options: ComposeOptions = {}) {
     appointmentsModule(
       options.appointments ?? defaults?.appointments,
       options.catalog ?? defaults?.catalog,
+      options.clock ?? clock,
     ),
   );
   return container;
+}
+
+export function setClock(next: Registry["clock"]) {
+  currentClock = next;
 }
 
 function getApp() {
@@ -61,6 +69,7 @@ export async function closeApp() {
   const current = database;
   database = undefined;
   app = undefined;
+  currentClock = Date.now;
   if (current) await current.close();
 }
 

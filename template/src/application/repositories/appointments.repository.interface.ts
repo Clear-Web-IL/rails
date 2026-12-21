@@ -12,4 +12,7 @@ export interface AppointmentsRepository {
   // Check and save together. A conflict leaves the schedule untouched.
   reserve(booking: Reservation): Promise<Appointment | null>;
   list(workerId: string): Promise<Appointment[]>;
+  get(id: string): Promise<Appointment | null>;
+  cancel(id: string): Promise<Appointment | null>;
+  reschedule(id: string, interval: Interval): Promise<Appointment | null>;
 }

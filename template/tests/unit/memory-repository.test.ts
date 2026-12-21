@@ -48,3 +48,37 @@ it("lets two workers keep the same start and preserves booked intervals after a 
     RangeError,
   );
 });
+
+it("releases a cancelled slot and keeps the original interval after a conflicting move", async () => {
+  const repository = new MemoryAppointments();
+  const first = await repository.reserve({
+    ...appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
+    workerId: "noa",
+    serviceId: "cut",
+  });
+  const second = await repository.reserve({
+    ...appointmentInterval(Date.parse("2027-01-05T11:00:00Z"), 30),
+    workerId: "noa",
+    serviceId: "cut",
+  });
+  expect(first && second).toBeTruthy();
+  expect(
+    await repository.reschedule(
+      first!.id,
+      appointmentInterval(Date.parse("2027-01-05T11:00:00Z"), 30),
+    ),
+  ).toBeNull();
+  expect(await repository.get(first!.id)).toMatchObject({
+    start: Date.parse("2027-01-05T10:00:00Z"),
+  });
+  expect(await repository.cancel(first!.id)).toMatchObject({
+    status: "cancelled",
+  });
+  expect(
+    await repository.reserve({
+      ...appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
+      workerId: "noa",
+      serviceId: "cut",
+    }),
+  ).not.toBeNull();
+});

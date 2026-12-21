@@ -9,11 +9,19 @@ const input = z.object({
   workerId: z.string().min(1),
 });
 
-function present({ id, start, end, workerId, serviceId }: Appointment) {
+function presentAppointment({
+  id,
+  start,
+  end,
+  workerId,
+  serviceId,
+  status,
+}: Appointment) {
   return {
     id,
     workerId,
     serviceId,
+    status,
     start: new Date(start).toISOString(),
     end: new Date(end).toISOString(),
   };
@@ -25,7 +33,7 @@ export const bookAppointmentController =
     if (!parsed.success) throw new InvalidBooking();
     const start = Date.parse(parsed.data.start);
     if (!Number.isFinite(start)) throw new InvalidBooking();
-    return present(
+    return presentAppointment(
       await book({
         start,
         serviceId: parsed.data.serviceId,

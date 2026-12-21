@@ -1,7 +1,9 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { GET } from "../../app/api/availability/route";
+import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
+import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
-import { compose } from "../../di/container";
+import { compose, setClock } from "../../di/container";
 
 const post = (body: string) =>
   POST(
@@ -95,12 +97,92 @@ it("isolates schedules and accepts a replacement repository", async () => {
   );
   const fake = compose({
     appointments: {
-      reserve: async (interval) => ({ ...interval, id: "fake" }),
+      reserve: async (interval) => ({
+        ...interval,
+        id: "fake",
+        status: "booked" as const,
+      }),
       list: async () => [],
+      get: async () => null,
+      cancel: async () => null,
+      reschedule: async () => null,
     },
   });
   await expect(fake.get("controller")(booking)).resolves.toHaveProperty(
     "id",
     "fake",
   );
+});
+
+afterEach(() => {
+  setClock(Date.now);
+});
+
+it("cancels at the exact cutoff, frees the slot and rejects late or repeated changes", async () => {
+  const startAt = "2027-01-07T10:00:00Z";
+  const startMs = Date.parse(startAt);
+  setClock(() => startMs - 2 * 60 * 60_000);
+  const created = await book(startAt);
+  expect(created.status).toBe(201);
+  const appointment = await created.json();
+
+  const cancelled = await cancel(new Request("http://localhost/cancel"), {
+    params: Promise.resolve({ id: appointment.id }),
+  });
+  expect(cancelled.status).toBe(200);
+  expect(await cancelled.json()).toMatchObject({
+    id: appointment.id,
+    status: "cancelled",
+  });
+  expect((await book(startAt)).status).toBe(201);
+
+  const again = await cancel(new Request("http://localhost/cancel"), {
+    params: Promise.resolve({ id: appointment.id }),
+  });
+  expect(again.status).toBe(409);
+
+  const unknown = await cancel(new Request("http://localhost/cancel"), {
+    params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000" }),
+  });
+  expect(unknown.status).toBe(404);
+
+  const lateBooking = await book("2027-01-07T11:00:00Z");
+  const late = await lateBooking.json();
+  setClock(() => Date.parse("2027-01-07T11:00:00Z") - 2 * 60 * 60_000 + 1);
+  const rejected = await cancel(new Request("http://localhost/cancel"), {
+    params: Promise.resolve({ id: late.id }),
+  });
+  expect(rejected.status).toBe(409);
+  expect((await book("2027-01-07T11:00:00Z")).status).toBe(409);
+});
+
+it("reschedules onto a free adjacent slot and keeps the original slot on conflict", async () => {
+  const startAt = "2027-01-08T10:00:00Z";
+  setClock(() => Date.parse(startAt) - 3 * 60 * 60_000);
+  const first = await (await book(startAt)).json();
+  expect((await book("2027-01-08T11:00:00Z")).status).toBe(201);
+
+  const moved = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      body: JSON.stringify({ start: "2027-01-08T10:30:00Z" }),
+    }),
+    { params: Promise.resolve({ id: first.id }) },
+  );
+  expect(moved.status).toBe(200);
+  expect(await moved.json()).toMatchObject({
+    start: "2027-01-08T10:30:00.000Z",
+    end: "2027-01-08T11:00:00.000Z",
+  });
+
+  const conflict = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      body: JSON.stringify({ start: "2027-01-08T11:00:00Z" }),
+    }),
+    { params: Promise.resolve({ id: first.id }) },
+  );
+  expect(conflict.status).toBe(409);
+  expect((await book("2027-01-08T10:30:00Z")).status).toBe(409);
+  expect((await book(startAt)).status).toBe(201);
 });

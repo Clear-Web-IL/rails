@@ -15,6 +15,7 @@ export const appointments = pgTable(
     id: uuid("id").primaryKey(),
     workerId: text("worker_id").notNull(),
     serviceId: text("service_id").notNull(),
+    status: text("status").notNull().default("booked"),
     startAt: timestamp("start_at", {
       withTimezone: true,
       mode: "date",
@@ -23,6 +24,10 @@ export const appointments = pgTable(
   },
   (table) => [
     check("appointments_interval_ordered", sql`${table.startAt} < ${table.endAt}`),
+    check(
+      "appointments_status_allowed",
+      sql`${table.status} in ('booked', 'cancelled')`,
+    ),
   ],
 );
 

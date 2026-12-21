@@ -7,9 +7,9 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 1. `app/api/appointments/route.ts` reads JSON, resolves the controller and maps results to HTTP 201, 400 or 409.
 2. `src/interface-adapters/controllers/appointments/book-appointment.controller.ts` validates the timestamp, service and worker with Zod, converts the start to epoch milliseconds and presents the saved appointment as UTC strings.
 3. `src/application/use-cases/appointments/book-appointment.use-case.ts` loads the service duration and worker hours, asks the domain for the interval, rejects a time outside those hours and calls the application's repository interface. A rejected reservation becomes a slot conflict.
-4. `src/entities/models/appointment.ts` builds the half-open interval from the service duration and decides whether two intervals overlap. `src/entities/models/schedule.ts` converts the business time zone, checks weekly hours and lists available slots. `src/entities/errors/appointment.ts` defines invalid-booking and slot-taken errors.
+4. `src/entities/models/appointment.ts` builds the half-open interval from the service duration and decides whether two intervals overlap. `src/entities/models/schedule.ts` converts the business time zone, checks weekly hours and lists available slots. `src/entities/models/lifecycle.ts` decides whether a booked appointment can still change. `src/entities/errors/appointment.ts` defines invalid-booking, slot-taken, unknown-appointment and change-rejected errors.
 5. `src/infrastructure/repositories/appointments.repository.ts` checks the domain overlap predicate for one worker and inserts synchronously in one process. `src/infrastructure/repositories/postgres-appointments.repository.ts` inserts inside a transaction and treats an exclusion-constraint conflict as a taken slot. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist. Two workers may hold the same start.
-6. `di/container.ts` uses the memory adapters unless `DATABASE_URL` is set. `di/modules/appointments.module.ts` binds the repositories and function factories. Tests can supply replacement repositories.
+6. `di/container.ts` uses the memory adapters unless `DATABASE_URL` is set. `di/modules/appointments.module.ts` binds the repositories, clock and function factories. Tests can supply replacement repositories or a frozen clock.
 
 ## Availability
 
@@ -17,6 +17,15 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 2. `src/interface-adapters/controllers/appointments/list-availability.controller.ts` validates the query.
 3. `src/application/use-cases/appointments/list-availability.use-case.ts` loads the catalog, that worker's bookings and asks the domain for slots.
 4. The domain returns only intervals that fit the service duration, weekly hours and existing bookings.
+
+## Cancellation and rescheduling
+
+1. `app/api/appointments/[id]/cancel/route.ts` cancels by identifier. `app/api/appointments/[id]/route.ts` moves a booked appointment to a new start.
+2. The controllers validate the identifier and, for a move, the timestamp.
+3. The use cases load the appointment, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking.
+4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
+
+The current API has no authentication. Before customer access is exposed, cancel and reschedule must verify appointment ownership. Staff access can manage any appointment.
 
 ## Allowed dependencies
 
@@ -36,7 +45,7 @@ Unsupported cases that still need review: a dynamic import whose module name is 
 
 ## Replace storage
 
-Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts` and `CatalogRepository` from `src/application/repositories/catalog.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Register the adapters in `di/container.ts`. Do not change the route, controller or use case to talk to a database. Keep Drizzle and other ORM imports in `src/infrastructure`. The PostgreSQL write boundary is one transaction: take a per-worker advisory lock, then insert. The exclusion constraint rejects overlapping intervals for the same worker. A deadlock is retried. Unexpected database errors must surface unchanged. The in-memory adapters coordinate only within one process.
+Implement `AppointmentsRepository` from `src/application/repositories/appointments.repository.interface.ts` and `CatalogRepository` from `src/application/repositories/catalog.repository.interface.ts`. Keep `reserve` as a single check-and-save operation that returns `null` on conflict and leaves the schedule unchanged. Keep `cancel` and `reschedule` atomic: a failed write leaves the stored appointment unchanged. Register the adapters in `di/container.ts`. Do not change the route, controller or use case to talk to a database. Keep Drizzle and other ORM imports in `src/infrastructure`. The PostgreSQL write boundary is one transaction: take a per-worker advisory lock, then insert. The exclusion constraint rejects overlapping intervals for the same worker. A deadlock is retried. Unexpected database errors must surface unchanged. The in-memory adapters coordinate only within one process.
 
 To persist bookings, copy `env.example` to `.env`, start PostgreSQL with `docker compose up -d --wait`, run `npm run db:migrate`, then start the app with `DATABASE_URL` set. Compose publishes PostgreSQL on port 5433. Stop Compose with `docker compose down`. The named volume keeps rows across a normal Compose restart. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 

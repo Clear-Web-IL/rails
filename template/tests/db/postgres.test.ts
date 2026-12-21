@@ -3,8 +3,10 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { GET } from "../../app/api/availability/route";
+import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
+import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
-import { closeApp } from "../../di/container";
+import { closeApp, setClock } from "../../di/container";
 import { appointmentInterval } from "../../src/entities/models/appointment";
 import { seedBarbershop } from "../../src/infrastructure/catalog/seed";
 import {
@@ -66,6 +68,7 @@ if (!url) {
     await database.client`truncate appointments`;
     await database.client`update services set duration_minutes = 30 where id = 'cut'`;
     await database.client`update services set duration_minutes = 45 where id = 'style'`;
+    setClock(() => Date.parse("2027-01-04T10:00:00Z"));
   });
 
   afterAll(async () => {
@@ -297,4 +300,93 @@ if (!url) {
     ).rejects.toThrow();
     await broken.close();
   }, 15_000);
+
+  it("cancels at the cutoff, frees the slot and keeps a rejected cancellation booked", async () => {
+    const created = await post("2027-01-05T10:00:00Z");
+    const appointment = await created.json();
+    setClock(() => Date.parse("2027-01-05T08:00:00Z"));
+    const cancelled = await cancel(new Request("http://localhost/cancel"), {
+      params: Promise.resolve({ id: appointment.id }),
+    });
+    expect(cancelled.status).toBe(200);
+    expect(
+      (await database.client`select status from appointments where id = ${appointment.id}`)[0]
+        ?.status,
+    ).toBe("cancelled");
+    expect((await post("2027-01-05T10:00:00Z")).status).toBe(201);
+
+    const late = await (await post("2027-01-05T11:00:00Z")).json();
+    setClock(() => Date.parse("2027-01-05T09:00:00.001Z"));
+    expect(
+      (
+        await cancel(new Request("http://localhost/cancel"), {
+          params: Promise.resolve({ id: late.id }),
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (await database.client`select status, start_at from appointments where id = ${late.id}`)[0]
+        ?.status,
+    ).toBe("booked");
+  });
+
+  it("reschedules atomically and preserves the original slot on conflict", async () => {
+    const first = await (await post("2027-01-05T10:00:00Z")).json();
+    expect((await post("2027-01-05T11:00:00Z")).status).toBe(201);
+    const moved = await PATCH(
+      new Request("http://localhost/appointments", {
+        method: "PATCH",
+        body: JSON.stringify({ start: "2027-01-05T10:30:00Z" }),
+      }),
+      { params: Promise.resolve({ id: first.id }) },
+    );
+    expect(moved.status).toBe(200);
+    const conflict = await PATCH(
+      new Request("http://localhost/appointments", {
+        method: "PATCH",
+        body: JSON.stringify({ start: "2027-01-05T11:00:00Z" }),
+      }),
+      { params: Promise.resolve({ id: first.id }) },
+    );
+    expect(conflict.status).toBe(409);
+    const row =
+      (await database.client`select start_at, end_at, status from appointments where id = ${first.id}`)[0];
+    expect(new Date(row?.start_at as string).toISOString()).toBe(
+      "2027-01-05T10:30:00.000Z",
+    );
+    expect(row?.status).toBe("booked");
+    expect((await post("2027-01-05T10:00:00Z")).status).toBe(201);
+  });
+
+  it("lets only one concurrent lifecycle write keep a contested slot", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await database.client`truncate appointments`;
+      const first = await new PostgresAppointments(database).reserve(
+        booking("noa"),
+      );
+      const results = await Promise.all([
+        new PostgresAppointments(database).reschedule(
+          first!.id,
+          appointmentInterval(start + 30 * 60_000, 30),
+        ),
+        new PostgresAppointments(other).reserve(booking("noa", 30)),
+      ]);
+      const stored =
+        await database.client`select id, start_at, status from appointments where status = 'booked'`;
+      const moved = stored.filter(
+        (row) =>
+          new Date(row.start_at as string).toISOString() ===
+          "2027-01-05T10:30:00.000Z",
+      );
+      expect(moved).toHaveLength(1);
+      expect(stored.length === 1 || stored.length === 2).toBe(true);
+      const original = stored.find((row) => row.id === first!.id);
+      expect(
+        new Date(original?.start_at as string).toISOString() ===
+          "2027-01-05T10:00:00.000Z" ||
+          new Date(original?.start_at as string).toISOString() ===
+            "2027-01-05T10:30:00.000Z",
+      ).toBe(true);
+    }
+  }, 60_000);
 }
