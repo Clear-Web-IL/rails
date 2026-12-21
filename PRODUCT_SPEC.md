@@ -8,7 +8,7 @@ Rails generates standalone source for appointment-based businesses, using Clean 
 
 ## Generation
 
-1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@alpha studio` with a new project name (see the README for the version needed for this baseline). There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
+1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@0.1.0-alpha.2 studio` with a new project name. There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
 3. The developer follows the generated README to run tests, start the backend locally and send an example request.
 

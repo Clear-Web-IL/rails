@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 6.5:** align requirements, backlog and release with the completed backend before building authenticated access.
+**Current focus — Sprint 7:** authenticated staff access and the scheduling API.
 
 ## Goal
 
@@ -20,7 +20,7 @@ Give developers one reusable template for quickly building and deploying appoint
 | Web application | [7 — Staff access and scheduling API](https://github.com/Clear-Web-IL/rails/issues/54) | Server-resolved identity, customer ownership, scoped staff access, staff appointment management, customer appointment/catalog queries and authorized administration APIs. |
 | Web application | [8 — Customer booking UI and first deployed demo](https://github.com/Clear-Web-IL/rails/issues/55) | Customers book, view, cancel and reschedule in a browser; staff manage schedules; administrators edit services/hours; secure persistent single-business pilot verified end to end. |
 
-Sprints 1–6 are marked complete in the board; the backend baseline is local-only and is not yet suitable for public customer traffic. Do not equate a closed issue with an independently verified release. Sprint 7 must complete the authorization gates before Sprint 8's public deployment.
+Sprints 1–6 and the Sprint 6.5 backend alpha are complete. The published backend remains local-only and is not suitable for public customer traffic. Do not equate a closed issue with an independently verified release. Sprint 7 must complete the authorization gates before Sprint 8's public deployment.
 
 ## Later direction (not scheduled)
 
