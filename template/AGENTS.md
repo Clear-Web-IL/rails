@@ -10,7 +10,7 @@ Before handing off changes, run `npm run check` again. Follow the booking reques
 
 ## Booking flow
 
-`POST /api/appointments` and `GET /api/availability` are traced in [ARCHITECTURE.md](ARCHITECTURE.md). The interval, overlap, weekly hours and available slots live in `src/entities/models`. The booking use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call the domain interval with the service duration instead of repeating that duration. The availability use case must call the domain slot finder instead of rebuilding the grid.
+`POST /api/appointments`, `GET /api/availability`, `POST /api/appointments/:id/cancel` and `PATCH /api/appointments/:id` are traced in [ARCHITECTURE.md](ARCHITECTURE.md). The interval, overlap, weekly hours, available slots and change cutoff live in `src/entities/models`. The booking use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call the domain interval with the service duration instead of repeating that duration. The availability use case must call the domain slot finder instead of rebuilding the grid. Cancellation and rescheduling must call the domain cutoff with the injected clock.
 
 ## Adding a feature
 

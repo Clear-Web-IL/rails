@@ -34,4 +34,13 @@ export async function assertBookingContract(
   });
   expect(await repository.list("noa")).toHaveLength(2);
   expect(await repository.list("omar")).toHaveLength(1);
+  const cancelled = await repository.cancel(first!.id);
+  expect(cancelled).toMatchObject({ id: first!.id, status: "cancelled" });
+  expect(await repository.reserve(booking("noa"))).toMatchObject({
+    workerId: "noa",
+    start,
+    status: "booked",
+  });
+  const movable = await repository.get(first!.id);
+  expect(movable?.status).toBe("cancelled");
 }

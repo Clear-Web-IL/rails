@@ -42,17 +42,29 @@ it("allows touching intervals on either side", () => {
 });
 
 it("reserves the service duration through the supplied port", async () => {
-  const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
+  const reserve = vi.fn(async (booking) => ({
+    ...booking,
+    id: "abc",
+    status: "booked" as const,
+  }));
   expect(
-    await bookAppointment({ reserve, list: async () => [] }, catalog())(
-      request,
-    ),
+    await bookAppointment(
+      {
+        reserve,
+        list: async () => [],
+        get: async () => null,
+        cancel: async () => null,
+        reschedule: async () => null,
+      },
+      catalog(),
+    )(request),
   ).toEqual({
     id: "abc",
     start,
     end: start + 1800000,
     workerId: "noa",
     serviceId: "cut",
+    status: "booked",
   });
   expect(reserve).toHaveBeenCalledOnce();
 });
@@ -62,10 +74,20 @@ it("uses the substituted domain interval", async () => {
     start: value,
     end: value + durationMinutes,
   }));
-  const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
+  const reserve = vi.fn(async (booking) => ({
+    ...booking,
+    id: "abc",
+    status: "booked" as const,
+  }));
   expect(
     await bookAppointment(
-      { reserve, list: async () => [] },
+      {
+        reserve,
+        list: async () => [],
+        get: async () => null,
+        cancel: async () => null,
+        reschedule: async () => null,
+      },
       catalog(),
       interval,
     )({ start, serviceId: "cut", workerId: "noa" }),
@@ -75,6 +97,7 @@ it("uses the substituted domain interval", async () => {
     end: start + 30,
     workerId: "noa",
     serviceId: "cut",
+    status: "booked",
   });
   expect(interval).toHaveBeenCalledWith(start, 30);
   expect(reserve).toHaveBeenCalledWith({
@@ -87,7 +110,16 @@ it("uses the substituted domain interval", async () => {
 
 it("rejects unknown selections and out-of-hours intervals without HTTP", async () => {
   const reserve = vi.fn(async (booking) => ({ ...booking, id: "abc" }));
-  const book = bookAppointment({ reserve, list: async () => [] }, catalog());
+  const book = bookAppointment(
+    {
+      reserve,
+      list: async () => [],
+      get: async () => null,
+      cancel: async () => null,
+      reschedule: async () => null,
+    },
+    catalog(),
+  );
   await expect(
     book({ start, serviceId: "missing", workerId: "noa" }),
   ).rejects.toThrow(InvalidBooking);
@@ -107,7 +139,13 @@ it("rejects unknown selections and out-of-hours intervals without HTTP", async (
 it("propagates a conflict without HTTP", async () => {
   await expect(
     bookAppointment(
-      { reserve: async () => null, list: async () => [] },
+      {
+        reserve: async () => null,
+        list: async () => [],
+        get: async () => null,
+        cancel: async () => null,
+        reschedule: async () => null,
+      },
       catalog(),
     )(request),
   ).rejects.toThrow(SlotTaken);
@@ -117,7 +155,17 @@ it("asks the domain for slots using the catalog duration and worker hours", asyn
   const slots = vi.fn(() => [{ start, end: start + 1 }]);
   const list = vi.fn(async () => []);
   expect(
-    await listAvailability({ reserve: async () => null, list }, catalog(), slots)(
+    await listAvailability(
+      {
+        reserve: async () => null,
+        list,
+        get: async () => null,
+        cancel: async () => null,
+        reschedule: async () => null,
+      },
+      catalog(),
+      slots,
+    )(
       { serviceId: "cut", workerId: "noa", date: "2027-01-05" },
     ),
   ).toEqual([{ start, end: start + 1 }]);

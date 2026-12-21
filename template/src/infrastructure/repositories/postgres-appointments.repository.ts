@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type {
   AppointmentsRepository,
   Reservation,
 } from "../../application/repositories/appointments.repository.interface";
-import type { Appointment } from "../../entities/models/appointment";
+import type {
+  Appointment,
+  Interval,
+} from "../../entities/models/appointment";
 import type { Database } from "../db/connection";
 import { appointments } from "../db/schema";
 
@@ -22,6 +25,7 @@ function present(row: typeof appointments.$inferSelect): Appointment {
     id: row.id,
     workerId: row.workerId,
     serviceId: row.serviceId,
+    status: row.status === "cancelled" ? "cancelled" : "booked",
     start: row.startAt.getTime(),
     end: row.endAt.getTime(),
   };
@@ -32,7 +36,11 @@ export class PostgresAppointments implements AppointmentsRepository {
 
   async reserve(booking: Reservation) {
     for (let attempt = 0; attempt < 5; attempt++) {
-      const appointment: Appointment = { ...booking, id: randomUUID() };
+      const appointment: Appointment = {
+        ...booking,
+        id: randomUUID(),
+        status: "booked",
+      };
       try {
         // Serialize writers for one worker, then let the exclusion constraint
         // reject overlaps. The advisory lock is released with the transaction.
@@ -44,6 +52,7 @@ export class PostgresAppointments implements AppointmentsRepository {
             id: appointment.id,
             workerId: booking.workerId,
             serviceId: booking.serviceId,
+            status: "booked",
             startAt: new Date(booking.start),
             endAt: new Date(booking.end),
           });
@@ -62,7 +71,59 @@ export class PostgresAppointments implements AppointmentsRepository {
     const rows = await this.database.db
       .select()
       .from(appointments)
-      .where(eq(appointments.workerId, workerId));
+      .where(
+        and(eq(appointments.workerId, workerId), eq(appointments.status, "booked")),
+      );
     return rows.map(present);
+  }
+
+  async get(id: string) {
+    const [row] = await this.database.db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.id, id));
+    return row ? present(row) : null;
+  }
+
+  async cancel(id: string) {
+    const [row] = await this.database.db
+      .update(appointments)
+      .set({ status: "cancelled" })
+      .where(and(eq(appointments.id, id), eq(appointments.status, "booked")))
+      .returning();
+    return row ? present(row) : null;
+  }
+
+  async reschedule(id: string, interval: Interval) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        return await this.database.db.transaction(async (tx) => {
+          const [current] = await tx
+            .select()
+            .from(appointments)
+            .where(eq(appointments.id, id));
+          if (!current || current.status !== "booked") return null;
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtextextended(${current.workerId}, 0))`,
+          );
+          const [row] = await tx
+            .update(appointments)
+            .set({
+              startAt: new Date(interval.start),
+              endAt: new Date(interval.end),
+            })
+            .where(
+              and(eq(appointments.id, id), eq(appointments.status, "booked")),
+            )
+            .returning();
+          return row ? present(row) : null;
+        });
+      } catch (error) {
+        if (hasCode(error, "23P01")) return null;
+        if (hasCode(error, "40P01") && attempt < 4) continue;
+        throw error;
+      }
+    }
+    throw new Error("Could not reschedule the appointment.");
   }
 }

@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Phase 2.** Configure services, workers and weekly hours, then book from availability.
+**Current focus — Phase 2.** Cancel and reschedule appointments without losing the original slot on a failed change.
 
 ## Goal
 
