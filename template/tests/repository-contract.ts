@@ -4,11 +4,17 @@ import { appointmentInterval } from "../src/entities/models/appointment";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
 
-function booking(workerId: string, offsetMinutes = 0, durationMinutes = 30) {
+function booking(
+  workerId: string,
+  offsetMinutes = 0,
+  durationMinutes = 30,
+  ownerId: string | null = "dana",
+) {
   return {
     ...appointmentInterval(start + offsetMinutes * 60_000, durationMinutes),
     workerId,
     serviceId: "cut",
+    ownerId,
   };
 }
 
@@ -22,6 +28,7 @@ export async function assertBookingContract(
     end: start + 30 * 60_000,
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
   });
   expect(await repository.reserve(booking("noa"))).toBeNull();
   expect(await repository.reserve(booking("noa", 15))).toBeNull();
@@ -34,6 +41,11 @@ export async function assertBookingContract(
   });
   expect(await repository.list("noa")).toHaveLength(2);
   expect(await repository.list("omar")).toHaveLength(1);
+  expect(await repository.listOwned("dana")).toHaveLength(3);
+  expect(await repository.listOwned("yael")).toHaveLength(0);
+  const ownerless = await repository.reserve(booking("omar", 30, 30, null));
+  expect(ownerless).toMatchObject({ ownerId: null });
+  expect(await repository.listOwned("dana")).toHaveLength(3);
   const cancelled = await repository.cancel(first!.id);
   expect(cancelled).toMatchObject({ id: first!.id, status: "cancelled" });
   expect(await repository.reserve(booking("noa"))).toMatchObject({

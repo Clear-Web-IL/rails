@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { appointmentInterval } from "../../src/entities/models/appointment";
 import { MemoryAppointments } from "../../src/infrastructure/repositories/appointments.repository";
 import { MemoryCatalog } from "../../src/infrastructure/repositories/catalog.repository";
+import { MemoryIdentity } from "../../src/infrastructure/repositories/identity.repository";
 import { assertBookingContract } from "../repository-contract";
 
 it("keeps the in-memory adapter on the shared booking contract", async () => {
@@ -14,6 +15,7 @@ it("lets only one in-memory reservation win a concurrent overlap", async () => {
     ...appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
   };
   const results = await Promise.all([
     repository.reserve(booking),
@@ -30,11 +32,13 @@ it("lets two workers keep the same start and preserves booked intervals after a 
     ...interval,
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
   });
   const second = await repository.reserve({
     ...interval,
     workerId: "omar",
     serviceId: "cut",
+    ownerId: "yael",
   });
   expect(first).not.toBeNull();
   expect(second).not.toBeNull();
@@ -55,11 +59,13 @@ it("releases a cancelled slot and keeps the original interval after a conflictin
     ...appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
   });
   const second = await repository.reserve({
     ...appointmentInterval(Date.parse("2027-01-05T11:00:00Z"), 30),
     workerId: "noa",
     serviceId: "cut",
+    ownerId: "dana",
   });
   expect(first && second).toBeTruthy();
   expect(
@@ -79,6 +85,30 @@ it("releases a cancelled slot and keeps the original interval after a conflictin
       ...appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30),
       workerId: "noa",
       serviceId: "cut",
+      ownerId: "dana",
     }),
   ).not.toBeNull();
+});
+
+it("resolves seeded local identities and lists public catalog fields", async () => {
+  const identity = new MemoryIdentity();
+  expect(await identity.findByToken("local-dana")).toMatchObject({
+    id: "dana",
+    role: "customer",
+  });
+  expect(await identity.findByToken("local-noa")).toMatchObject({
+    id: "noa-staff",
+    role: "worker",
+    workerIds: ["noa"],
+  });
+  expect(await identity.findByToken("missing")).toBeNull();
+  const catalog = new MemoryCatalog();
+  expect(await catalog.listServices()).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "cut", durationMinutes: 30 }),
+    ]),
+  );
+  expect(await catalog.listWorkers()).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: "noa", name: "Noa" })]),
+  );
 });

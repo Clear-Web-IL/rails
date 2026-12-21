@@ -10,6 +10,7 @@ const booked: Appointment = {
   id: "a1",
   workerId: "noa",
   serviceId: "cut",
+  ownerId: "dana",
   start,
   end: start + 30 * 60_000,
   status: "booked",

@@ -1,22 +1,30 @@
 import { getInjection } from "../../../di/container";
-import {
-  InvalidBooking,
-  SlotTaken,
-} from "../../../src/entities/errors/appointment";
+import { bearerToken } from "../bearer";
+import { errorResponse } from "../errors";
+
+export async function GET(request: Request) {
+  try {
+    const principal = await getInjection("identifyController")(
+      bearerToken(request),
+    );
+    const appointments = await getInjection("listAppointmentsController")(
+      principal,
+    );
+    return Response.json(appointments);
+  } catch (error) {
+    return errorResponse(error, "Invalid appointment query");
+  }
+}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   try {
-    const appointment = await getInjection("controller")(body);
+    const principal = await getInjection("identifyController")(
+      bearerToken(request),
+    );
+    const appointment = await getInjection("controller")(principal, body);
     return Response.json(appointment, { status: 201 });
   } catch (error) {
-    if (error instanceof InvalidBooking)
-      return Response.json({ error: "Invalid booking" }, { status: 400 });
-    if (error instanceof SlotTaken)
-      return Response.json(
-        { error: "Overlapping appointment" },
-        { status: 409 },
-      );
-    throw error;
+    return errorResponse(error, "Invalid booking");
   }
 }

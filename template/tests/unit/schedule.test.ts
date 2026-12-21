@@ -6,8 +6,10 @@ import {
   assertLocalDate,
   availableSlots,
   fitsWorkingHours,
+  localDayBounds,
   localMinuteToUtc,
   namedWorker,
+  weeklyHours,
   zonedClock,
 } from "../../src/entities/models/schedule";
 
@@ -86,6 +88,21 @@ it("returns only slots that fit duration, hours and existing bookings", () => {
     booked: [],
   });
   expect(longer.at(-1)?.end).toBe(Date.parse("2027-01-05T15:00:00.000Z"));
+});
+
+it("rejects duplicate weekdays and builds inclusive local day bounds", () => {
+  expect(() =>
+    weeklyHours([
+      { weekday: 2, startMinute: 9 * 60, endMinute: 12 * 60 },
+      { weekday: 2, startMinute: 13 * 60, endMinute: 17 * 60 },
+    ]),
+  ).toThrow(RangeError);
+  const bounds = localDayBounds("2027-01-05", "2027-01-05", zone);
+  expect(new Date(bounds.start).toISOString()).toBe("2027-01-04T22:00:00.000Z");
+  expect(new Date(bounds.end).toISOString()).toBe("2027-01-05T22:00:00.000Z");
+  expect(() => localDayBounds("2027-01-06", "2027-01-05", zone)).toThrow(
+    RangeError,
+  );
 });
 
 it("rejects impossible local dates", () => {

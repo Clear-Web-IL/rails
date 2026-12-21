@@ -1,4 +1,5 @@
 import type { Sql } from "postgres";
+import { hashToken } from "../identity/token";
 import { barbershop } from "./barbershop";
 
 export async function seedBarbershop(client: Sql) {
@@ -30,6 +31,24 @@ export async function seedBarbershop(client: Sql) {
           ${hours.endMinute}
         )
         on conflict (worker_id, weekday) do nothing
+      `;
+    }
+  }
+  for (const identity of barbershop.identities) {
+    await client`
+      insert into identities (id, role, token_hash)
+      values (
+        ${identity.principal.id},
+        ${identity.principal.role},
+        ${hashToken(identity.token)}
+      )
+      on conflict (id) do nothing
+    `;
+    for (const workerId of identity.principal.workerIds) {
+      await client`
+        insert into staff_assignments (identity_id, worker_id)
+        values (${identity.principal.id}, ${workerId})
+        on conflict (identity_id, worker_id) do nothing
       `;
     }
   }

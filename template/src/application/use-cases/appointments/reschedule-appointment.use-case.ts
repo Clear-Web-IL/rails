@@ -4,11 +4,14 @@ import {
 } from "../../../entities/models/appointment";
 import {
   ChangeRejected,
+  Forbidden,
   InvalidBooking,
   SlotTaken,
   UnknownAppointment,
 } from "../../../entities/errors/appointment";
+import { appointmentAccess } from "../../../entities/models/access";
 import { canChange } from "../../../entities/models/lifecycle";
+import type { Principal } from "../../../entities/models/principal";
 import { fitsWorkingHours } from "../../../entities/models/schedule";
 import type { AppointmentsRepository } from "../../repositories/appointments.repository.interface";
 import type { CatalogRepository } from "../../repositories/catalog.repository.interface";
@@ -26,9 +29,12 @@ export const rescheduleAppointment =
     ) => Interval = appointmentInterval,
     allowed: typeof canChange = canChange,
   ) =>
-  async (id: string, start: number) => {
+  async (principal: Principal, id: string, start: number) => {
     const appointment = await repository.get(id);
     if (!appointment) throw new UnknownAppointment();
+    const access = appointmentAccess(principal, appointment);
+    if (access === "hide") throw new UnknownAppointment();
+    if (access === "deny") throw new Forbidden();
     if (!allowed(appointment, clock())) throw new ChangeRejected();
     const worker = await catalog.getWorker(appointment.workerId);
     if (!worker) throw new InvalidBooking();

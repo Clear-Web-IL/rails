@@ -169,7 +169,10 @@ try {
     try {
       created = await fetch("http://127.0.0.1:" + port + "/api/appointments", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer local-dana",
+        },
         body,
       });
       if (created.ok || created.status === 409) break;
@@ -186,7 +189,10 @@ try {
   }
   const duplicate = await fetch("http://127.0.0.1:" + port + "/api/appointments", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer local-dana",
+    },
     body,
   });
   if (duplicate.status !== 409) {
