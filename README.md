@@ -4,10 +4,10 @@ Generate a standalone Next.js booking backend with TypeScript and Clean Architec
 
 ## Quick start
 
-Use Node.js 24 and npm. From an empty directory run:
+Use Node.js 24 and npm. The Sprints 1–6 backend is local-only (no authentication). These examples target 0.1.0-alpha.2, the backend release candidate; until it is published, use the clone instructions below to run current source. From an empty directory, after publication, run:
 
 ```sh
-npx @clearweb/create-rails@alpha my-booking-app
+npx @clearweb/create-rails@0.1.0-alpha.2 my-booking-app
 cd my-booking-app
 npm run dev
 ```
@@ -41,6 +41,8 @@ npm start
 The generated app runs independently of the checkout. Follow the [booking example](template/README.md) for the full request and response rules.
 
 ## Development
+
+See the roadmap for planned authenticated access (Sprint 7) and the web application/pilot (Sprint 8). Do not expose this local backend to public traffic. Published versions are verified separately from changes on main; release notes/checks must record a clean install and booking, availability, cancellation and rescheduling.
 
 [Architecture](ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 

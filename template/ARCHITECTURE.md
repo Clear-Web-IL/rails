@@ -25,7 +25,7 @@ This project is a self-contained Next.js booking backend. Paths below are relati
 3. The use cases load the appointment, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking.
 4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
 
-The current API has no authentication. Before customer access is exposed, cancel and reschedule must verify appointment ownership. Staff access can manage any appointment.
+The baseline API has no authentication and is for local use only. Before any public deployment, implement the planned authenticated access requirements below.
 
 ## Allowed dependencies
 
@@ -68,3 +68,7 @@ Use the booking flow as the template.
 7. Add a domain unit test, a use-case test with a test repository and no HTTP server, and a route integration test. The use-case test must fail if the domain result is replaced with a copied calculation.
 
 Reuse the existing container, error classes and route mapping when they already fit. Inject a replacement repository in tests the same way `compose` already accepts one.
+
+## Planned authenticated access and UI (Sprints 7–8)
+
+The current checkout remains a local, unauthenticated backend until these features are implemented. Resolve verified identities and sessions in infrastructure/entry adapters; define principal, ownership and schedule authorization in framework-independent application/domain code. Pass the server-resolved principal to every protected use case, use repository methods that scope data and writes to the authorized customer or assigned worker/business, and enforce permission checks before any mutation. Persist ownership and staff assignments with migrations; missing ownership must not grant access. Customers manage only their own bookings; workers only assigned schedules; administrators all schedules and catalog settings of their business. Preserve the two-hour cutoff for all roles. Do not import auth framework or UI dependencies into core code. UI pages and components belong at the outer interface layer; use controllers/use cases for decisions and enforce authorization on the server, never just in the UI. Extend boundary and regression tests for new entry points; cover denied reads/writes and PostgreSQL behavior. Use configured persistent storage and verified access controls before public deployment.

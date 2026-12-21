@@ -20,4 +20,4 @@ Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Kee
 
 Respect the import table in [ARCHITECTURE.md](ARCHITECTURE.md). Domain and application modules import only local domain and application files. Controllers must not import Next.js, React or other framework packages. Domain and application code must not use HTTP `Request` or `Response`. Preserve the ESLint checks. Add a failing regression test before changing a rule.
 
-Keep UI, authentication and hosted services out of this example unless the product scope changes.
+The current generated backend is unauthenticated and local-only. When implementing authenticated access or UI, follow the planned requirements in ARCHITECTURE.md: authenticate at entry adapters, enforce authorization in application/domain rules, use the existing lifecycle and catalog use cases, and keep UI and auth framework dependencies out of core code. Preserve the in-memory local quick start; require persistent storage and verified authorization for public deployments. Add negative permission tests as well as browser tests for UI changes. Do not claim planned features already exist.
