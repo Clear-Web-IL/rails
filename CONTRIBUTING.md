@@ -7,3 +7,11 @@ Use Node.js 24. Run `npm ci` and `npm run check` in `template/`. The [app instru
 Keep changes focused. Cover domain decisions without a server and exercise HTTP mappings through the route. For generator changes, run `npm run pack:check` and the root README steps in a fresh directory, then confirm that a second run preserves existing files.
 
 Open a pull request linked to the issue with the behavior change, checks run and any remaining limitations.
+
+## Releases
+
+Keep a `v*` git tag for every published `@clearweb/create-rails` version. Point the tag at the commit that was packed and published. The tag name must be `v` plus the `package.json` version.
+
+Bump the version, merge that commit to `main`, then create and push the annotated tag. The Release generator workflow checks metadata, packs the generator, dry-runs publication, and publishes unless that version is already on npm. Verify a clean registry install before recording the release in the README.
+
+Do not tag current `main` while `package.json` still names a version that is already published. Sprint 7 is on `main` and is not a published package. `v0.1.0-alpha.2` belongs on `5eae156`, the commit npm recorded for that package. `v0.1.0-alpha.1` belongs on `d1326de`, the Sprint 3 generator commit; npm recorded an earlier unrelated `gitHead` for that first publish.

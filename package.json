@@ -24,6 +24,7 @@
   "scripts": {
     "pack:check": "node scripts/verify-pack.mjs",
     "release:check": "node scripts/check-release.mjs",
+    "published:check": "node scripts/already-published.mjs",
     "publish:dry": "npm publish --dry-run --tag alpha"
   }
 }
