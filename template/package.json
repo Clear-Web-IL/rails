@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint app di src",
     "test": "vitest run tests/unit tests/integration",
+    "test:browser": "playwright test",
     "test:db": "vitest run tests/db",
     "db:migrate": "node src/infrastructure/db/migrate.ts",
     "check": "tsc --noEmit && npm test && npm run build",
@@ -32,6 +33,7 @@
     "eslint-import-resolver-typescript": "^3.10.1",
     "eslint-plugin-boundaries": "^5.4.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "@playwright/test": "^1.57.0"
   }
 }

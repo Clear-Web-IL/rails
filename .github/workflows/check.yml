@@ -42,6 +42,21 @@ jobs:
           node-version: 24
       - name: Pack, generate, book and reject a duplicate
         run: npm run pack:check
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies and Playwright
+        working-directory: template
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run browser journey tests
+        working-directory: template
+        run: npm run test:browser
   database:
     runs-on: ubuntu-latest
     services:

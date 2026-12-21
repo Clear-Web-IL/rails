@@ -1,28 +1,32 @@
 # Rails by Clear Web · Product specification
 
-**Authenticated scheduling API (Sprint 7) on the completed backend baseline, with the web application and pilot planned for Sprint 8**
+**Authenticated scheduling API and web application in this repository, with a verified persistent pilot and a published backend alpha that remains unauthenticated**
 
 ## Product
 
-Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The generated backend authenticates local demo identities and enforces customer, worker and administrator access. Sprint 8 adds the web application and a single-business pilot. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
+Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
 ## Generation
 
 1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@0.1.0-alpha.2 studio` with a new project name. There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
-3. The developer follows the generated README to run tests, start the backend locally and send an example request.
+3. The developer follows the generated README to run tests, start the application locally, sign in with a demo token and send an example request.
 
-The project contains its own domain rules, use case, HTTP adapter, storage adapter and tests. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
+The project contains its own domain rules, use case, HTTP adapter, storage adapter, UI and tests. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 
-The published `0.1.0-alpha.2` package is the Sprint 6.5 backend alpha and remains unauthenticated. Sprint 7 authentication lives in this repository until a later release is published and verified.
+The published `0.1.0-alpha.2` package is the Sprint 6.5 backend alpha and remains unauthenticated. Sprint 7 authentication and the Sprint 8 UI and pilot live in this repository until a later release is published and verified.
 
 ## Smallest working example
 
-The generated barbershop seeds two workers, 30- and 45-minute services, weekly hours, the business time zone `Asia/Jerusalem` and local demo identities. A booking request supplies a Bearer token, a start time with a UTC offset, a service identifier and a worker identifier. The backend resolves the caller and duration, rejects unknown selections, intervals outside that worker's hours and overlapping appointments, and returns the created appointment with an identifier and owner. Adjacent appointments are allowed. Both workers can take the same start time. Availability is listed by service, worker and local date. A booked appointment can be cancelled or moved until two hours before its start, including exactly two hours before, for every role. A successful cancellation or move frees the original slot. A rejected change leaves the original appointment in place. Restarting the default process clears the schedule. Setting `DATABASE_URL` stores the catalog, identities and appointments in PostgreSQL so they survive a restart. Changing a service duration later does not rewrite intervals already stored on existing bookings.
+The generated barbershop seeds two workers, 30- and 45-minute services, weekly hours, the business time zone `Asia/Jerusalem` and local demo identities. Open `http://localhost:3000`, sign in with a local token, and use the role-specific pages. A customer can discover services, workers and slots, book, list their appointments, cancel and reschedule. Staff see authorized schedules in the business time zone. Administrators edit service names, durations and weekly hours.
+
+A booking request supplies a Bearer token, a start time with a UTC offset, a service identifier and a worker identifier. The backend resolves the caller and duration, rejects unknown selections, intervals outside that worker's hours and overlapping appointments, and returns the created appointment with an identifier and owner. Adjacent appointments are allowed. Both workers can take the same start time. Availability is listed by service, worker and local date. A booked appointment can be cancelled or moved until two hours before its start, including exactly two hours before, for every role. A successful cancellation or move frees the original slot. A rejected change leaves the original appointment in place. Restarting the default process clears the schedule. Setting `DATABASE_URL` stores the catalog, identities and appointments in PostgreSQL so they survive a restart. Changing a service duration later does not rewrite intervals already stored on existing bookings.
 
 ## Implementation
 
-The Next.js App Router exposes public `GET /api/services`, `GET /api/workers` and `GET /api/availability`, and protected appointment, schedule and administration routes. Send `Authorization: Bearer local-dana` with `{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}`. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
+The Next.js App Router serves the sign-in, booking, appointment, schedule and settings pages, and exposes public `GET /api/services`, `GET /api/workers` and `GET /api/availability`, plus protected appointment, schedule, administration and `GET /api/session` routes. Browser pages call those HTTP APIs. They store the token in `sessionStorage` and never send a role as proof of authority. `GET /api/services` returns the business `timeZone` with the public catalog so the UI can show local times.
+
+Send `Authorization: Bearer local-dana` with `{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}`. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest, Playwright and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
 
 Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `local-omar` (workers assigned to those schedules) and `local-admin` (administrator). The server hashes the token and resolves the principal. Missing or invalid credentials return 401.
 
@@ -33,20 +37,22 @@ Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `loc
 | Determine the appointment interval, overlap, weekly hours, available slots, change cutoff and access rights | Domain |
 | Coordinate booking, availability, cancellation, rescheduling, queries and administration and define the repository interfaces | Application |
 | Translate HTTP input and map outcomes to responses | HTTP adapter |
+| Collect browser input and present authorized API results | UI pages |
 | Store the catalog, identities and appointments and implement the repository interfaces | Infrastructure |
 | Connect the concrete adapters, clock and use cases | Application entry point |
 
-The domain has no dependencies on other layers. The application depends on the domain and owns the interfaces it needs. Neither layer imports HTTP or storage implementations. The booking, availability and lifecycle use cases must be testable without starting a server.
+The domain has no dependencies on other layers. The application depends on the domain and owns the interfaces it needs. Neither layer imports HTTP or storage implementations. UI pages may call the HTTP APIs. They must not import the application container. The booking, availability and lifecycle use cases must be testable without starting a server.
 
 ## Acceptance tests
 
-- Generate a fresh project outside the Rails repository. Follow only its README to run the tests and start the API. Repeat generation at the same path and verify the existing files are unchanged.
+- Generate a fresh project outside the Rails repository. Follow only its README to run the tests and start the application. Repeat generation at the same path and verify the existing files are unchanged.
 - On an empty schedule, book 10:00 UTC for `cut` and `noa` as `local-dana`. Expect HTTP 201 and an appointment ending at 10:30. On the same date, 10:00 and 10:15 for that worker return 409. A 10:30 booking succeeds. The same 10:00 start succeeds for `omar`. An unknown worker, a missing offset or a time outside working hours returns 400 and creates no appointment. The same booking without a token returns 401.
 - `GET /api/availability?serviceId=cut&workerId=noa&date=2027-01-05` returns slots that fit the service duration, Noa's hours and existing bookings, including the adjacent 10:30 start after a 10:00 booking. Omar's first slot is later because his hours start later. The 45-minute `style` service ends at 17:00 local.
 - Cancel a booked appointment at exactly two hours before its start. Expect 200 and a cancelled status. The freed start can be booked again. A repeated cancellation, a cancellation inside the cutoff and a move onto an occupied slot return 409 and leave the stored appointment unchanged. An unknown identifier returns 404.
 - Run the booking, availability and lifecycle tests with test repositories and no HTTP server. Verify the dependency boundaries above and confirm that the HTTP handlers delegate decisions to the use cases. Domain tests freeze the clock at the cutoff and one millisecond inside it.
 - With PostgreSQL, apply migrations twice on a clean database, keep existing rows, reject overlapping writes from concurrent connections for one worker, allow both workers to book 10:00, preserve stored intervals after a service duration change, persist cancellation and rescheduling, and confirm a booking remains after the repository reconnects.
 - Cover ownership, worker scope, administrator scope and denial on both repository implementations and PostgreSQL. A denied operation leaves stored state unchanged. Another customer receives 404 for a hidden appointment. An unassigned worker receives 403.
+- In the browser, sign in as a customer, select a service and slot, confirm the booking, recover from a slot taken during checkout, and see empty availability on a closed day. The same booking appears on the authorized staff schedule with the local time and service. Cancel releases the slot. A successful move releases the original slot. A conflicting or late change keeps the original appointment. Another customer cannot view or mutate it. Staff can move an authorized booking and the customer sees the new local time. Customers and workers cannot open administrative settings. An administrator duration change updates future availability and leaves the stored interval unchanged.
 
 ## Authorization model
 
@@ -61,15 +67,20 @@ A generated deployment serves one business; no multi-tenant SaaS is required.
 
 Resolve the principal and permissions on the server. Never accept a role, owner ID or schedule assignment from the client as proof of authority. Store customer ownership on appointments and persist staff-to-worker assignments (including administrator scope); migrate existing rows without data loss. Existing ownerless appointments remain staff-managed until deliberately assigned, never automatically claimed. A new customer booking takes its owner from the authenticated identity. Deny access by default; missing/invalid authentication returns 401, and unauthorized access returns 403 or a consistent non-disclosing 404 for hidden records. No denied operation changes stored state. Use the existing two-hour change cutoff for every role in this release; no staff override is planned. Preserve interval, availability and conflict rules.
 
-Administrator service and hour edits change future availability. They do not rewrite or cancel stored appointment intervals.
+Administrator service and hour edits change future availability. They do not rewrite or cancel stored appointment intervals. Bookings that fall outside new hours stay on the schedule until an authorized caller cancels or moves them.
 
-## Planned web application and pilot — Sprint 8
+## Web application
 
 - Customer: authenticate, discover available services/workers and slots, book, view own appointments, cancel and reschedule; display policy and conflict outcomes.
 - Worker/staff: authenticate, see authorized schedules in business local time, cancel or move allowed bookings.
-- Administrator: edit service names/durations and worker weekly hours, with authorization and validation. Changes to catalog or hours must not rewrite existing booking intervals; document how schedule edits affect existing bookings without silently cancelling them.
-- UI delegates to the application use cases through adapters; UI checks are not authorization. Cover successful and denied journeys in browser and integration tests.
-- Deploy a single-business demo only after Sprint 7 checks pass, with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend publicly. Verify customer-to-staff booking and changes end to end and document deployment.
+- Administrator: edit service names/durations and worker weekly hours, with authorization and validation. Changes to catalog or hours must not rewrite existing booking intervals.
+- UI delegates to the application use cases through HTTP adapters; UI checks are not authorization. Successful and denied journeys are covered in browser and integration tests.
+
+## Pilot
+
+Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
+
+A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials. This is not a published npm release.
 
 ## Deferred
 

@@ -1,10 +1,10 @@
 # Rails by Clear Web
 
-Generate a standalone Next.js booking backend with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities and scopes customer, worker and administrator access.
+Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
 ## Quick start
 
-Use Node.js 24 and npm. The verified public package is 0.1.0-alpha.2 and remains the unauthenticated Sprint 6.5 backend. Sprint 7 authentication is in this repository and is not that published package. From an empty directory run:
+Use Node.js 24 and npm. The verified public package is 0.1.0-alpha.2 and remains the unauthenticated Sprint 6.5 backend. Sprint 7 authentication and the Sprint 8 UI are in this repository and are not that published package. From an empty directory run:
 
 ```sh
 npx @clearweb/create-rails@0.1.0-alpha.2 my-booking-app
@@ -26,7 +26,7 @@ curl -i http://localhost:3000/api/appointments -H 'Content-Type: application/jso
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/appointments -ContentType application/json -Body '{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}'
 ```
 
-Expect 201 with an ID and an end time 30 minutes later. Repeating the request for the same worker returns 409. The other worker can still take 10:00. Restarting the default process clears the in-memory schedule. The generated README explains authentication, availability, cancellation, rescheduling and how to persist bookings in PostgreSQL.
+Expect 201 with an ID and an end time 30 minutes later. Repeating the request for the same worker returns 409. The other worker can still take 10:00. Restarting the default process clears the in-memory schedule. The generated README explains the browser UI, authentication, availability, cancellation, rescheduling and how to persist bookings in PostgreSQL.
 
 A first booking should take about five minutes on a machine that already has Node.js 24. Most of that time is the dependency install.
 
@@ -40,11 +40,11 @@ npm run check
 npm start
 ```
 
-The generated app runs independently of the checkout. Follow the [booking example](template/README.md) for the authenticated request and response rules.
+The generated app runs independently of the checkout. Follow the [booking example](template/README.md) for the authenticated request, browser sign-in and response rules.
 
 ## Development
 
-See the roadmap for Sprint 7 authenticated access and the planned web application/pilot (Sprint 8). Do not expose this local backend to public traffic. `@clearweb/create-rails@0.1.0-alpha.2` was published from `5eae156` and verified with a clean registry install: generated checks, booking, availability, cancellation, rescheduling, and PostgreSQL persistence. The `alpha` dist-tag points at that version. Sprint 7 is not a new published release.
+See the roadmap for Sprint 7 authenticated access and Sprint 8 browser UI. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Do not expose the in-memory local process or the published alpha.2 package to public traffic. `@clearweb/create-rails@0.1.0-alpha.2` was published from `5eae156` and verified with a clean registry install: generated checks, booking, availability, cancellation, rescheduling, and PostgreSQL persistence. The `alpha` dist-tag points at that version. Sprint 7 and Sprint 8 are not a new published release.
 
 [Architecture](ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 

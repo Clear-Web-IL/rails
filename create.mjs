@@ -49,6 +49,7 @@ for (const entry of [
   "docker-compose.yml",
   "env.example",
   "drizzle",
+  "playwright.config.ts",
 ]) {
   cpSync(join(source, entry), join(destination, entry), {
     recursive: true,
