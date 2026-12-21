@@ -26,8 +26,22 @@ jobs:
         run: npm run pack:check
       - name: Dry-run publication
         run: npm publish --dry-run --tag alpha
+      - name: Detect an existing npm version
+        id: registry
+        run: |
+          set +e
+          node scripts/already-published.mjs
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 1 ]; then
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$status"
+          fi
       - name: Publish
-        if: github.event_name == 'push' || inputs.publish
+        if: (github.event_name == 'push' || inputs.publish) && steps.registry.outputs.already_published != 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
