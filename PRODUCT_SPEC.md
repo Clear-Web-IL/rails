@@ -1,16 +1,14 @@
 # Rails by Clear Web · Product specification
 
-**Appointment lifecycle · 20 December 2026**
+**Backend baseline (Sprints 1–6) and planned web application (Sprints 7–8)**
 
 ## Product
 
-Rails generates one standalone backend application for an appointment-based business. The generated source demonstrates Clean Architecture through a working booking flow. Developers and AI coding agents can extend that source directly.
-
-The current release excludes UI and separately distributed Rails packages. The workflow and booking example below define acceptance.
+Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The completed backend baseline has one template. The planned Sprints 7–8 introduce authenticated access and a web application/pilot on top of that baseline. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
 ## Generation
 
-1. From the intended parent directory the developer runs `npx @clearweb/create-rails@alpha studio` with a new project name. There is one template and no feature wizard. Contributors can also run `node /path/to/rails/create.mjs studio`.
+1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@alpha studio` with a new project name (see the README for the version needed for this baseline). There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
 3. The developer follows the generated README to run tests, start the backend locally and send an example request.
 
@@ -24,7 +22,7 @@ The generated barbershop seeds two workers, 30- and 45-minute services, weekly h
 
 The Next.js App Router exposes `POST /api/appointments`, `GET /api/availability`, `POST /api/appointments/:id/cancel` and `PATCH /api/appointments/:id`. Send `{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}`. The response contains `id`, `workerId`, `serviceId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
 
-The current API has no authentication. Before customer access is exposed, cancel and reschedule must verify that the caller owns the appointment. Staff access can manage any appointment. Those ownership checks are required later and are not part of this release.
+The Sprints 1–6 API has no authentication and is for local development only. Sprint 7 must implement the authorization model below before the Sprint 8 pilot can expose bookings to users.
 
 ## Clean Architecture
 
@@ -47,6 +45,28 @@ The domain has no dependencies on other layers. The application depends on the d
 - Run the booking, availability and lifecycle tests with test repositories and no HTTP server. Verify the dependency boundaries above and confirm that the HTTP handlers delegate decisions to the use cases. Domain tests freeze the clock at the cutoff and one millisecond inside it.
 - With PostgreSQL, apply migrations twice on a clean database, keep existing rows, reject overlapping writes from concurrent connections for one worker, allow both workers to book 10:00, preserve stored intervals after a service duration change, persist cancellation and rescheduling, and confirm a booking remains after the repository reconnects.
 
+## Planned authorization model — Sprint 7
+
+This is a requirement for Sprint 7, not functionality already present in the backend. A generated deployment serves one business; no multi-tenant SaaS is required.
+
+| Actor | Allowed operations |
+| --- | --- |
+| Anonymous | Read public service/worker catalog and availability only. No appointment records or mutations. |
+| Customer | Book as themselves; list/read, cancel and reschedule only their own appointments. |
+| Worker | View and manage appointments for schedules explicitly assigned to them; no access to other workers' schedules or business settings. |
+| Business administrator | View and manage all schedules and appointments within their business; manage its services and working hours. |
+
+Resolve the principal and permissions on the server. Never accept a role, owner ID or schedule assignment from the client as proof of authority. Store customer ownership on appointments and persist staff-to-worker assignments (including administrator scope); migrate existing rows without data loss. Existing ownerless appointments remain staff-managed until deliberately assigned, never automatically claimed. A new customer booking takes its owner from the authenticated identity. Deny access by default; missing/invalid authentication returns 401, and unauthorized access returns 403 or a consistent non-disclosing 404 for hidden records. No denied operation changes stored state. Use the existing two-hour change cutoff for every role in this release; no staff override is planned. Preserve interval, availability and conflict rules. Test ownership, worker scope, administrator scope and denial paths against both repository implementations and PostgreSQL.
+
+## Planned web application and pilot — Sprint 8
+
+- Customer: authenticate, discover available services/workers and slots, book, view own appointments, cancel and reschedule; display policy and conflict outcomes.
+- Worker/staff: authenticate, see authorized schedules in business local time, cancel or move allowed bookings.
+- Administrator: edit service names/durations and worker weekly hours, with authorization and validation. Changes to catalog or hours must not rewrite existing booking intervals; document how schedule edits affect existing bookings without silently cancelling them.
+- UI delegates to the application use cases through adapters; UI checks are not authorization. Cover successful and denied journeys in browser and integration tests.
+- Deploy a single-business demo only after Sprint 7 checks pass, with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend publicly. Verify customer-to-staff booking and changes end to end and document deployment.
+
 ## Deferred
 
-Frontend starters, UI components, shared Rails packages, selectable modules, service administration screens, authentication and deployment automation are outside this release. The generated example is intended for local development. It makes no production-readiness guarantee.
+Reusable frontend starters, shared Rails packages, selectable modules, deployment automation beyond the pilot, and configurable generation remain beyond the Sprint 8 scope. The unauthenticated backend baseline is intended for local development; it makes no production-readiness guarantee.
+
