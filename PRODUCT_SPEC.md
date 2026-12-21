@@ -6,6 +6,10 @@
 
 Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
+## Architectural product direction — planned
+
+Rails will generate a modular monolith: cohesive business modules, each preserving Clean Architecture, with explicit public contracts and required dependencies. Module selection occurs at generation time. Selecting Appointment Management automatically includes Authentication, Worker Management and Service Management through recursive dependency resolution; invalid or circular combinations are rejected. Installed modules include their complete implemented capabilities and schema; enabling a capability is authorized runtime configuration, not structural code or database selection. See [the target module architecture and migration plan](MODULE_ARCHITECTURE.md). This is a planned evolution, not a claim about the current alpha.
+
 ## Generation
 
 1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@0.1.0-alpha.2 studio` with a new project name. There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
@@ -84,4 +88,4 @@ A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs thi
 
 ## Deferred
 
-Reusable frontend starters, shared Rails packages, selectable modules, deployment automation beyond the pilot, and configurable generation remain beyond the Sprint 8 scope. The published alpha.2 backend remains unauthenticated and intended for local development; it makes no production-readiness guarantee.
+Selectable modules and configurable generation are planned for Sprints 9–10; module extensibility is validated in Sprint 11. Reusable frontend starters, separately published shared Rails packages and deployment automation beyond the pilot remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.2 backend remains unauthenticated and intended for local development; it makes no production-readiness guarantee.

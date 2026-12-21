@@ -2,6 +2,8 @@
 
 Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
+The accepted architectural direction is [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. Selective generation and runtime capability settings are planned after the full-stack baseline release; the current generator still copies one template.
+
 ## Quick start
 
 Use Node.js 24 and npm. The verified public package is 0.1.0-alpha.2 and remains the unauthenticated Sprint 6.5 backend. Sprint 7 authentication and the Sprint 8 UI are in this repository and are not that published package. From an empty directory run:
@@ -46,6 +48,6 @@ The generated app runs independently of the checkout. Follow the [booking exampl
 
 See the roadmap for Sprint 7 authenticated access and Sprint 8 browser UI. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Do not expose the in-memory local process or the published alpha.2 package to public traffic. `@clearweb/create-rails@0.1.0-alpha.2` was published from `5eae156` and verified with a clean registry install: generated checks, booking, availability, cancellation, rescheduling, and PostgreSQL persistence. The `alpha` dist-tag points at that version. Sprint 7 and Sprint 8 are not a new published release.
 
-[Architecture](ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 Licensed under [Apache 2.0](LICENSE).
