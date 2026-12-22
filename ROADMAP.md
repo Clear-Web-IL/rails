@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 8.5:** the authenticated full-stack alpha `0.1.0-alpha.3` is published and verified from a clean registry install. The remaining Sprint 8.5 item is the temporary pilot database in [#105](https://github.com/Clear-Web-IL/rails/issues/105). Sprint 9 then migrates to module-first Clean Architecture.
+**Current focus — Sprint 9:** Sprint 8.5 published and verified `@clearweb/create-rails@0.1.0-alpha.3` from a clean registry install, and replaced the temporary pilot database. Sprint 9 migrates to module-first Clean Architecture.
 
 ## Goal
 
@@ -24,13 +24,13 @@ Give developers one reusable template for quickly building and deploying appoint
 | Generation | [10 — Dependency-aware configurable application generation](https://github.com/Clear-Web-IL/rails/issues/90) | Resolve module dependencies recursively; reject invalid graphs; generate standalone app profiles; keep capabilities within installed modules configurable at runtime. |
 | Validation | [11 — Validate module extensibility](https://github.com/Clear-Web-IL/rails/issues/91) | Integrate another independently testable business module without changing unrelated internals; validate agent workflow and architecture checks. |
 
-Sprints 1–8 and the Sprint 6.5 backend alpha are complete. `@clearweb/create-rails@0.1.0-alpha.3` is the verified Sprint 8.5 full-stack alpha, published from `789cdf7` and checked with a clean registry install. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published authenticated generator. Demo tokens are not production credentials. Pilot database lifecycle stays in [#105](https://github.com/Clear-Web-IL/rails/issues/105).
+Sprints 1–8, the Sprint 6.5 backend alpha and Sprint 8.5 are complete. `@clearweb/create-rails@0.1.0-alpha.3` is the verified Sprint 8.5 full-stack alpha, published from `789cdf7` and checked with a clean registry install. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published authenticated generator. Demo tokens are not production credentials. The temporary pilot database was replaced with a durable Neon database.
 
 Sprint 9–10 compatibility: generated apps are independent source snapshots. Sprint 9 preserves the authenticated baseline migration history and populated data with append-only migrations, and implements one reusable manifest/graph validator. Sprint 10 reuses that validator and may use a separate fresh-install history for selective generation. No destructive resets, automatic upgrades or in-place module add/remove.
 
 ## Later direction (not scheduled)
 
-Branding, reusable frontend starters, wider business domains and repeatable deployment remain longer-term goals. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–11 are planned, not completed; later sprint commitments are not scheduled. Sprint 8.5 registry publication is verified; the pilot database claim remains open.
+Branding, reusable frontend starters, wider business domains and repeatable deployment remain longer-term goals. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–11 are planned, not completed; later sprint commitments are not scheduled. Sprint 8.5 registry publication and the durable pilot database are verified.
 
 ## Delivery target
 
