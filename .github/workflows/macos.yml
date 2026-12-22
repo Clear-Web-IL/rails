@@ -1,0 +1,14 @@
+name: macOS packed generator
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pack, generate, book and reject a duplicate
+        run: npm run pack:check
