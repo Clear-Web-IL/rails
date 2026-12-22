@@ -1,5 +1,11 @@
 name: macOS packed generator
-on: [push, pull_request]
+on:
+  schedule:
+    - cron: '27 3 * * 1'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -10,5 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: template/package-lock.json
       - name: Pack, generate, book and reject a duplicate
         run: npm run pack:check
