@@ -85,7 +85,7 @@ Administrator service and hour edits change future availability. They do not rew
 
 Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
 
-A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. The published generator is `0.1.0-alpha.3`. Pilot database lifecycle stays in [#105](https://github.com/Clear-Web-IL/rails/issues/105).
+A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 12:30 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The temporary claimable database was replaced with a durable Neon database. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. The published generator is `0.1.0-alpha.3`.
 
 ## Deferred
 

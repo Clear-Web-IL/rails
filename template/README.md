@@ -58,7 +58,7 @@ The default schedule is local to one running process. Restarting clears it. A pu
 3. Deploy this application with `DATABASE_URL` configured as a host secret. Keep authentication enabled. Confirm `POST /api/appointments` without a token returns 401.
 4. Sign in as `local-dana`, book a slot, then sign in as `local-noa` and confirm the staff schedule shows the same local time and service. Restart or redeploy the host and confirm the booking remains.
 
-A verification deployment of the Rails checkout is `https://rails-sprint8-pilot.vercel.app`. That host used a temporary database. Replace it with a claimed or permanent database before treating the demo as durable. The seeded tokens are demo credentials, not production secrets. Do not store real customer data on that pilot.
+A verification deployment of the Rails checkout is `https://rails-sprint8-pilot.vercel.app`. That host uses a durable PostgreSQL database. The seeded tokens are demo credentials, not production secrets. Do not store real customer data on that pilot.
 
 To persist bookings, copy `env.example` to `.env`, run `docker compose up -d --wait`, then run `npm run db:migrate`. Compose publishes PostgreSQL on port 5433 so it does not collide with a local server on 5432. Start the app with `DATABASE_URL` from `.env`. A booking then survives an app or Compose restart. Run `npm run test:db` for the database checks. Stop Compose with `docker compose down`. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 
