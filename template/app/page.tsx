@@ -55,8 +55,9 @@ export default function SignInPage() {
     <section className="card stack">
       <h1>Sign in</h1>
       <p className="muted">
-        Use a local demo token. The server resolves the caller; the browser
-        never sends a role as proof of authority.
+        Use a local demo token. These tokens are demo credentials, not
+        production secrets. The server resolves the caller; the browser never
+        sends a role as proof of authority.
       </p>
       <form className="stack" onSubmit={submit}>
         <label>

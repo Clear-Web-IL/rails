@@ -1,4 +1,19 @@
 import { expect, type Page } from "@playwright/test";
+import {
+  futureSlot,
+  weekdayInZone,
+} from "../../scripts/example-slot.mjs";
+
+export { futureSlot, weekdayInZone };
+
+export function dayLabel(iso: string, timeZone = "Asia/Jerusalem") {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(iso));
+}
 
 export async function signIn(page: Page, token: string) {
   await page.goto("/");

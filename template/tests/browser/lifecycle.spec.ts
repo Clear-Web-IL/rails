@@ -1,48 +1,50 @@
 import { expect, test } from "@playwright/test";
-import { chooseSlot, signIn, signOut } from "./helpers";
+import { chooseSlot, dayLabel, futureSlot, signIn, signOut } from "./helpers";
 
-const date = "2027-01-06";
-const start = "2027-01-06T10:00:00.000Z";
-const moved = "2027-01-06T10:30:00.000Z";
+const slot = futureSlot({ weekday: 3 });
 
 test("cancels and reschedules a customer appointment and hides it from another customer", async ({
   page,
 }) => {
   await signIn(page, "local-dana");
-  await page.getByTestId("date-input").fill(date);
-  await chooseSlot(page, start);
+  await page.getByTestId("date-input").fill(slot.date);
+  await chooseSlot(page, slot.start);
   await page.getByTestId("confirm-booking").click();
   await expect(page.getByTestId("booking-confirmed")).toBeVisible();
 
   await page.getByRole("link", { name: "My appointments" }).click();
   const card = page.locator("article[data-testid^='appointment-']").filter({
-    hasText: "06 Jan 2027",
+    hasText: dayLabel(slot.start),
   }).first();
   await expect(card).toContainText("booked");
-  await expect(card).toContainText("12:00");
+  await expect(card).toContainText(slot.localStart);
   const testId = await card.getAttribute("data-testid");
   const id = testId?.replace("appointment-", "") ?? "";
   expect(id).toBeTruthy();
 
   await page.getByTestId("reschedule-" + id).click();
-  await page.getByTestId("reschedule-slot-" + moved).click();
+  await page.getByTestId("reschedule-slot-" + slot.moved).click();
   await page.getByTestId("confirm-reschedule").click();
   await expect(page.getByTestId("appointments-notice")).toContainText("moved");
-  await expect(page.getByTestId("appointment-time-" + id)).toContainText("12:30");
+  await expect(page.getByTestId("appointment-time-" + id)).toContainText(
+    slot.localMoved,
+  );
 
   await page.getByTestId("reschedule-" + id).click();
-  await page.getByTestId("reschedule-slot-" + start).click();
+  await page.getByTestId("reschedule-slot-" + slot.start).click();
   const conflict = await page.request.post("/api/appointments", {
     headers: {
       Authorization: "Bearer local-yael",
       "Content-Type": "application/json",
     },
-    data: { start, serviceId: "cut", workerId: "noa" },
+    data: { start: slot.start, serviceId: "cut", workerId: "noa" },
   });
   expect(conflict.status()).toBe(201);
   await page.getByTestId("confirm-reschedule").click();
   await expect(page.getByTestId("appointments-error")).toBeVisible();
-  await expect(page.getByTestId("appointment-time-" + id)).toContainText("12:30");
+  await expect(page.getByTestId("appointment-time-" + id)).toContainText(
+    slot.localMoved,
+  );
 
   await signOut(page);
   await signIn(page, "local-yael");
@@ -65,10 +67,10 @@ test("cancels and reschedules a customer appointment and hides it from another c
   );
 
   const freed = await page.request.get(
-    "/api/availability?serviceId=cut&workerId=noa&date=" + date,
+    "/api/availability?serviceId=cut&workerId=noa&date=" + slot.date,
   );
   const slots = (await freed.json()).slots as { start: string }[];
-  expect(slots.some((slot) => slot.start === moved)).toBe(true);
+  expect(slots.some((item) => item.start === slot.moved)).toBe(true);
 });
 
 test("rejects a late cancellation and keeps the original appointment", async ({

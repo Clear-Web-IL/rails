@@ -1,7 +1,7 @@
 {
   "name": "@clearweb/create-rails",
-  "version": "0.1.0-alpha.2",
-  "description": "Generate a standalone Rails booking backend.",
+  "version": "0.1.0-alpha.3",
+  "description": "Generate a standalone Rails booking application.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -24,6 +24,7 @@
   "scripts": {
     "pack:check": "node scripts/verify-pack.mjs",
     "release:check": "node scripts/check-release.mjs",
+    "release:test": "node --test scripts/release.test.mjs",
     "published:check": "node scripts/already-published.mjs",
     "publish:dry": "npm publish --dry-run --tag alpha"
   }

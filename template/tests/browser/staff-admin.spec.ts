@@ -1,18 +1,17 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signOut } from "./helpers";
+import { futureSlot, signIn, signOut } from "./helpers";
 
 test("lets staff move a booking and hides admin settings from other roles", async ({
   page,
 }) => {
-  const date = "2027-01-07";
-  const start = "2027-01-07T10:00:00.000Z";
-  const moved = "2027-01-07T11:00:00.000Z";
+  const slot = futureSlot({ weekday: 4 });
+  const moved = futureSlot({ date: slot.date, localHour: 13 });
   const created = await page.request.post("/api/appointments", {
     headers: {
       Authorization: "Bearer local-dana",
       "Content-Type": "application/json",
     },
-    data: { start, serviceId: "cut", workerId: "noa" },
+    data: { start: slot.start, serviceId: "cut", workerId: "noa" },
   });
   expect(created.status()).toBe(201);
   const appointment = await created.json();
@@ -38,39 +37,38 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
 
   await signOut(page);
   await signIn(page, "local-noa");
-  await page.getByTestId("schedule-date").fill(date);
+  await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("schedule-row-" + appointment.id)).toBeVisible();
   await page.getByTestId("staff-move-" + appointment.id).click();
-  await page.getByTestId("staff-slot-" + moved).click();
+  await page.getByTestId("staff-slot-" + moved.start).click();
   await page.getByTestId("staff-confirm-move").click();
   await expect(page.getByTestId("schedule-notice")).toContainText("moved");
   await expect(page.getByTestId("schedule-time-" + appointment.id)).toContainText(
-    "13:00",
+    moved.localStart,
   );
 
   await signOut(page);
   await signIn(page, "local-dana");
   await page.goto("/appointments");
   await expect(page.getByTestId("appointment-time-" + appointment.id)).toContainText(
-    "13:00",
+    moved.localStart,
   );
 });
 
 test("lets an administrator change duration without rewriting a stored interval", async ({
   page,
 }) => {
-  const date = "2027-01-12";
-  const start = "2027-01-12T10:00:00.000Z";
+  const slot = futureSlot({ weekday: 2, week: 1 });
   const created = await page.request.post("/api/appointments", {
     headers: {
       Authorization: "Bearer local-dana",
       "Content-Type": "application/json",
     },
-    data: { start, serviceId: "cut", workerId: "noa" },
+    data: { start: slot.start, serviceId: "cut", workerId: "noa" },
   });
   expect(created.status()).toBe(201);
   const appointment = await created.json();
-  expect(appointment.end).toBe("2027-01-12T10:30:00.000Z");
+  expect(appointment.end).toBe(slot.end);
 
   await signIn(page, "local-admin");
   await page.goto("/admin");
@@ -83,10 +81,10 @@ test("lets an administrator change duration without rewriting a stored interval"
   const stored = await page.request.get("/api/appointments/" + appointment.id, {
     headers: { Authorization: "Bearer local-admin" },
   });
-  expect((await stored.json()).end).toBe("2027-01-12T10:30:00.000Z");
+  expect((await stored.json()).end).toBe(slot.end);
 
   const availability = await page.request.get(
-    "/api/availability?serviceId=cut&workerId=noa&date=" + date,
+    "/api/availability?serviceId=cut&workerId=noa&date=" + slot.date,
   );
   const slots = (await availability.json()).slots as {
     start: string;
