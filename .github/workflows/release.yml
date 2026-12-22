@@ -22,8 +22,12 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Fetch main for provenance checks
-        run: git fetch origin main:refs/remotes/origin/main
+      - name: Fetch main and the annotated release tag
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          tag="v$(node -p "require('./package.json').version")"
+          git fetch origin "refs/tags/${tag}:refs/tags/${tag}" --force
+          git cat-file -t "$tag"
       - name: Check release metadata and provenance
         env:
           RELEASE_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
