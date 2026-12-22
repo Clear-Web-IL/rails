@@ -89,4 +89,4 @@ A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs thi
 
 ## Deferred
 
-Selectable modules and configurable generation are planned for Sprints 9–10; module extensibility is validated in Sprint 11. Reusable frontend starters, separately published shared Rails packages and deployment automation beyond the pilot remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
+This checkout has the Sprint 9 module extraction. Selectable modules and configurable generation remain planned for Sprint 10; module extensibility is validated in Sprint 11. Reusable frontend starters, separately published shared Rails packages and deployment automation beyond the pilot remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.

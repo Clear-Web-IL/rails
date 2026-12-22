@@ -1,6 +1,6 @@
 # Contributing
 
-Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the target module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the Sprint 8 baseline. Module extraction and selective generation remain planned for Sprints 9–10.
+Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the Sprint 9 modular monolith. Selective generation remains planned for Sprint 10.
 
 Use Node.js 24. Run `npm ci` and `npm run check` in `template/`. Browser journeys use `npx playwright install chromium` and `npm run test:browser`. The [app instructions](template/README.md) include an authenticated booking request and the local UI. Database checks need PostgreSQL, `DATABASE_URL`, `npm run db:migrate` and `npm run test:db`.
 
@@ -20,4 +20,4 @@ Live smoke checks and runnable examples use a future working date from `template
 
 ## Module migration decisions
 
-Generated applications are independent source snapshots. Sprint 9 must preserve the full authenticated baseline's original migration history and populated data, with append-only migrations. Sprint 10 generates fresh dependency-ordered module-selective migrations with an explicitly separate history if needed. There are no destructive resets, automatic upgrades or in-place module add/remove. Sprint 9 implements one reusable framework-independent manifest and graph validator; Sprint 10 reuses it and never adds a second validator.
+Generated applications are independent source snapshots. Sprint 9 preserved the full authenticated baseline's original migration history and populated data, with append-only migrations. Sprint 10 generates fresh dependency-ordered module-selective migrations with an explicitly separate history if needed. There are no destructive resets, automatic upgrades or in-place module add/remove. Sprint 9 implemented one reusable framework-independent manifest and graph validator; Sprint 10 reuses it and never adds a second validator.
