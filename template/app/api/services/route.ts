@@ -1,4 +1,4 @@
-import { getInjection } from "../../../di/container";
+import { getInjection } from "../../../src/composition/container";
 import { errorResponse } from "../errors";
 
 export async function GET() {

@@ -1,0 +1,4 @@
+{
+  "id": "appointment-management",
+  "dependencies": ["authentication", "worker-management", "service-management"]
+}

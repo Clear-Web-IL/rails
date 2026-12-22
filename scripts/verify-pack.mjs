@@ -120,10 +120,11 @@ try {
   const app = join(work, "studio");
   for (const entry of [
     "app",
-    "di",
     "src",
     "tests",
     "package.json",
+    "rails.config.json",
+    "eslint-rules",
     "AGENTS.md",
     ".gitignore",
     "docker-compose.yml",

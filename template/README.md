@@ -62,6 +62,6 @@ A verification deployment of the Rails checkout is `https://rails-sprint8-pilot.
 
 To persist bookings, copy `env.example` to `.env`, run `docker compose up -d --wait`, then run `npm run db:migrate`. Compose publishes PostgreSQL on port 5433 so it does not collide with a local server on 5432. Start the app with `DATABASE_URL` from `.env`. A booking then survives an app or Compose restart. Run `npm run test:db` for the database checks. Stop Compose with `docker compose down`. Leave `DATABASE_URL` unset to keep the in-memory quick start.
 
-Change interval, hours, availability, cutoff and access rules in `src/entities/models`. To replace storage, implement the repositories in `src/application/repositories` and register the adapters in `di/container.ts`. Run `npm test` for the booking and dependency tests. Unit and integration tests keep fixed January 2027 fixtures where the clock is frozen or the assertion does not depend on the current time.
+Change interval, hours, availability, cutoff and access rules in the owning module entities. To replace storage, implement the module repositories and register the adapters in `src/composition/container.ts`. Run `npm test` for the booking and dependency tests. Unit and integration tests keep fixed January 2027 fixtures where the clock is frozen or the assertion does not depend on the current time.
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for the booking trace, dependency rules and the checklist for adding a feature. Coding agents should also follow [AGENTS.md](AGENTS.md).

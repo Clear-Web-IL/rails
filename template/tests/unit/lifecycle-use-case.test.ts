@@ -1,14 +1,14 @@
 import { expect, it, vi } from "vitest";
-import { cancelAppointment } from "../../src/application/use-cases/appointments/cancel-appointment.use-case";
-import { rescheduleAppointment } from "../../src/application/use-cases/appointments/reschedule-appointment.use-case";
+import { cancelAppointment } from "../../src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { rescheduleAppointment } from "../../src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
 import {
   ChangeRejected,
   Forbidden,
   InvalidBooking,
   SlotTaken,
   UnknownAppointment,
-} from "../../src/entities/errors/appointment";
-import type { Appointment } from "../../src/entities/models/appointment";
+} from "../../src/core/errors";
+import type { Appointment } from "../../src/modules/appointment-management/entities/appointment";
 import { appointments, catalog, dana, noaStaff, omarStaff, yael } from "../fakes";
 
 const start = Date.parse("2027-01-05T10:00:00Z");

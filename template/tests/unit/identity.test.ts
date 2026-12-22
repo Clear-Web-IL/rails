@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { identifyCaller } from "../../src/application/use-cases/identity/identify-caller.use-case";
-import { Unauthenticated } from "../../src/entities/errors/appointment";
-import { MemoryIdentity } from "../../src/infrastructure/repositories/identity.repository";
+import { identifyCaller } from "../../src/modules/authentication/application/use-cases/identify-caller.use-case";
+import { Unauthenticated } from "../../src/core/errors";
+import { MemoryIdentity } from "../../src/modules/authentication/infrastructure/memory-identity.repository";
 
 it("resolves a seeded token and rejects missing or unknown credentials", async () => {
   const identify = identifyCaller(new MemoryIdentity());

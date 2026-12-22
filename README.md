@@ -2,7 +2,7 @@
 
 Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
-The accepted architectural direction is [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. Selective generation and runtime capability settings are planned after the full-stack baseline release; the current generator still copies one template.
+This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. Selective generation and runtime capability settings remain planned for Sprint 10; the current generator still copies one full-stack template. The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha.
 
 ## Published package
 

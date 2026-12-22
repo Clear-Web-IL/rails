@@ -30,7 +30,7 @@ Sprint 9–10 compatibility: generated apps are independent source snapshots. Sp
 
 ## Later direction (not scheduled)
 
-Branding, reusable frontend starters, wider business domains and repeatable deployment remain longer-term goals. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–11 are planned, not completed; later sprint commitments are not scheduled. Sprint 8.5 registry publication and the durable pilot database are verified.
+Branding, reusable frontend starters, wider business domains and repeatable deployment remain longer-term goals. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprint 9 is in progress in this checkout. Sprints 10–11 remain planned; later sprint commitments are not scheduled. Do not describe the modular architecture as a published release until a clean install of a published version is verified. Sprint 8.5 registry publication and the durable pilot database are verified.
 
 ## Delivery target
 

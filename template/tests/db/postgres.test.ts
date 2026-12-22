@@ -11,16 +11,17 @@ import { POST } from "../../app/api/appointments/route";
 import { PATCH as updateService } from "../../app/api/services/[id]/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
-import { closeApp, setClock } from "../../di/container";
-import { appointmentInterval } from "../../src/entities/models/appointment";
-import { seedBarbershop } from "../../src/infrastructure/catalog/seed";
+import { closeApp, setClock } from "../../src/composition/container";
+import { appointmentInterval } from "../../src/modules/appointment-management/entities/appointment";
+import { seedBarbershop } from "../../src/composition/seed";
 import {
   connectDatabase,
   type Database,
-} from "../../src/infrastructure/db/connection";
-import { PostgresAppointments } from "../../src/infrastructure/repositories/postgres-appointments.repository";
-import { PostgresCatalog } from "../../src/infrastructure/repositories/postgres-catalog.repository";
-import { PostgresIdentity } from "../../src/infrastructure/repositories/postgres-identity.repository";
+} from "../../src/composition/db/connection";
+import { PostgresAppointments } from "../../src/modules/appointment-management/infrastructure/postgres-appointments.repository";
+import { PostgresIdentity } from "../../src/modules/authentication/infrastructure/postgres-identity.repository";
+import { PostgresServices } from "../../src/modules/service-management/infrastructure/postgres-service.repository";
+import { PostgresAssignments } from "../../src/modules/worker-management/infrastructure/postgres-assignment.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -254,7 +255,7 @@ if (!url) {
   it("keeps a stored interval after the service duration changes", async () => {
     const created = await post("2027-01-05T10:00:00Z");
     expect(created.status).toBe(201);
-    const catalog = new PostgresCatalog(database);
+    const catalog = new PostgresServices(database);
     expect(await catalog.updateServiceDuration("cut", 45)).toMatchObject({
       durationMinutes: 45,
     });
@@ -434,8 +435,12 @@ if (!url) {
       role: "customer",
     });
     expect(await identity.findByToken("local-noa")).toMatchObject({
-      workerIds: ["noa"],
+      id: "noa-staff",
+      role: "worker",
     });
+    expect(await new PostgresAssignments(database).forIdentity("noa-staff")).toEqual([
+      "noa",
+    ]);
     expect(await identity.findByToken("missing")).toBeNull();
 
     const ownerless = await new PostgresAppointments(database).reserve(

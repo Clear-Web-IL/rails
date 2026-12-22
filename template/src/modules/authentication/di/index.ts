@@ -1,0 +1,20 @@
+import { createModule } from "@evyweb/ioctopus";
+import { identifyCaller } from "../application/use-cases/identify-caller.use-case";
+import { identifyCallerController } from "../interface-adapters/identify-caller.controller";
+import type { IdentityRepository } from "../application/repositories/identity.repository.interface";
+
+export type AuthenticationRegistry = {
+  identity: IdentityRepository;
+  identify: ReturnType<typeof identifyCaller>;
+  identifyIdentityController: ReturnType<typeof identifyCallerController>;
+};
+
+export function authenticationModule(identity: IdentityRepository) {
+  const module = createModule<AuthenticationRegistry>();
+  module.bind("identity").toValue(identity);
+  module.bind("identify").toHigherOrderFunction(identifyCaller, ["identity"]);
+  module
+    .bind("identifyIdentityController")
+    .toHigherOrderFunction(identifyCallerController, ["identify"]);
+  return module;
+}

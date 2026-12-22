@@ -6,9 +6,9 @@
 
 Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
-## Architectural product direction — planned
+## Architectural product direction
 
-Rails will generate a modular monolith: cohesive business modules, each preserving Clean Architecture, with explicit public contracts and required dependencies. Module selection occurs at generation time. Selecting Appointment Management automatically includes Authentication, Worker Management and Service Management through recursive dependency resolution; invalid or circular combinations are rejected. Installed modules include their complete implemented capabilities and schema; enabling a capability is authorized runtime configuration, not structural code or database selection. See [the target module architecture and migration plan](MODULE_ARCHITECTURE.md). This is a planned evolution, not a claim about the current alpha.
+This checkout extracts the authenticated template into a modular monolith: Authentication, Worker Management, Service Management and Appointment Management, each preserving Clean Architecture, with explicit public contracts and required dependencies. Module selection at generation time remains planned for Sprint 10. Selecting Appointment Management will automatically include Authentication, Worker Management and Service Management through recursive dependency resolution; invalid or circular combinations are rejected. Installed modules include their complete implemented capabilities and schema; enabling a capability is authorized runtime configuration, not structural code or database selection. See [the target module architecture and migration plan](MODULE_ARCHITECTURE.md). The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha.
 
 ## Generation
 
@@ -30,7 +30,7 @@ A booking request supplies a Bearer token, a start time with a UTC offset, a ser
 
 The Next.js App Router serves the sign-in, booking, appointment, schedule and settings pages, and exposes public `GET /api/services`, `GET /api/workers` and `GET /api/availability`, plus protected appointment, schedule, administration and `GET /api/session` routes. Browser pages call those HTTP APIs. They store the token in `sessionStorage` and never send a role as proof of authority. `GET /api/services` returns the business `timeZone` with the public catalog so the UI can show local times.
 
-Send `Authorization: Bearer local-dana` with a future Tuesday start at 12:00 `Asia/Jerusalem`, `serviceId` `cut` and `workerId` `noa`. Print that slot with `node scripts/example-slot.mjs` in a generated checkout. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest, Playwright and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
+Send `Authorization: Bearer local-dana` with a future Tuesday start at 12:00 `Asia/Jerusalem`, `serviceId` `cut` and `workerId` `noa`. Print that slot with `node scripts/example-slot.mjs` in a generated checkout. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest, Playwright, ESLint Boundaries and the module-import rule verify behavior, layers and declared module contracts. See [Architecture](ARCHITECTURE.md).
 
 Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `local-omar` (workers assigned to those schedules) and `local-admin` (administrator). The server hashes the token and resolves the principal. Missing or invalid credentials return 401.
 
@@ -43,7 +43,7 @@ Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `loc
 | Translate HTTP input and map outcomes to responses | HTTP adapter |
 | Collect browser input and present authorized API results | UI pages |
 | Store the catalog, identities and appointments and implement the repository interfaces | Infrastructure |
-| Connect the concrete adapters, clock and use cases | Application entry point |
+| Connect the concrete adapters, clock and use cases | Composition |
 
 The domain has no dependencies on other layers. The application depends on the domain and owns the interfaces it needs. Neither layer imports HTTP or storage implementations. UI pages may call the HTTP APIs. They must not import the application container. The booking, availability and lifecycle use cases must be testable without starting a server.
 

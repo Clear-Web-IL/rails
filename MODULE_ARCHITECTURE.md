@@ -1,6 +1,6 @@
 # Module-first Clean Architecture
 
-**Status: accepted architectural direction; implementation pending.** This is the target for Sprints 9–11, not the structure of the existing Sprint 8 template or the published `0.1.0-alpha.3` full-stack alpha. Preserve the working baseline in Sprint 8.5 before moving code. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
+**Status: Sprint 9 extraction in progress in this checkout; not a published release.** The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha. This document is the target for Sprints 9–11. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
 
 ## Decision and goals
 

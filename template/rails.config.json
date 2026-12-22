@@ -1,0 +1,16 @@
+{
+  "sourceRelease": "0.1.0",
+  "profile": "full-stack",
+  "selected": [
+    "authentication",
+    "worker-management",
+    "service-management",
+    "appointment-management"
+  ],
+  "resolved": [
+    "authentication",
+    "service-management",
+    "worker-management",
+    "appointment-management"
+  ]
+}

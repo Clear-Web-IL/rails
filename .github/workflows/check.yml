@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/studio/.next/cache
-          key: ${{ runner.os }}-node24-nextjs-generated-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/di/**', 'template/tsconfig.json', 'template/eslint.config.mjs') }}
+          key: ${{ runner.os }}-node24-nextjs-generated-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/eslint-rules/**', 'template/tsconfig.json', 'template/eslint.config.mjs', 'template/rails.config.json') }}
           restore-keys: |
             ${{ runner.os }}-node24-nextjs-generated-${{ hashFiles('template/package-lock.json') }}-
       - name: Validate generated application
@@ -87,7 +87,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: template/.next/cache
-          key: ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/di/**', 'template/tsconfig.json', 'template/eslint.config.mjs') }}
+          key: ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/eslint-rules/**', 'template/tsconfig.json', 'template/eslint.config.mjs', 'template/rails.config.json') }}
           restore-keys: |
             ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-
       - name: Run browser journey tests
@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: template/.next/cache
-          key: ${{ runner.os }}-node24-nextjs-database-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/di/**', 'template/tsconfig.json', 'template/eslint.config.mjs') }}
+          key: ${{ runner.os }}-node24-nextjs-database-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/eslint-rules/**', 'template/tsconfig.json', 'template/eslint.config.mjs', 'template/rails.config.json') }}
           restore-keys: |
             ${{ runner.os }}-node24-nextjs-database-${{ hashFiles('template/package-lock.json') }}-
       - name: Confirm a booking survives a process restart

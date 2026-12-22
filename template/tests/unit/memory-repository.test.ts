@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
-import { appointmentInterval } from "../../src/entities/models/appointment";
-import { MemoryAppointments } from "../../src/infrastructure/repositories/appointments.repository";
-import { MemoryCatalog } from "../../src/infrastructure/repositories/catalog.repository";
-import { MemoryIdentity } from "../../src/infrastructure/repositories/identity.repository";
+import { appointmentInterval } from "../../src/modules/appointment-management/entities/appointment";
+import { MemoryAppointments } from "../../src/modules/appointment-management/infrastructure/memory-appointments.repository";
+import { MemoryIdentity } from "../../src/modules/authentication/infrastructure/memory-identity.repository";
+import { MemoryServices } from "../../src/modules/service-management/infrastructure/memory-service.repository";
+import { MemoryAssignments } from "../../src/modules/worker-management/infrastructure/memory-assignment.repository";
+import { MemoryWorkers } from "../../src/modules/worker-management/infrastructure/memory-worker.repository";
 import { assertBookingContract } from "../repository-contract";
 
 it("keeps the in-memory adapter on the shared booking contract", async () => {
@@ -26,7 +28,7 @@ it("lets only one in-memory reservation win a concurrent overlap", async () => {
 
 it("lets two workers keep the same start and preserves booked intervals after a duration change", async () => {
   const repository = new MemoryAppointments();
-  const catalog = new MemoryCatalog();
+  const catalog = new MemoryServices();
   const interval = appointmentInterval(Date.parse("2027-01-05T10:00:00Z"), 30);
   const first = await repository.reserve({
     ...interval,
@@ -99,16 +101,16 @@ it("resolves seeded local identities and lists public catalog fields", async () 
   expect(await identity.findByToken("local-noa")).toMatchObject({
     id: "noa-staff",
     role: "worker",
-    workerIds: ["noa"],
   });
+  expect(await new MemoryAssignments().forIdentity("noa-staff")).toEqual(["noa"]);
   expect(await identity.findByToken("missing")).toBeNull();
-  const catalog = new MemoryCatalog();
+  const catalog = new MemoryServices();
   expect(await catalog.listServices()).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ id: "cut", durationMinutes: 30 }),
     ]),
   );
-  expect(await catalog.listWorkers()).toEqual(
+  expect(await new MemoryWorkers().listWorkers()).toEqual(
     expect.arrayContaining([expect.objectContaining({ id: "noa", name: "Noa" })]),
   );
 });
