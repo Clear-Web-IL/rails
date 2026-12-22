@@ -6,17 +6,17 @@ The accepted architectural direction is [module-first Clean Architecture](MODULE
 
 ## Published package
 
-Use Node.js 24 and npm. The verified public package is still `0.1.0-alpha.2`, the unauthenticated Sprint 6.5 backend. It remains local-only. From an empty directory:
+Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.3`, the authenticated full-stack alpha. From an empty directory:
 
 ```sh
-npx @clearweb/create-rails@0.1.0-alpha.2 my-booking-app
+npx @clearweb/create-rails@0.1.0-alpha.3 my-booking-app
 cd my-booking-app
-npm run dev
+npm start
 ```
 
-That published backend still accepts an unauthenticated booking. Choose a future Tuesday and a start inside working hours; the published README in that package still uses its original example. Do not expose alpha.2 to public traffic.
+Open `http://localhost:3000`, sign in with a local demo token, and follow the generated README. Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. Demo tokens are not production credentials. Do not expose the in-memory process to public traffic.
 
-`@clearweb/create-rails@0.1.0-alpha.2` was published from `5eae156` and verified with a clean registry install. The `alpha` dist-tag currently points at that version. Sprint 7 authentication, the Sprint 8 UI and this checkout are a later full-stack baseline. `0.1.0-alpha.3` is the candidate for that baseline and is not a verified public release until a clean registry install is recorded.
+`@clearweb/create-rails@0.1.0-alpha.3` was published from `789cdf7` and verified with a clean registry install. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
 
 ## Authenticated checkout
 
@@ -36,7 +36,7 @@ A first booking should take about five minutes on a machine that already has Nod
 
 ## Development
 
-See the [roadmap](ROADMAP.md) for Sprint 8.5 publication of the authenticated full-stack alpha. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process or the published alpha.2 package to public traffic. The temporary pilot database is tracked separately and is not a substitute for a published authenticated generator.
+See the [roadmap](ROADMAP.md) for Sprint 8.5 status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The temporary pilot database is tracked separately in [#105](https://github.com/Clear-Web-IL/rails/issues/105) and is not a substitute for the published authenticated generator.
 
 [Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 

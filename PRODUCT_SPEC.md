@@ -1,6 +1,6 @@
 # Rails by Clear Web · Product specification
 
-**Authenticated scheduling API and web application in this repository, with a verified persistent pilot and a published backend alpha that remains unauthenticated**
+**Authenticated scheduling API and web application, published as `0.1.0-alpha.3` and verified from a clean registry install, with a persistent pilot that still uses demo credentials**
 
 ## Product
 
@@ -16,9 +16,9 @@ Rails will generate a modular monolith: cohesive business modules, each preservi
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
 3. The developer follows the generated README to run tests, start the application locally, and send an example request. The authenticated checkout also signs in with a demo token.
 
-The project contains its own domain rules, use case, HTTP adapter, storage adapter and tests. The current checkout and a later verified full-stack package also contain the UI. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
+The project contains its own domain rules, use case, HTTP adapter, storage adapter, tests and UI. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 
-The published `0.1.0-alpha.2` package is the Sprint 6.5 backend alpha and remains unauthenticated. Its generated README does not include Sprint 7 authentication or the Sprint 8 UI. This repository contains that authenticated full-stack application. `0.1.0-alpha.3` is the candidate full-stack alpha and is not a verified public release until a clean registry install is recorded.
+The published `0.1.0-alpha.3` package is the authenticated full-stack alpha. A clean registry install generated a standalone app whose README covers sign-in, booking, staff schedules and administration. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend.
 
 ## Smallest working example
 
@@ -85,8 +85,8 @@ Administrator service and hour edits change future availability. They do not rew
 
 Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
 
-A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. This is not a published npm release. Pilot database lifecycle stays in [#105](https://github.com/Clear-Web-IL/rails/issues/105).
+A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. The published generator is `0.1.0-alpha.3`. Pilot database lifecycle stays in [#105](https://github.com/Clear-Web-IL/rails/issues/105).
 
 ## Deferred
 
-Selectable modules and configurable generation are planned for Sprints 9–10; module extensibility is validated in Sprint 11. Reusable frontend starters, separately published shared Rails packages and deployment automation beyond the pilot remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.2 backend remains unauthenticated and intended for local development; it makes no production-readiness guarantee.
+Selectable modules and configurable generation are planned for Sprints 9–10; module extensibility is validated in Sprint 11. Reusable frontend starters, separately published shared Rails packages and deployment automation beyond the pilot remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
