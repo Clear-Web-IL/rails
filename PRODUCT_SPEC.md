@@ -4,7 +4,7 @@
 
 ## Product
 
-Rails generates standalone source for appointment-based businesses, using Clean Architecture that developers and AI coding agents can extend directly. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
+Rails generates standalone source using Clean Architecture that developers and AI coding agents can extend directly. Its target product is a complete business website with integrated, selectable management modules, or a backend-only application. Appointment-based businesses are the initial domain. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
 ## Architectural product direction
 
@@ -81,6 +81,14 @@ Administrator service and hour edits change future availability. They do not rew
 - Administrator: edit service names/durations and worker weekly hours, with authorization and validation. Changes to catalog or hours must not rewrite existing booking intervals.
 - UI delegates to the application use cases through HTTP adapters; UI checks are not authorization. Successful and denied journeys are covered in browser and integration tests.
 
+## Planned website foundation (Sprint 12)
+
+- Public home, about, services and contact pages, with configurable business content, branding, navigation and footer.
+- Shared responsive accessible UI components and design system; public site, customer area and staff/admin dashboard have distinct layouts and access policies.
+- SEO metadata, sitemap, canonical URLs and robots directives; private routes are not indexed. Localization includes RTL support.
+- Installed modules contribute public routes, navigation and UI through explicit contracts, without importing unrelated private layers. Booking and optional module features appear only when their modules are installed. Server authorization remains authoritative. Backend-only generation remains supported.
+- Validate generated website configurations with and without appointments, and backend-only generation, through architecture, build, browser and accessibility checks. Production identity and operational hardening follow in Sprint 13; use synthetic data until verified.
+
 ## Pilot
 
 Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
@@ -89,4 +97,4 @@ A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs thi
 
 ## Deferred
 
-This checkout has the Sprint 9 module extraction. Selectable modules, configurable generation and the first verified modular npm release remain planned for Sprint 10. Sprint 11 will validate extensibility with Customer Management. Sprint 12 covers production authentication, deployment and operational readiness; Sprint 13 covers business customization and reusable accessible frontend components; Sprint 14 covers real-world pilot validation. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
+This checkout has the Sprint 9 module extraction. Selectable modules, configurable generation and the first verified modular npm release remain planned for Sprint 10. Sprint 11 will validate extensibility with Customer Management. Sprint 12 covers the complete website foundation and UI architecture; Sprint 13 covers production authentication, deployment and operational readiness; Sprint 14 covers business-specific customization of the shared website foundation; Sprint 15 covers real-world pilot validation of complete websites. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
