@@ -3,13 +3,12 @@ import {
   bookingOwner,
   appointmentAccess,
   canAccessAppointment,
-  canAdminister,
   canBook,
   canViewSchedule,
   hidesAppointment,
-} from "../../src/entities/models/access";
-import type { Appointment } from "../../src/entities/models/appointment";
-import type { Principal } from "../../src/entities/models/principal";
+} from "../../src/modules/appointment-management/entities/access";
+import type { Appointment } from "../../src/modules/appointment-management/entities/appointment";
+import { canAdminister, type Principal } from "../../src/modules/authentication/public";
 
 const dana: Principal = { id: "dana", role: "customer", workerIds: [] };
 const yael: Principal = { id: "yael", role: "customer", workerIds: [] };

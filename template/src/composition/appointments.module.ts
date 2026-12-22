@@ -1,0 +1,134 @@
+import { createModule } from "@evyweb/ioctopus";
+import { bookAppointment } from "../modules/appointment-management/application/use-cases/book-appointment.use-case";
+import { cancelAppointment } from "../modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { getAppointment } from "../modules/appointment-management/application/use-cases/get-appointment.use-case";
+import { listAppointments } from "../modules/appointment-management/application/use-cases/list-appointments.use-case";
+import { listAvailability } from "../modules/appointment-management/application/use-cases/list-availability.use-case";
+import { listSchedule } from "../modules/appointment-management/application/use-cases/list-schedule.use-case";
+import { rescheduleAppointment } from "../modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import { listServices } from "../modules/service-management/application/use-cases/list-services.use-case";
+import { listWorkers } from "../modules/worker-management/application/use-cases/list-workers.use-case";
+import { replaceWorkerHours } from "../modules/worker-management/application/use-cases/replace-worker-hours.use-case";
+import { updateService } from "../modules/service-management/application/use-cases/update-service.use-case";
+import { identifyCaller } from "../modules/authentication/application/use-cases/identify-caller.use-case";
+import { bookAppointmentController } from "../modules/appointment-management/interface-adapters/book-appointment.controller";
+import { cancelAppointmentController } from "../modules/appointment-management/interface-adapters/cancel-appointment.controller";
+import { getAppointmentController } from "../modules/appointment-management/interface-adapters/get-appointment.controller";
+import { listAppointmentsController } from "../modules/appointment-management/interface-adapters/list-appointments.controller";
+import { listAvailabilityController } from "../modules/appointment-management/interface-adapters/list-availability.controller";
+import { listScheduleController } from "../modules/appointment-management/interface-adapters/list-schedule.controller";
+import { rescheduleAppointmentController } from "../modules/appointment-management/interface-adapters/reschedule-appointment.controller";
+import { listServicesController } from "../modules/service-management/interface-adapters/list-services.controller";
+import { listWorkersController } from "../modules/worker-management/interface-adapters/list-workers.controller";
+import { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
+import { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
+import { identifyPrincipal } from "./identify";
+import type { Registry } from "./types";
+
+export function appointmentsModule(
+  adapters: Pick<
+    Registry,
+    | "repository"
+    | "catalog"
+    | "services"
+    | "workers"
+    | "assignments"
+    | "identity"
+    | "config"
+    | "clock"
+  >,
+) {
+  const module = createModule<Registry>();
+  module.bind("repository").toValue(adapters.repository);
+  module.bind("catalog").toValue(adapters.catalog);
+  module.bind("services").toValue(adapters.services);
+  module.bind("workers").toValue(adapters.workers);
+  module.bind("assignments").toValue(adapters.assignments);
+  module.bind("identity").toValue(adapters.identity);
+  module.bind("config").toValue(adapters.config);
+  module.bind("clock").toValue(adapters.clock);
+  module
+    .bind("book")
+    .toHigherOrderFunction(bookAppointment, ["repository", "catalog"]);
+  module
+    .bind("availability")
+    .toHigherOrderFunction(listAvailability, ["repository", "catalog"]);
+  module
+    .bind("cancel")
+    .toHigherOrderFunction(cancelAppointment, ["repository", "clock"]);
+  module
+    .bind("reschedule")
+    .toHigherOrderFunction(rescheduleAppointment, [
+      "repository",
+      "catalog",
+      "clock",
+    ]);
+  module
+    .bind("getAppointment")
+    .toHigherOrderFunction(getAppointment, ["repository"]);
+  module
+    .bind("listAppointments")
+    .toHigherOrderFunction(listAppointments, ["repository"]);
+  module
+    .bind("listSchedule")
+    .toHigherOrderFunction(listSchedule, ["repository", "catalog"]);
+  module
+    .bind("listServices")
+    .toHigherOrderFunction(listServices, ["services", "config"]);
+  module.bind("listWorkers").toHigherOrderFunction(listWorkers, ["workers"]);
+  module
+    .bind("updateService")
+    .toHigherOrderFunction(updateService, ["services"]);
+  module
+    .bind("replaceWorkerHours")
+    .toHigherOrderFunction(replaceWorkerHours, ["workers"]);
+  module
+    .bind("identifyIdentity")
+    .toHigherOrderFunction(identifyCaller, ["identity"]);
+  module
+    .bind("identify")
+    .toHigherOrderFunction(identifyPrincipal, [
+      "identifyIdentity",
+      "assignments",
+    ]);
+  module
+    .bind("controller")
+    .toHigherOrderFunction(bookAppointmentController, ["book"]);
+  module
+    .bind("availabilityController")
+    .toHigherOrderFunction(listAvailabilityController, ["availability"]);
+  module
+    .bind("cancelController")
+    .toHigherOrderFunction(cancelAppointmentController, ["cancel"]);
+  module
+    .bind("rescheduleController")
+    .toHigherOrderFunction(rescheduleAppointmentController, ["reschedule"]);
+  module
+    .bind("getAppointmentController")
+    .toHigherOrderFunction(getAppointmentController, ["getAppointment"]);
+  module
+    .bind("listAppointmentsController")
+    .toHigherOrderFunction(listAppointmentsController, ["listAppointments"]);
+  module
+    .bind("listScheduleController")
+    .toHigherOrderFunction(listScheduleController, ["listSchedule"]);
+  module
+    .bind("listServicesController")
+    .toHigherOrderFunction(listServicesController, ["listServices"]);
+  module
+    .bind("listWorkersController")
+    .toHigherOrderFunction(listWorkersController, ["listWorkers"]);
+  module
+    .bind("updateServiceController")
+    .toHigherOrderFunction(updateServiceController, ["updateService"]);
+  module
+    .bind("replaceWorkerHoursController")
+    .toHigherOrderFunction(replaceWorkerHoursController, ["replaceWorkerHours"]);
+  module
+    .bind("identifyController")
+    .toHigherOrderFunction(
+      (identify: Registry["identify"]) => identify,
+      ["identify"],
+    );
+  return module;
+}

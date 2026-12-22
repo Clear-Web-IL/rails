@@ -6,7 +6,7 @@ import {
   Unauthenticated,
   UnknownAppointment,
   UnknownCatalog,
-} from "../../src/entities/errors/appointment";
+} from "../../src/core/errors";
 
 export function errorResponse(
   error: unknown,

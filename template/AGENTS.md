@@ -10,14 +10,32 @@ Before handing off changes, run `npm run check` again. For UI changes also run `
 
 ## Booking flow
 
-`POST /api/appointments`, `GET /api/availability`, `POST /api/appointments/:id/cancel` and `PATCH /api/appointments/:id` are traced in [ARCHITECTURE.md](ARCHITECTURE.md). The interval, overlap, weekly hours, available slots, change cutoff and access rules live in `src/entities/models`. The booking use case in `src/application/use-cases/appointments/book-appointment.use-case.ts` must call the domain interval with the service duration instead of repeating that duration. The availability use case must call the domain slot finder instead of rebuilding the grid. Cancellation and rescheduling must call the domain cutoff with the injected clock. Protected use cases must receive the server-resolved principal and apply the domain access rules before reading or writing private records.
+`POST /api/appointments`, `GET /api/availability`, `POST /api/appointments/:id/cancel` and `PATCH /api/appointments/:id` are traced in [ARCHITECTURE.md](ARCHITECTURE.md). The interval, overlap, weekly hours, available slots, change cutoff and access rules live in the owning module entities. The booking use case in `src/modules/appointment-management/application/use-cases/book-appointment.use-case.ts` must call the domain interval with the service duration instead of repeating that duration. The availability use case must call the domain slot finder instead of rebuilding the grid. Cancellation and rescheduling must call the domain cutoff with the injected clock. Protected use cases must receive the server-resolved principal and apply the domain access rules before reading or writing private records.
 
 ## Adding a feature
 
-Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Keep business rules in entities, ports in application and concrete bindings in `di`. Cover domain decisions without a server, cover use-case coordination with a test repository, and cover HTTP mapping through the route.
+Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Keep business rules in module entities, ports in module application and concrete bindings in `src/composition`. Cover domain decisions without a server, cover use-case coordination with a test repository, and cover HTTP mapping through the route.
 
 ## Dependency rules
 
-Respect the import table in [ARCHITECTURE.md](ARCHITECTURE.md). Domain and application modules import only local domain and application files. Controllers must not import Next.js, React or other framework packages. Domain and application code must not use HTTP `Request` or `Response`. Preserve the ESLint checks. Add a failing regression test before changing a rule.
+Respect the import table in [ARCHITECTURE.md](ARCHITECTURE.md). Domain and application modules import only local domain and application files, declared dependency public contracts and core primitives. Controllers must not import Next.js, React or other framework packages. Domain and application code must not use HTTP `Request` or `Response`. Preserve the ESLint checks. Add a failing regression test before changing a rule.
 
-Resolve identities in an adapter. Enforce authorization in application and domain rules. Keep UI and auth framework dependencies out of core code. Browser pages call the HTTP APIs and must not import `di/container.ts`. Preserve the in-memory local quick start. Add negative permission tests as well as browser tests for UI changes. A public deployment needs `DATABASE_URL`, migrations and authentication. Do not expose the in-memory process. The seeded tokens are demo credentials, not production secrets. This generated project is an independent source snapshot of the current layered template, not a module-extracted app.
+Resolve identities in an adapter. Load staff assignments from Worker Management in composition. Enforce authorization in application and domain rules. Keep UI and auth framework dependencies out of core code. Browser pages call the HTTP APIs and must not import `src/composition/container.ts`. Preserve the in-memory local quick start. Add negative permission tests as well as browser tests for UI changes. A public deployment needs `DATABASE_URL`, migrations and authentication. Do not expose the in-memory process. The seeded tokens are demo credentials, not production secrets. This generated project is an independent source snapshot of the module-extracted template. Do not rewrite the original SQL migration files.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

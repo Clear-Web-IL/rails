@@ -7,11 +7,11 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint app di src",
+    "lint": "eslint app src",
     "test": "vitest run tests/unit tests/integration",
     "test:browser": "playwright test",
     "test:db": "vitest run tests/db",
-    "db:migrate": "node src/infrastructure/db/migrate.ts",
+    "db:migrate": "node src/composition/db/migrate.ts",
     "check": "tsc --noEmit && npm test && npm run build",
     "prebuild": "npm run lint"
   },

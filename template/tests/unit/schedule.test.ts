@@ -1,17 +1,19 @@
 import { expect, it } from "vitest";
-import { appointmentInterval, overlaps } from "../../src/entities/models/appointment";
-import { namedService, serviceDuration } from "../../src/entities/models/service";
+import { appointmentInterval, overlaps } from "../../src/modules/appointment-management/entities/appointment";
 import {
-  assertHours,
   assertLocalDate,
   availableSlots,
   fitsWorkingHours,
   localDayBounds,
   localMinuteToUtc,
+  zonedClock,
+} from "../../src/modules/appointment-management/entities/calendar";
+import { namedService, serviceDuration } from "../../src/modules/service-management/entities/service";
+import {
+  assertHours,
   namedWorker,
   weeklyHours,
-  zonedClock,
-} from "../../src/entities/models/schedule";
+} from "../../src/modules/worker-management/entities/hours";
 
 const zone = "Asia/Jerusalem";
 const tuesday = "2027-01-05";

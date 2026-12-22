@@ -1,4 +1,4 @@
-import { getInjection } from "../../../../../di/container";
+import { getInjection } from "../../../../../src/composition/container";
 import { bearerToken } from "../../../bearer";
 import { errorResponse } from "../../../errors";
 

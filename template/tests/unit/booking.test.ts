@@ -1,15 +1,15 @@
 import { expect, it, vi } from "vitest";
-import { bookAppointment } from "../../src/application/use-cases/appointments/book-appointment.use-case";
-import { listAvailability } from "../../src/application/use-cases/appointments/list-availability.use-case";
+import { bookAppointment } from "../../src/modules/appointment-management/application/use-cases/book-appointment.use-case";
+import { listAvailability } from "../../src/modules/appointment-management/application/use-cases/list-availability.use-case";
 import {
   Forbidden,
   InvalidBooking,
   SlotTaken,
-} from "../../src/entities/errors/appointment";
+} from "../../src/core/errors";
 import {
   appointmentInterval,
   overlaps,
-} from "../../src/entities/models/appointment";
+} from "../../src/modules/appointment-management/entities/appointment";
 import { appointments, catalog, dana, hoursForNoa, noaStaff } from "../fakes";
 
 const start = Date.parse("2027-01-05T10:00:00Z");

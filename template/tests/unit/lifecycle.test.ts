@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import {
   canChange,
   changeCutoffMs,
-} from "../../src/entities/models/lifecycle";
-import type { Appointment } from "../../src/entities/models/appointment";
+} from "../../src/modules/appointment-management/entities/lifecycle";
+import type { Appointment } from "../../src/modules/appointment-management/entities/appointment";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
 const booked: Appointment = {

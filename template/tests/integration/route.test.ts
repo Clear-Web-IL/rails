@@ -3,7 +3,7 @@ import { GET } from "../../app/api/availability/route";
 import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
-import { compose, setClock } from "../../di/container";
+import { compose, setClock } from "../../src/composition/container";
 import { dana } from "../fakes";
 
 const headers = {

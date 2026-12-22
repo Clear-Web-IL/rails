@@ -1,7 +1,10 @@
-import type { AppointmentsRepository } from "../src/application/repositories/appointments.repository.interface";
-import type { CatalogRepository } from "../src/application/repositories/catalog.repository.interface";
-import { namedWorker } from "../src/entities/models/schedule";
-import type { Principal } from "../src/entities/models/principal";
+import type { AppointmentsRepository } from "../src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "../src/modules/appointment-management/application/repositories/booking-catalog.interface";
+import type { BusinessConfig } from "../src/core/config";
+import type { Principal } from "../src/modules/authentication/public";
+import type { ServiceRepository } from "../src/modules/service-management/public";
+import { namedWorker } from "../src/modules/worker-management/entities/hours";
+import type { WorkerRepository } from "../src/modules/worker-management/public";
 
 export const dana: Principal = { id: "dana", role: "customer", workerIds: [] };
 export const yael: Principal = { id: "yael", role: "customer", workerIds: [] };
@@ -26,21 +29,49 @@ const hours = [
 ];
 
 export function catalog(
-  overrides: Partial<CatalogRepository> = {},
-): CatalogRepository {
+  overrides: Partial<BookingCatalog> = {},
+): BookingCatalog {
   return {
     timeZone: async () => "Asia/Jerusalem",
+    getService: async (id) =>
+      id === "cut" ? { id: "cut", durationMinutes: 30 } : null,
+    getWorker: async (id) => (id === "noa" ? { id: "noa", hours } : null),
+    ...overrides,
+  };
+}
+
+export function services(
+  overrides: Partial<ServiceRepository> = {},
+): ServiceRepository {
+  return {
     listServices: async () => [
       { id: "cut", name: "Cut", durationMinutes: 30 },
     ],
-    listWorkers: async () => [namedWorker("noa", "Noa", hours)],
     getService: async (id) =>
       id === "cut" ? { id: "cut", name: "Cut", durationMinutes: 30 } : null,
-    getWorker: async (id) =>
-      id === "noa" ? namedWorker("noa", "Noa", hours) : null,
     updateService: async () => null,
     updateServiceDuration: async () => null,
+    ...overrides,
+  };
+}
+
+export function workers(
+  overrides: Partial<WorkerRepository> = {},
+): WorkerRepository {
+  return {
+    listWorkers: async () => [namedWorker("noa", "Noa", hours)],
+    getWorker: async (id) =>
+      id === "noa" ? namedWorker("noa", "Noa", hours) : null,
     replaceWorkerHours: async () => null,
+    ...overrides,
+  };
+}
+
+export function config(
+  overrides: Partial<BusinessConfig> = {},
+): BusinessConfig {
+  return {
+    timeZone: async () => "Asia/Jerusalem",
     ...overrides,
   };
 }

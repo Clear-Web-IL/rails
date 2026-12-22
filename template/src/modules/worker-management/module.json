@@ -1,0 +1,4 @@
+{
+  "id": "worker-management",
+  "dependencies": ["authentication"]
+}

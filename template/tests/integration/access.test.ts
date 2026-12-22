@@ -9,7 +9,7 @@ import { GET as listWorkers } from "../../app/api/workers/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { GET as session } from "../../app/api/session/route";
-import { setClock } from "../../di/container";
+import { setClock } from "../../src/composition/container";
 
 const json = (token?: string) => ({
   ...(token ? { Authorization: "Bearer " + token } : {}),
