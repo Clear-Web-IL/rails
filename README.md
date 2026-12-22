@@ -36,7 +36,7 @@ A first booking should take about five minutes on a machine that already has Nod
 
 ## Development
 
-See the [roadmap](ROADMAP.md) for Sprint 8.5 status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published authenticated generator.
+See the [roadmap](ROADMAP.md) for Sprint 9 checkout status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published authenticated generator. The published package remains `0.1.0-alpha.3`.
 
 [Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
