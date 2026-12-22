@@ -24,9 +24,11 @@ jobs:
           npm run check
           npm start &
           trap 'kill $!' EXIT
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}' http://localhost:3000/api/appointments | grep -F '2027-01-05T10:30:00.000Z'
+          eval "$(node scripts/example-slot.mjs --shell)"
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
       - name: Dry-run the packed generator
         run: |
+          npm run release:test
           npm run release:check
           npm run publish:dry
   pack:
@@ -95,17 +97,18 @@ jobs:
           node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}' http://localhost:3000/api/appointments | grep -F '2027-01-05T10:30:00.000Z'
+          eval "$(node "$GITHUB_WORKSPACE/template/scripts/example-slot.mjs" --shell)"
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
           kill $pid
           wait $pid || true
           trap - EXIT
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if ! curl -sS -o /dev/null http://127.0.0.1:3000/api/availability?serviceId=cut\&workerId=noa\&date=2027-01-05; then break; fi
+            if ! curl -sS -o /dev/null "http://127.0.0.1:3000/api/availability?serviceId=cut&workerId=noa&date=$SLOT_DATE"; then break; fi
             sleep 1
           done
           node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
-          code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d '{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}' http://localhost:3000/api/appointments)
+          code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments)
           test "$code" = "409"
-          curl -fsS 'http://localhost:3000/api/availability?serviceId=cut&workerId=omar&date=2027-01-05' | grep -F '2027-01-05T10:00:00.000Z'
+          curl -fsS "http://localhost:3000/api/availability?serviceId=cut&workerId=omar&date=$SLOT_DATE" | grep -F "$SLOT_START"

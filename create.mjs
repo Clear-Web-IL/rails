@@ -50,6 +50,7 @@ for (const entry of [
   "env.example",
   "drizzle",
   "playwright.config.ts",
+  "scripts",
 ]) {
   cpSync(join(source, entry), join(destination, entry), {
     recursive: true,

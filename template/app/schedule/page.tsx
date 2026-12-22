@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "../ui/api";
-import { formatLocal } from "../ui/format";
+import { formatLocal, todayInZone } from "../ui/format";
 import { useSession } from "../ui/session";
 import type { Appointment, Service, Slot, Worker } from "../ui/types";
 
@@ -11,7 +11,7 @@ export default function SchedulePage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [workerId, setWorkerId] = useState("");
-  const [date, setDate] = useState("2027-01-05");
+  const [date, setDate] = useState(() => todayInZone(timeZone));
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,8 +74,7 @@ export default function SchedulePage() {
             : staff.filter((worker) => principal.workerIds.includes(worker.id));
         const nextId = allowed[0]?.id ?? "";
         setWorkerId(nextId);
-        if (nextId) await loadSchedule(nextId, date);
-        else setLoading(false);
+        if (!nextId) setLoading(false);
       } catch {
         if (!cancelled) {
           setError("The schedule could not be loaded.");
@@ -87,6 +86,11 @@ export default function SchedulePage() {
       cancelled = true;
     };
   }, [principal]);
+
+  useEffect(() => {
+    if (!principal || principal.role === "customer" || !workerId || !date) return;
+    void loadSchedule(workerId, date);
+  }, [principal, workerId, date]);
 
   const serviceName = (id: string) =>
     services.find((service) => service.id === id)?.name ?? id;
@@ -167,9 +171,7 @@ export default function SchedulePage() {
             data-testid="schedule-worker"
             value={workerId}
             onChange={(event) => {
-              const next = event.target.value;
-              setWorkerId(next);
-              void loadSchedule(next, date);
+              setWorkerId(event.target.value);
             }}
           >
             {visibleWorkers.map((worker) => (
@@ -186,9 +188,7 @@ export default function SchedulePage() {
             type="date"
             value={date}
             onChange={(event) => {
-              const next = event.target.value;
-              setDate(next);
-              if (workerId) void loadSchedule(workerId, next);
+              setDate(event.target.value);
             }}
           />
         </label>

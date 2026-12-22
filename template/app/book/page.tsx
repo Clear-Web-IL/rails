@@ -12,7 +12,7 @@ export default function BookPage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [serviceId, setServiceId] = useState("cut");
   const [workerId, setWorkerId] = useState("noa");
-  const [date, setDate] = useState("2027-01-05");
+  const [date, setDate] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slot, setSlot] = useState<string>("");
   const [loading, setLoading] = useState(true);

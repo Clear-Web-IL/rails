@@ -16,12 +16,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Check release metadata
+      - name: Fetch main and tags for provenance checks
+        run: git fetch origin main:refs/remotes/origin/main --tags
+      - name: Check release metadata and provenance
+        env:
+          RELEASE_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
         run: npm run release:check
+      - name: Test release provenance rules
+        run: npm run release:test
       - name: Verify the packed generator
         run: npm run pack:check
       - name: Dry-run publication
@@ -50,3 +58,6 @@ jobs:
             exit 1
           fi
           npm publish --tag alpha
+      - name: Verify published version, gitHead and alpha dist-tag
+        if: github.event_name == 'push' || inputs.publish
+        run: node scripts/verify-published.mjs

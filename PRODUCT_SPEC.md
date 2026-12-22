@@ -12,13 +12,13 @@ Rails will generate a modular monolith: cohesive business modules, each preservi
 
 ## Generation
 
-1. From the intended parent directory the developer runs the verified version of `npx @clearweb/create-rails@0.1.0-alpha.2 studio` with a new project name. There is one template and no feature wizard in Sprints 1–8. Contributors can also run `node /path/to/rails/create.mjs studio`.
+1. From the intended parent directory the developer runs a verified published version of `npx @clearweb/create-rails@<version> studio` with a new project name. There is one template and no feature wizard in the current generator. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
-3. The developer follows the generated README to run tests, start the application locally, sign in with a demo token and send an example request.
+3. The developer follows the generated README to run tests, start the application locally, and send an example request. The authenticated checkout also signs in with a demo token.
 
-The project contains its own domain rules, use case, HTTP adapter, storage adapter, UI and tests. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
+The project contains its own domain rules, use case, HTTP adapter, storage adapter and tests. The current checkout and a later verified full-stack package also contain the UI. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 
-The published `0.1.0-alpha.2` package is the Sprint 6.5 backend alpha and remains unauthenticated. Sprint 7 authentication and the Sprint 8 UI and pilot live in this repository until a later release is published and verified.
+The published `0.1.0-alpha.2` package is the Sprint 6.5 backend alpha and remains unauthenticated. Its generated README does not include Sprint 7 authentication or the Sprint 8 UI. This repository contains that authenticated full-stack application. `0.1.0-alpha.3` is the candidate full-stack alpha and is not a verified public release until a clean registry install is recorded.
 
 ## Smallest working example
 
@@ -30,7 +30,7 @@ A booking request supplies a Bearer token, a start time with a UTC offset, a ser
 
 The Next.js App Router serves the sign-in, booking, appointment, schedule and settings pages, and exposes public `GET /api/services`, `GET /api/workers` and `GET /api/availability`, plus protected appointment, schedule, administration and `GET /api/session` routes. Browser pages call those HTTP APIs. They store the token in `sessionStorage` and never send a role as proof of authority. `GET /api/services` returns the business `timeZone` with the public catalog so the UI can show local times.
 
-Send `Authorization: Bearer local-dana` with `{"start":"2027-01-05T10:00:00Z","serviceId":"cut","workerId":"noa"}`. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest, Playwright and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
+Send `Authorization: Bearer local-dana` with a future Tuesday start at 12:00 `Asia/Jerusalem`, `serviceId` `cut` and `workerId` `noa`. Print that slot with `node scripts/example-slot.mjs` in a generated checkout. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks. Vitest, Playwright and ESLint Boundaries verify behavior and layer separation. See [Architecture](ARCHITECTURE.md).
 
 Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `local-omar` (workers assigned to those schedules) and `local-admin` (administrator). The server hashes the token and resolves the principal. Missing or invalid credentials return 401.
 
@@ -50,8 +50,9 @@ The domain has no dependencies on other layers. The application depends on the d
 ## Acceptance tests
 
 - Generate a fresh project outside the Rails repository. Follow only its README to run the tests and start the application. Repeat generation at the same path and verify the existing files are unchanged.
-- On an empty schedule, book 10:00 UTC for `cut` and `noa` as `local-dana`. Expect HTTP 201 and an appointment ending at 10:30. On the same date, 10:00 and 10:15 for that worker return 409. A 10:30 booking succeeds. The same 10:00 start succeeds for `omar`. An unknown worker, a missing offset or a time outside working hours returns 400 and creates no appointment. The same booking without a token returns 401.
-- `GET /api/availability?serviceId=cut&workerId=noa&date=2027-01-05` returns slots that fit the service duration, Noa's hours and existing bookings, including the adjacent 10:30 start after a 10:00 booking. Omar's first slot is later because his hours start later. The 45-minute `style` service ends at 17:00 local.
+- On an empty schedule, book 12:00 `Asia/Jerusalem` on a future Tuesday for `cut` and `noa` as `local-dana`. Expect HTTP 201 and an appointment ending 30 minutes later. On the same date, that start and 15 minutes later for that worker return 409. A start 30 minutes later succeeds. The same start succeeds for `omar`. An unknown worker, a missing offset or a time outside working hours returns 400 and creates no appointment. The same booking without a token returns 401.
+- Availability for `cut` and `noa` on that Tuesday returns slots that fit the service duration, Noa's hours and existing bookings, including the adjacent start 30 minutes after the booking. Omar's first slot is later because his hours start later. The 45-minute `style` service ends at 17:00 local.
+- Live CI, packed-app and browser smoke checks derive those future working dates. Frozen-clock unit and integration tests may keep fixed January 2027 fixtures.
 - Cancel a booked appointment at exactly two hours before its start. Expect 200 and a cancelled status. The freed start can be booked again. A repeated cancellation, a cancellation inside the cutoff and a move onto an occupied slot return 409 and leave the stored appointment unchanged. An unknown identifier returns 404.
 - Run the booking, availability and lifecycle tests with test repositories and no HTTP server. Verify the dependency boundaries above and confirm that the HTTP handlers delegate decisions to the use cases. Domain tests freeze the clock at the cutoff and one millisecond inside it.
 - With PostgreSQL, apply migrations twice on a clean database, keep existing rows, reject overlapping writes from concurrent connections for one worker, allow both workers to book 10:00, preserve stored intervals after a service duration change, persist cancellation and rescheduling, and confirm a booking remains after the repository reconnects.
@@ -84,7 +85,7 @@ Administrator service and hour edits change future availability. They do not rew
 
 Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
 
-A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials. This is not a published npm release.
+A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 13:00 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The host database used for that verification is temporary and expires unless it is claimed or replaced. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. This is not a published npm release. Pilot database lifecycle stays in [#105](https://github.com/Clear-Web-IL/rails/issues/105).
 
 ## Deferred
 

@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { futureSlot } from "../template/scripts/example-slot.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const npmCli = [
@@ -128,6 +129,7 @@ try {
     "docker-compose.yml",
     "env.example",
     "drizzle",
+    "scripts",
   ]) {
     if (!existsSync(join(app, entry))) {
       throw new Error("Generated root is missing " + entry);
@@ -159,8 +161,9 @@ try {
     detached: process.platform !== "win32",
   });
 
+  const slot = futureSlot();
   const body = JSON.stringify({
-    start: "2027-01-05T10:00:00Z",
+    start: slot.start,
     serviceId: "cut",
     workerId: "noa",
   });
@@ -184,7 +187,7 @@ try {
     throw new Error("Expected HTTP 201 from the generated booking endpoint.");
   }
   const appointment = await created.json();
-  if (appointment.end !== "2027-01-05T10:30:00.000Z") {
+  if (appointment.end !== slot.end) {
     throw new Error("Unexpected appointment payload: " + JSON.stringify(appointment));
   }
   const duplicate = await fetch("http://127.0.0.1:" + port + "/api/appointments", {

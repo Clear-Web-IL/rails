@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../ui/api";
-import { dateInZone, formatLocal } from "../ui/format";
+import { dateInZone, formatLocal, todayInZone } from "../ui/format";
 import { useSession } from "../ui/session";
 import type { Appointment, Service, Slot, Worker } from "../ui/types";
 
@@ -15,7 +15,7 @@ export default function AppointmentsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [movingId, setMovingId] = useState<string | null>(null);
-  const [moveDate, setMoveDate] = useState("2027-01-05");
+  const [moveDate, setMoveDate] = useState(() => todayInZone(timeZone));
   const [moveSlots, setMoveSlots] = useState<Slot[]>([]);
   const [moveStart, setMoveStart] = useState("");
 
