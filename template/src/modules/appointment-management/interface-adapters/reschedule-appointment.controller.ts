@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { RescheduleAppointment } from "../application/use-cases/reschedule-appointment.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Appointment } from "../entities/appointment";
-import type { Principal } from "../../authentication/public";
+import type { RescheduleAppointment } from "@/src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const input = z.object({ start: z.iso.datetime({ offset: true }) });
 

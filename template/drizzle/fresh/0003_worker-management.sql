@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS workers (
   id text PRIMARY KEY,
-  name text NOT NULL
+  name text NOT NULL,
+  name_he text NOT NULL DEFAULT ''
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS worker_hours (
@@ -21,10 +22,10 @@ CREATE TABLE IF NOT EXISTS staff_assignments (
   CONSTRAINT staff_assignments_pkey PRIMARY KEY (identity_id, worker_id)
 );
 --> statement-breakpoint
-INSERT INTO workers (id, name)
+INSERT INTO workers (id, name, name_he)
 VALUES
-  ('noa', 'Noa'),
-  ('omar', 'Omar')
+  ('noa', 'Noa', 'נועה'),
+  ('omar', 'Omar', 'עומר')
 ON CONFLICT (id) DO NOTHING;
 --> statement-breakpoint
 INSERT INTO worker_hours (worker_id, weekday, start_minute, end_minute)

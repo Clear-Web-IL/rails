@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import type {
   AppointmentsRepository,
   Reservation,
-} from "../application/repositories/appointments.repository.interface";
+} from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
 import {
   booked,
   overlaps,
   type Appointment,
   type Interval,
-} from "../entities/appointment";
+} from "@/src/modules/appointment-management/entities/appointment";
 
 function byStart(a: Appointment, b: Appointment) {
   return a.start - b.start || a.id.localeCompare(b.id);

@@ -2,29 +2,29 @@ import {
   Forbidden,
   InvalidBooking,
   UnknownCatalog,
-} from "../../../../core/errors";
-import { canAdminister, type Principal } from "../../../authentication/public";
-import { namedService } from "../../entities/service";
+} from "@/src/core/errors";
+import { canAdminister, type Principal } from "@/src/modules/authentication/public";
+import { applyServiceUpdate } from "@/src/modules/service-management/entities/service";
 import type {
   ServiceRepository,
   ServiceUpdate,
-} from "../repositories/service.repository.interface";
+} from "@/src/modules/service-management/application/repositories/service.repository.interface";
 
 export const updateService =
   (services: ServiceRepository) =>
   async (principal: Principal, id: string, update: ServiceUpdate) => {
     if (!canAdminister(principal)) throw new Forbidden();
-    if (update.name === undefined && update.durationMinutes === undefined) {
+    if (
+      update.name === undefined &&
+      update.names === undefined &&
+      update.durationMinutes === undefined
+    ) {
       throw new InvalidBooking();
     }
     const current = await services.getService(id);
     if (!current) throw new UnknownCatalog();
     try {
-      namedService(
-        current.id,
-        update.name ?? current.name,
-        update.durationMinutes ?? current.durationMinutes,
-      );
+      applyServiceUpdate(current, update);
     } catch (error) {
       if (error instanceof RangeError) throw new InvalidBooking();
       throw error;

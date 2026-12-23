@@ -1,6 +1,6 @@
 import { expect } from "vitest";
-import type { AppointmentsRepository } from "../src/modules/appointment-management/application/repositories/appointments.repository.interface";
-import { appointmentInterval } from "../src/modules/appointment-management/entities/appointment";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import { appointmentInterval } from "@/src/modules/appointment-management/entities/appointment";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
 

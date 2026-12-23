@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { GetAppointment } from "../application/use-cases/get-appointment.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Appointment } from "../entities/appointment";
-import type { Principal } from "../../authentication/public";
+import type { GetAppointment } from "@/src/modules/appointment-management/application/use-cases/get-appointment.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
+import type { Principal } from "@/src/modules/authentication/public";
 
 function present({
   id,

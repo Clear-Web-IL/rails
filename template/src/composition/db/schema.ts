@@ -1,14 +1,14 @@
 import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 
-export { identities } from "../../modules/authentication/infrastructure/schema";
-export { customers } from "../../modules/customer-management/infrastructure/schema";
+export { identities } from "@/src/modules/authentication/infrastructure/schema";
+export { customers } from "@/src/modules/customer-management/infrastructure/schema";
 export {
   staffAssignments,
   workerHours,
   workers,
-} from "../../modules/worker-management/infrastructure/schema";
-export { services } from "../../modules/service-management/infrastructure/schema";
-export { appointments } from "../../modules/appointment-management/infrastructure/schema";
+} from "@/src/modules/worker-management/infrastructure/schema";
+export { services } from "@/src/modules/service-management/infrastructure/schema";
+export { appointments } from "@/src/modules/appointment-management/infrastructure/schema";
 
 export const business = pgTable("business", {
   id: text("id").primaryKey(),
@@ -16,6 +16,6 @@ export const business = pgTable("business", {
   bookingEnabled: boolean("booking_enabled").notNull().default(true),
   cancellationEnabled: boolean("cancellation_enabled").notNull().default(true),
   rescheduleEnabled: boolean("reschedule_enabled").notNull().default(true),
-  changeCutoffMinutes: integer("change_cutoff_minutes").notNull().default(120),
+  changeCutoffMinutes: integer("change_cutoff_minutes").notNull().default(0),
   workerMode: text("worker_mode").notNull().default("multiple"),
 });

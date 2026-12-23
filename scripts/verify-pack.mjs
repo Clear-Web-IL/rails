@@ -136,6 +136,7 @@ try {
     "env.example",
     "drizzle",
     "scripts",
+    "vitest.config.ts",
   ]) {
     if (!existsSync(join(app, entry))) {
       throw new Error("Generated root is missing " + entry);

@@ -1,27 +1,30 @@
 import {
   appointmentInterval,
   type Interval,
-} from "../../entities/appointment";
+} from "@/src/modules/appointment-management/entities/appointment";
 import {
   Forbidden,
   InvalidBooking,
+  PastStart,
   SlotTaken,
-} from "../../../../core/errors";
-import { bookingOwner, canBook } from "../../entities/access";
-import { fitsWorkingHours } from "../../entities/calendar";
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+} from "@/src/core/errors";
+import { bookingOwner, canBook } from "@/src/modules/appointment-management/entities/access";
+import { fitsWorkingHours, startsInFuture } from "@/src/modules/appointment-management/entities/calendar";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../../../../core/config";
+} from "@/src/core/config";
 
 export type BookingRequest = {
   start: number;
   serviceId: string;
   workerId: string;
 };
+
+type Clock = () => number;
 
 export const bookAppointment =
   (
@@ -32,6 +35,7 @@ export const bookAppointment =
       durationMinutes: number,
     ) => Interval = appointmentInterval,
     config?: BusinessConfig,
+    clock: Clock = () => 0,
   ) =>
   async (principal: Principal, request: BookingRequest) => {
     if (!canBook(principal, request.workerId)) throw new Forbidden();
@@ -56,6 +60,9 @@ export const bookAppointment =
     const timeZone = await catalog.timeZone();
     if (!fitsWorkingHours(reserved, worker.hours, timeZone)) {
       throw new InvalidBooking();
+    }
+    if (!startsInFuture(reserved.start, clock())) {
+      throw new PastStart();
     }
     const appointment = await repository.reserve({
       ...reserved,

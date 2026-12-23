@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { appointmentInterval } from "../../src/modules/appointment-management/entities/appointment";
-import { MemoryAppointments } from "../../src/modules/appointment-management/infrastructure/memory-appointments.repository";
-import { MemoryIdentity } from "../../src/modules/authentication/infrastructure/memory-identity.repository";
-import { MemoryServices } from "../../src/modules/service-management/infrastructure/memory-service.repository";
-import { MemoryAssignments } from "../../src/modules/worker-management/infrastructure/memory-assignment.repository";
-import { MemoryWorkers } from "../../src/modules/worker-management/infrastructure/memory-worker.repository";
+import { appointmentInterval } from "@/src/modules/appointment-management/entities/appointment";
+import { MemoryAppointments } from "@/src/modules/appointment-management/infrastructure/memory-appointments.repository";
+import { MemoryIdentity } from "@/src/modules/authentication/infrastructure/memory-identity.repository";
+import { MemoryServices } from "@/src/modules/service-management/infrastructure/memory-service.repository";
+import { MemoryAssignments } from "@/src/modules/worker-management/infrastructure/memory-assignment.repository";
+import { MemoryWorkers } from "@/src/modules/worker-management/infrastructure/memory-worker.repository";
 import { assertBookingContract } from "../repository-contract";
 
 it("keeps the in-memory adapter on the shared booking contract", async () => {

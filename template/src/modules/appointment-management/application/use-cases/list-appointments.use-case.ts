@@ -1,5 +1,5 @@
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
 
 export const listAppointments =
   (repository: AppointmentsRepository) => async (principal: Principal) => {

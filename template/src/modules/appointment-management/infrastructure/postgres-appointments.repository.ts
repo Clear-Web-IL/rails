@@ -3,13 +3,13 @@ import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type {
   AppointmentsRepository,
   Reservation,
-} from "../application/repositories/appointments.repository.interface";
+} from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
 import type {
   Appointment,
   Interval,
-} from "../entities/appointment";
-import type { Database } from "../../../core/database";
-import { appointments } from "./schema";
+} from "@/src/modules/appointment-management/entities/appointment";
+import type { Database } from "@/src/core/database";
+import { appointments } from "@/src/modules/appointment-management/infrastructure/schema";
 
 function hasCode(error: unknown, code: string) {
   let current = error;

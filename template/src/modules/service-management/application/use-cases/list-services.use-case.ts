@@ -1,5 +1,5 @@
-import type { BusinessConfig } from "../../../../core/config";
-import type { ServiceRepository } from "../repositories/service.repository.interface";
+import type { BusinessConfig } from "@/src/core/config";
+import type { ServiceRepository } from "@/src/modules/service-management/application/repositories/service.repository.interface";
 
 export const listServices =
   (services: ServiceRepository, config: BusinessConfig) => async () => ({

@@ -1,7 +1,7 @@
-import { Forbidden } from "../../../../core/errors";
-import type { Principal } from "../../../authentication/public";
-import { canListProfiles } from "../../entities/access";
-import type { CustomerRepository } from "../repositories/customer.repository.interface";
+import { Forbidden } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
+import { canListProfiles } from "@/src/modules/customer-management/entities/access";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
 
 export const listProfiles =
   (customers: CustomerRepository) => async (principal: Principal) => {

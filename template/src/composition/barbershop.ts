@@ -1,10 +1,10 @@
-import { localTokens, seededIdentities } from "../modules/authentication/infrastructure/seed";
-import { seededProfiles } from "../modules/customer-management/infrastructure/seed";
-import { seededServices } from "../modules/service-management/infrastructure/seed";
+import { localTokens, seededIdentities } from "@/src/modules/authentication/infrastructure/seed";
+import { seededProfiles } from "@/src/modules/customer-management/infrastructure/seed";
+import { seededServices } from "@/src/modules/service-management/infrastructure/seed";
 import {
   seededAssignments,
   seededWorkers,
-} from "../modules/worker-management/infrastructure/seed";
+} from "@/src/modules/worker-management/infrastructure/seed";
 
 export { localTokens };
 

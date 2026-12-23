@@ -1,6 +1,6 @@
-import type { CustomerRepository } from "../application/repositories/customer.repository.interface";
-import { namedProfile, type CustomerProfile } from "../entities/profile";
-import { seededProfiles } from "./seed";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
+import { namedProfile, type CustomerProfile } from "@/src/modules/customer-management/entities/profile";
+import { seededProfiles } from "@/src/modules/customer-management/infrastructure/seed";
 
 export class MemoryCustomers implements CustomerRepository {
   private readonly profiles = new Map<string, CustomerProfile>(

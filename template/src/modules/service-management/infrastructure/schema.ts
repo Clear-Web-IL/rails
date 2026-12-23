@@ -6,6 +6,7 @@ export const services = pgTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
+    nameHe: text("name_he").notNull().default(""),
     durationMinutes: integer("duration_minutes").notNull(),
   },
   (table) => [

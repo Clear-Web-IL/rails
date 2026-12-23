@@ -1,7 +1,7 @@
 import { createModule } from "@evyweb/ioctopus";
-import { identifyCaller } from "../application/use-cases/identify-caller.use-case";
-import { identifyCallerController } from "../interface-adapters/identify-caller.controller";
-import type { IdentityRepository } from "../application/repositories/identity.repository.interface";
+import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
+import { identifyCallerController } from "@/src/modules/authentication/interface-adapters/identify-caller.controller";
+import type { IdentityRepository } from "@/src/modules/authentication/application/repositories/identity.repository.interface";
 
 export type AuthenticationRegistry = {
   identity: IdentityRepository;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn, signOut } from "./helpers";
+import { confirmCancel, futureSlot, signIn, signOut } from "./helpers";
 
 test("lets staff move a booking and hides admin settings from other roles", async ({
   page,
@@ -53,6 +53,13 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
   await expect(page.getByTestId("appointment-time-" + appointment.id)).toContainText(
     moved.localStart,
   );
+
+  await signOut(page);
+  await signIn(page, "local-noa");
+  await page.getByTestId("schedule-date").fill(slot.date);
+  await expect(page.getByTestId("schedule-row-" + appointment.id)).toBeVisible();
+  await confirmCancel(page, "staff-cancel-" + appointment.id);
+  await expect(page.getByTestId("schedule-notice")).toContainText("cancelled");
 });
 
 test("lets an administrator change duration without rewriting a stored interval", async ({

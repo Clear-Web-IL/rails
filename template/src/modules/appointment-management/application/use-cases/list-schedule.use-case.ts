@@ -2,12 +2,12 @@ import {
   Forbidden,
   InvalidBooking,
   UnknownCatalog,
-} from "../../../../core/errors";
-import { canViewSchedule } from "../../entities/access";
-import { localDayBounds } from "../../entities/calendar";
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+} from "@/src/core/errors";
+import { canViewSchedule } from "@/src/modules/appointment-management/entities/access";
+import { localDayBounds } from "@/src/modules/appointment-management/entities/calendar";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
 
 export type ScheduleRequest = {
   workerId: string;

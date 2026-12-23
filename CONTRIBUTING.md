@@ -1,16 +1,18 @@
 # Contributing
 
-Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the modular monolith, including Customer Management. This checkout also generates selective module graphs; reuse `resolveSelection` and do not add a second validator.
+Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the modular monolith, including Customer Management and the website shell. This checkout also generates selective module graphs; reuse `resolveSelection` and `composeUi` and do not add a second validator.
 
-Use Node.js 24. Run `npm ci` and `npm run check` in `template/`. Browser journeys use `npx playwright install chromium` and `npm run test:browser`. The [app instructions](template/README.md) include an authenticated booking request and the local UI. Database checks need PostgreSQL, `DATABASE_URL`, `npm run db:migrate` and `npm run test:db`.
+Use Node.js 24. In `template/`, run `npm run check` for every code change. Install from the lockfile with `npm ci` when `node_modules` is missing or the lockfile changed. For UI changes, install Chromium with `npx playwright install chromium` if needed and run `npm run test:browser`. When persistence or migrations change, start PostgreSQL and run `npm run db:migrate` and `npm run test:db` with `DATABASE_URL` set. The [app instructions](template/README.md) include an authenticated booking request and the local UI.
 
-Keep changes focused. Cover domain decisions without a server and exercise HTTP mappings through the route. For generator changes, run `npm run pack:check` and the root README steps in a fresh directory, then confirm that a second run preserves existing files.
+Keep changes focused. Cover domain decisions without a server and exercise HTTP mappings through the route. For generator changes, run `npm run pack:check -- --smoke`. Run full `npm run pack:check` locally when changing generator-critical files. Exhaustive pack verification, every generated variant and a clean registry install belong to a release tag or an explicit release verification. After the matching checks pass, stop.
+
+`AGENTS.md` and `template/AGENTS.md` repeat this same local check policy for coding agents.
 
 Open a pull request linked to the issue with the behavior change, checks run and any remaining limitations.
 
 ## CI package verification
 
-Every PR and push to main retains generated-app checks, architecture, unit/integration, browser and PostgreSQL tests, plus a packed-generator smoke test on Linux (`npm run pack:check -- --smoke`). Smoke mode installs the actual tarball, generates the default app, verifies booking and duplicate rejection, overwrite protection and invalid module graphs, but skips the four extra variant installs/builds. Exhaustive `npm run pack:check` on Linux and Windows is reserved for the Release generator workflow (release tags or an explicit manual release verification). Routine manual CI runs use Linux smoke mode. Run full verification locally when changing generator-critical files. The scheduled macOS test stays unchanged.
+Every PR and push to main retains generated-app checks, architecture, unit/integration, browser and PostgreSQL tests, plus a packed-generator smoke test on Linux (`npm run pack:check -- --smoke`). Local handoff uses the matching checks above. Pull request CI still runs browser, PostgreSQL and smoke pack even when a local change only needed `npm run check`. Smoke mode installs the actual tarball, generates the default app, verifies booking and duplicate rejection, overwrite protection and invalid module graphs, but skips the four extra variant installs/builds. Exhaustive `npm run pack:check` on Linux and Windows is reserved for the Release generator workflow (release tags or an explicit manual release verification). Routine manual CI runs use Linux smoke mode. Run full verification locally when changing generator-critical files. The scheduled macOS test stays unchanged.
 
 ## Releases
 

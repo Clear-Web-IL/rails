@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import type { Database } from "../../../core/database";
-import type { IdentityRepository } from "../application/repositories/identity.repository.interface";
-import type { Identity, Role } from "../entities/principal";
-import { identities } from "./schema";
-import { hashToken } from "./token";
+import type { Database } from "@/src/core/database";
+import type { IdentityRepository } from "@/src/modules/authentication/application/repositories/identity.repository.interface";
+import type { Identity, Role } from "@/src/modules/authentication/entities/principal";
+import { identities } from "@/src/modules/authentication/infrastructure/schema";
+import { hashToken } from "@/src/modules/authentication/infrastructure/token";
 
 function roleOf(value: string): Role | null {
   if (value === "customer" || value === "worker" || value === "administrator") {

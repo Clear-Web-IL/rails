@@ -8,6 +8,42 @@ export type Manifest = {
   id: string;
   dependencies: string[];
   conflicts: string[];
+  ui?: {
+    routes: Array<{
+      path: string;
+      file: string;
+      area: string;
+      requires: string[];
+    }>;
+    nav: Array<{
+      href: string;
+      label: string;
+      area: string;
+      roles: string[];
+      requires: string[];
+    }>;
+    assets: string[];
+  };
+};
+
+export type UiComposition = GraphResult & {
+  routes: Array<{
+    path: string;
+    file: string;
+    area: string;
+    module: string | null;
+    requires: string[];
+  }>;
+  nav: Array<{
+    href: string;
+    label: string;
+    area: string;
+    roles: string[];
+    module: string | null;
+    requires: string[];
+  }>;
+  files: string[];
+  assets: string[];
 };
 
 export type GraphResult = {
@@ -23,3 +59,8 @@ export function resolveSelection(
   selected: unknown,
   excluded?: unknown,
 ): GraphResult;
+export function composeUi(
+  manifests: unknown,
+  resolved: unknown,
+  profile: unknown,
+): UiComposition;

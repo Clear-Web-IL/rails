@@ -1,6 +1,6 @@
 import type { Sql } from "postgres";
-import { hashToken } from "../modules/authentication/infrastructure/token";
-import { barbershop } from "./barbershop";
+import { hashToken } from "@/src/modules/authentication/infrastructure/token";
+import { barbershop } from "@/src/composition/barbershop";
 
 export async function seedBarbershop(client: Sql) {
   await client`
@@ -10,15 +10,20 @@ export async function seedBarbershop(client: Sql) {
   `;
   for (const service of barbershop.services) {
     await client`
-      insert into services (id, name, duration_minutes)
-      values (${service.id}, ${service.name}, ${service.durationMinutes})
+      insert into services (id, name, name_he, duration_minutes)
+      values (
+        ${service.id},
+        ${service.name},
+        ${service.names.he},
+        ${service.durationMinutes}
+      )
       on conflict (id) do nothing
     `;
   }
   for (const worker of barbershop.workers) {
     await client`
-      insert into workers (id, name)
-      values (${worker.id}, ${worker.name})
+      insert into workers (id, name, name_he)
+      values (${worker.id}, ${worker.name}, ${worker.names.he})
       on conflict (id) do nothing
     `;
     for (const hours of worker.hours) {

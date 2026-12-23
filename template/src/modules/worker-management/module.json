@@ -1,4 +1,9 @@
 {
   "id": "worker-management",
-  "dependencies": ["authentication"]
+  "dependencies": ["authentication"],
+  "ui": {
+    "routes": [],
+    "nav": [],
+    "assets": []
+  }
 }

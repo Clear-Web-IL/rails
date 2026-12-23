@@ -3,7 +3,7 @@ import { GET } from "../../app/api/availability/route";
 import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
-import { compose, setClock } from "../../src/composition/container";
+import { compose, setClock } from "@/src/composition/container";
 import { dana } from "../fakes";
 
 const headers = {
@@ -171,7 +171,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
 
   const lateBooking = await book("2027-01-07T11:00:00Z");
   const late = await lateBooking.json();
-  setClock(() => Date.parse("2027-01-07T11:00:00Z") - 2 * 60 * 60_000 + 1);
+  setClock(() => Date.parse("2027-01-07T11:00:00Z") + 1);
   const rejected = await cancel(
     new Request("http://localhost/cancel", { headers }),
     {
@@ -179,6 +179,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
     },
   );
   expect(rejected.status).toBe(409);
+  setClock(() => Date.parse("2027-01-07T08:00:00Z"));
   expect((await book("2027-01-07T11:00:00Z")).status).toBe(409);
 });
 
@@ -212,5 +213,122 @@ it("reschedules onto a free adjacent slot and keeps the original slot on conflic
   );
   expect(conflict.status).toBe(409);
   expect((await book("2027-01-08T10:30:00Z")).status).toBe(409);
+  expect((await book(startAt)).status).toBe(201);
+});
+
+it("moves an appointment onto the slots it previously blocked", async () => {
+  setClock(() => Date.parse("2027-01-13T06:00:00Z"));
+  const created = await book("2027-01-13T10:00:00Z");
+  expect(created.status).toBe(201);
+  const appointment = await created.json();
+  const blocked = await availability(
+    "serviceId=cut&workerId=noa&date=2027-01-13",
+  );
+  const blockedStarts = (
+    (await blocked.json()).slots as { start: string }[]
+  ).map((slot) => slot.start);
+  expect(blockedStarts).not.toContain("2027-01-13T09:45:00.000Z");
+  expect(blockedStarts).not.toContain("2027-01-13T10:15:00.000Z");
+
+  const opened = await GET(
+    new Request(
+      "http://localhost/api/availability?serviceId=cut&workerId=noa&date=2027-01-13&excludeAppointmentId=" +
+        appointment.id,
+      { headers },
+    ),
+  );
+  const openedStarts = (
+    (await opened.json()).slots as { start: string }[]
+  ).map((slot) => slot.start);
+  expect(openedStarts).toContain("2027-01-13T09:45:00.000Z");
+  expect(openedStarts).toContain("2027-01-13T10:15:00.000Z");
+
+  const moved = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ start: "2027-01-13T09:45:00.000Z" }),
+    }),
+    { params: Promise.resolve({ id: appointment.id }) },
+  );
+  expect(moved.status).toBe(200);
+
+  expect((await book("2027-01-13T11:00:00Z")).status).toBe(201);
+  const overlap = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ start: "2027-01-13T11:00:00.000Z" }),
+    }),
+    { params: Promise.resolve({ id: appointment.id }) },
+  );
+  expect(overlap.status).toBe(409);
+});
+
+it("rejects past booking and rescheduling and hides elapsed availability", async () => {
+  const pastStart = "2027-01-05T10:00:00Z";
+  const laterStart = "2027-01-05T12:00:00Z";
+  setClock(() => Date.parse("2027-01-05T11:00:00Z"));
+
+  const past = await book(pastStart);
+  expect(past.status).toBe(400);
+  expect(await past.json()).toEqual({ error: "That time has already passed." });
+
+  const slots = await availability(
+    "serviceId=cut&workerId=noa&date=2027-01-05",
+  );
+  expect(slots.status).toBe(200);
+  const starts = ((await slots.json()).slots as { start: string }[]).map(
+    (slot) => slot.start,
+  );
+  expect(starts).not.toContain("2027-01-05T07:00:00.000Z");
+  expect(starts).not.toContain("2027-01-05T10:00:00.000Z");
+  expect(starts).toContain("2027-01-05T11:00:00.000Z");
+
+  const previousDay = await availability(
+    "serviceId=cut&workerId=noa&date=2027-01-04",
+  );
+  expect(previousDay.status).toBe(200);
+  expect((await previousDay.json()).slots).toEqual([]);
+
+  setClock(() => Date.parse(laterStart) - 3 * 60 * 60_000);
+  const created = await book(laterStart);
+  expect(created.status).toBe(201);
+  const appointment = await created.json();
+
+  setClock(() => Date.parse("2027-01-05T09:30:00Z"));
+  const moved = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ start: "2027-01-05T09:00:00Z" }),
+    }),
+    { params: Promise.resolve({ id: appointment.id }) },
+  );
+  expect(moved.status).toBe(400);
+  expect(await moved.json()).toEqual({ error: "That time has already passed." });
+  const stored = await book(laterStart);
+  expect(stored.status).toBe(409);
+});
+
+it("rejects rescheduling a cancelled appointment", async () => {
+  const startAt = "2027-01-09T10:00:00Z";
+  setClock(() => Date.parse(startAt) - 3 * 60 * 60_000);
+  const created = await (await book(startAt)).json();
+  const cancelled = await cancel(
+    new Request("http://localhost/cancel", { headers }),
+    { params: Promise.resolve({ id: created.id }) },
+  );
+  expect(cancelled.status).toBe(200);
+
+  const moved = await PATCH(
+    new Request("http://localhost/appointments", {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ start: "2027-01-09T10:30:00Z" }),
+    }),
+    { params: Promise.resolve({ id: created.id }) },
+  );
+  expect(moved.status).toBe(409);
   expect((await book(startAt)).status).toBe(201);
 });

@@ -1,4 +1,35 @@
 {
   "id": "service-management",
-  "dependencies": ["authentication"]
+  "dependencies": ["authentication"],
+  "ui": {
+    "routes": [
+      {
+        "path": "/services",
+        "file": "app/(site)/services/page.tsx",
+        "area": "public"
+      },
+      {
+        "path": "/admin",
+        "file": "app/(staff)/admin/page.tsx",
+        "area": "staff",
+        "requires": ["worker-management"]
+      }
+    ],
+    "nav": [
+      {
+        "href": "/services",
+        "label": "services",
+        "area": "public",
+        "roles": ["anonymous", "customer", "worker", "administrator"]
+      },
+      {
+        "href": "/admin",
+        "label": "settings",
+        "area": "staff",
+        "roles": ["administrator"],
+        "requires": ["worker-management"]
+      }
+    ],
+    "assets": []
+  }
 }

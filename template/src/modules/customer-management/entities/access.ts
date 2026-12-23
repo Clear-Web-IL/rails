@@ -1,4 +1,4 @@
-import { canAdminister, type Principal } from "../../authentication/public";
+import { canAdminister, type Principal } from "@/src/modules/authentication/public";
 
 export function canListProfiles(principal: Principal): boolean {
   return canAdminister(principal);

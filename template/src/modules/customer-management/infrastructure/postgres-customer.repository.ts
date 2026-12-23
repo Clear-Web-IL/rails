@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import type { Database } from "../../../core/database";
-import type { CustomerRepository } from "../application/repositories/customer.repository.interface";
-import { namedProfile, type CustomerProfile } from "../entities/profile";
-import { customers } from "./schema";
+import type { Database } from "@/src/core/database";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
+import { namedProfile, type CustomerProfile } from "@/src/modules/customer-management/entities/profile";
+import { customers } from "@/src/modules/customer-management/infrastructure/schema";
 
 export class PostgresCustomers implements CustomerRepository {
   constructor(private readonly database: Database) {}

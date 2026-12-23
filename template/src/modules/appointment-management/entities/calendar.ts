@@ -1,9 +1,9 @@
-import type { Hours, Weekday } from "../../worker-management/public";
+import type { Hours, Weekday } from "@/src/modules/worker-management/public";
 import {
   appointmentInterval,
   overlaps,
   type Interval,
-} from "./appointment";
+} from "@/src/modules/appointment-management/entities/appointment";
 
 const weekdays: Record<string, Weekday> = {
   Mon: 1,
@@ -144,6 +144,10 @@ export function fitsWorkingHours(
   return start.minute >= window.startMinute && endMinute <= window.endMinute;
 }
 
+export function startsInFuture(start: number, now: number): boolean {
+  return Number.isFinite(start) && Number.isFinite(now) && start >= now;
+}
+
 export function availableSlots(input: {
   date: string;
   durationMinutes: number;
@@ -151,6 +155,7 @@ export function availableSlots(input: {
   timeZone: string;
   booked: readonly Interval[];
   stepMinutes?: number;
+  now?: number;
 }): Interval[] {
   assertLocalDate(input.date);
   const step = input.stepMinutes ?? 15;
@@ -159,6 +164,9 @@ export function availableSlots(input: {
   for (let minute = 0; minute < 24 * 60; minute += step) {
     const start = localMinuteToUtc(input.date, minute, input.timeZone);
     const interval = appointmentInterval(start, input.durationMinutes);
+    if (input.now !== undefined && !startsInFuture(interval.start, input.now)) {
+      continue;
+    }
     if (!fitsWorkingHours(interval, input.hours, input.timeZone)) continue;
     if (input.booked.some((booking) => overlaps(booking, interval))) continue;
     slots.push(interval);

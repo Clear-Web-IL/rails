@@ -1,7 +1,7 @@
 import type {
   Appointment,
   Interval,
-} from "../../entities/appointment";
+} from "@/src/modules/appointment-management/entities/appointment";
 
 export type Reservation = Interval & {
   readonly workerId: string;

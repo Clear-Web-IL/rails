@@ -2,10 +2,10 @@ import {
   Forbidden,
   InvalidBooking,
   UnknownCatalog,
-} from "../../../../core/errors";
-import { canAdminister, type Principal } from "../../../authentication/public";
-import { weeklyHours, type Hours } from "../../entities/hours";
-import type { WorkerRepository } from "../repositories/worker.repository.interface";
+} from "@/src/core/errors";
+import { canAdminister, type Principal } from "@/src/modules/authentication/public";
+import { weeklyHours, type Hours } from "@/src/modules/worker-management/entities/hours";
+import type { WorkerRepository } from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
 
 export const replaceWorkerHours =
   (workers: WorkerRepository) =>

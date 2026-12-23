@@ -1,48 +1,50 @@
-import type { BusinessConfig } from "../core/config";
-import type { IdentityRepository } from "../modules/authentication/public";
-import type { IdentifyCaller } from "../modules/authentication/public";
-import type { AppointmentsRepository } from "../modules/appointment-management/public";
-import type { BookingCatalog } from "../modules/appointment-management/public";
-import type { ServiceRepository } from "../modules/service-management/public";
+import type { BusinessConfig } from "@/src/core/config";
+import type { IdentityRepository } from "@/src/modules/authentication/public";
+import type { IdentifyCaller } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/public";
+import type { BookingCatalog } from "@/src/modules/appointment-management/public";
+import type { ServiceRepository } from "@/src/modules/service-management/public";
 import type {
   AssignmentRepository,
   WorkerRepository,
-} from "../modules/worker-management/public";
-import type { BookAppointment } from "../modules/appointment-management/application/use-cases/book-appointment.use-case";
+} from "@/src/modules/worker-management/public";
+import type { BookAppointment } from "@/src/modules/appointment-management/application/use-cases/book-appointment.use-case";
 import type {
   CancelAppointment,
   Clock,
-} from "../modules/appointment-management/application/use-cases/cancel-appointment.use-case";
-import type { GetAppointment } from "../modules/appointment-management/application/use-cases/get-appointment.use-case";
-import type { ListAppointments } from "../modules/appointment-management/application/use-cases/list-appointments.use-case";
-import type { ListAvailability } from "../modules/appointment-management/application/use-cases/list-availability.use-case";
-import type { ListSchedule } from "../modules/appointment-management/application/use-cases/list-schedule.use-case";
-import type { RescheduleAppointment } from "../modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
-import type { ListServices } from "../modules/service-management/application/use-cases/list-services.use-case";
-import type { ListWorkers } from "../modules/worker-management/application/use-cases/list-workers.use-case";
-import type { ReplaceWorkerHours } from "../modules/worker-management/application/use-cases/replace-worker-hours.use-case";
-import type { UpdateService } from "../modules/service-management/application/use-cases/update-service.use-case";
-import type { bookAppointmentController } from "../modules/appointment-management/interface-adapters/book-appointment.controller";
-import type { cancelAppointmentController } from "../modules/appointment-management/interface-adapters/cancel-appointment.controller";
-import type { getAppointmentController } from "../modules/appointment-management/interface-adapters/get-appointment.controller";
-import type { listAppointmentsController } from "../modules/appointment-management/interface-adapters/list-appointments.controller";
-import type { listAvailabilityController } from "../modules/appointment-management/interface-adapters/list-availability.controller";
-import type { listScheduleController } from "../modules/appointment-management/interface-adapters/list-schedule.controller";
-import type { rescheduleAppointmentController } from "../modules/appointment-management/interface-adapters/reschedule-appointment.controller";
-import type { listServicesController } from "../modules/service-management/interface-adapters/list-services.controller";
-import type { listWorkersController } from "../modules/worker-management/interface-adapters/list-workers.controller";
-import type { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
-import type { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
-import type { CustomerRepository } from "../modules/customer-management/public";
-import type { GetOwnProfile, GetProfile } from "../modules/customer-management/application/use-cases/get-profile.use-case";
-import type { ListProfiles } from "../modules/customer-management/application/use-cases/list-profiles.use-case";
-import type { UpdateProfile } from "../modules/customer-management/application/use-cases/update-profile.use-case";
-import type { getOwnProfileController, getProfileController } from "../modules/customer-management/interface-adapters/get-profile.controller";
-import type { listProfilesController } from "../modules/customer-management/interface-adapters/list-profiles.controller";
-import type { updateProfileController } from "../modules/customer-management/interface-adapters/update-profile.controller";
-import type { IdentifyPrincipal } from "./identify";
-import type { UpdateSettings } from "./update-settings";
-import type { CapabilitySettings } from "../core/config";
+} from "@/src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import type { GetAppointment } from "@/src/modules/appointment-management/application/use-cases/get-appointment.use-case";
+import type { ListAppointments } from "@/src/modules/appointment-management/application/use-cases/list-appointments.use-case";
+import type { ListAvailability } from "@/src/modules/appointment-management/application/use-cases/list-availability.use-case";
+import type { ListSchedule } from "@/src/modules/appointment-management/application/use-cases/list-schedule.use-case";
+import type { RescheduleAppointment } from "@/src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import type { ListServices } from "@/src/modules/service-management/application/use-cases/list-services.use-case";
+import type { ListWorkers } from "@/src/modules/worker-management/application/use-cases/list-workers.use-case";
+import type { ReplaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
+import type { UpdateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
+import type { UpdateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import type { bookAppointmentController } from "@/src/modules/appointment-management/interface-adapters/book-appointment.controller";
+import type { cancelAppointmentController } from "@/src/modules/appointment-management/interface-adapters/cancel-appointment.controller";
+import type { getAppointmentController } from "@/src/modules/appointment-management/interface-adapters/get-appointment.controller";
+import type { listAppointmentsController } from "@/src/modules/appointment-management/interface-adapters/list-appointments.controller";
+import type { listAvailabilityController } from "@/src/modules/appointment-management/interface-adapters/list-availability.controller";
+import type { listScheduleController } from "@/src/modules/appointment-management/interface-adapters/list-schedule.controller";
+import type { rescheduleAppointmentController } from "@/src/modules/appointment-management/interface-adapters/reschedule-appointment.controller";
+import type { listServicesController } from "@/src/modules/service-management/interface-adapters/list-services.controller";
+import type { listWorkersController } from "@/src/modules/worker-management/interface-adapters/list-workers.controller";
+import type { replaceWorkerHoursController } from "@/src/modules/worker-management/interface-adapters/replace-worker-hours.controller";
+import type { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
+import type { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import type { CustomerRepository } from "@/src/modules/customer-management/public";
+import type { GetOwnProfile, GetProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
+import type { ListProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
+import type { UpdateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import type { getOwnProfileController, getProfileController } from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
+import type { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
+import type { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
+import type { IdentifyPrincipal } from "@/src/composition/identify";
+import type { UpdateSettings } from "@/src/composition/update-settings";
+import type { CapabilitySettings } from "@/src/core/config";
 
 export type Registry = {
   repository: AppointmentsRepository;
@@ -73,6 +75,7 @@ export type Registry = {
   listWorkers: ListWorkers;
   updateService: UpdateService;
   replaceWorkerHours: ReplaceWorkerHours;
+  updateWorker: UpdateWorker;
   identifyIdentity: IdentifyCaller;
   identify: IdentifyPrincipal;
   controller: ReturnType<typeof bookAppointmentController>;
@@ -86,6 +89,7 @@ export type Registry = {
   listWorkersController: ReturnType<typeof listWorkersController>;
   updateServiceController: ReturnType<typeof updateServiceController>;
   replaceWorkerHoursController: ReturnType<typeof replaceWorkerHoursController>;
+  updateWorkerController: ReturnType<typeof updateWorkerController>;
   identifyController: IdentifyPrincipal;
   updateSettings: UpdateSettings;
   readSettings: () => Promise<CapabilitySettings>;

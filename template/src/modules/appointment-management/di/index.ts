@@ -1,21 +1,21 @@
 import { createModule } from "@evyweb/ioctopus";
-import { bookAppointment } from "../application/use-cases/book-appointment.use-case";
-import { cancelAppointment } from "../application/use-cases/cancel-appointment.use-case";
-import { getAppointment } from "../application/use-cases/get-appointment.use-case";
-import { listAppointments } from "../application/use-cases/list-appointments.use-case";
-import { listAvailability } from "../application/use-cases/list-availability.use-case";
-import { listSchedule } from "../application/use-cases/list-schedule.use-case";
-import { rescheduleAppointment } from "../application/use-cases/reschedule-appointment.use-case";
-import { bookAppointmentController } from "../interface-adapters/book-appointment.controller";
-import { cancelAppointmentController } from "../interface-adapters/cancel-appointment.controller";
-import { getAppointmentController } from "../interface-adapters/get-appointment.controller";
-import { listAppointmentsController } from "../interface-adapters/list-appointments.controller";
-import { listAvailabilityController } from "../interface-adapters/list-availability.controller";
-import { listScheduleController } from "../interface-adapters/list-schedule.controller";
-import { rescheduleAppointmentController } from "../interface-adapters/reschedule-appointment.controller";
-import type { AppointmentsRepository } from "../application/repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../application/repositories/booking-catalog.interface";
-import type { BusinessConfig } from "../../../core/config";
+import { bookAppointment } from "@/src/modules/appointment-management/application/use-cases/book-appointment.use-case";
+import { cancelAppointment } from "@/src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { getAppointment } from "@/src/modules/appointment-management/application/use-cases/get-appointment.use-case";
+import { listAppointments } from "@/src/modules/appointment-management/application/use-cases/list-appointments.use-case";
+import { listAvailability } from "@/src/modules/appointment-management/application/use-cases/list-availability.use-case";
+import { listSchedule } from "@/src/modules/appointment-management/application/use-cases/list-schedule.use-case";
+import { rescheduleAppointment } from "@/src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import { bookAppointmentController } from "@/src/modules/appointment-management/interface-adapters/book-appointment.controller";
+import { cancelAppointmentController } from "@/src/modules/appointment-management/interface-adapters/cancel-appointment.controller";
+import { getAppointmentController } from "@/src/modules/appointment-management/interface-adapters/get-appointment.controller";
+import { listAppointmentsController } from "@/src/modules/appointment-management/interface-adapters/list-appointments.controller";
+import { listAvailabilityController } from "@/src/modules/appointment-management/interface-adapters/list-availability.controller";
+import { listScheduleController } from "@/src/modules/appointment-management/interface-adapters/list-schedule.controller";
+import { rescheduleAppointmentController } from "@/src/modules/appointment-management/interface-adapters/reschedule-appointment.controller";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
+import type { BusinessConfig } from "@/src/core/config";
 
 export type AppointmentRegistry = {
   repository: AppointmentsRepository;
@@ -56,8 +56,9 @@ export function appointmentManagementModule(
         repository: AppointmentsRepository,
         catalog: BookingCatalog,
         config: BusinessConfig,
-      ) => bookAppointment(repository, catalog, undefined, config),
-      ["repository", "catalog", "config"],
+        clock: () => number,
+      ) => bookAppointment(repository, catalog, undefined, config, clock),
+      ["repository", "catalog", "config", "clock"],
     );
   module
     .bind("availability")
@@ -66,8 +67,9 @@ export function appointmentManagementModule(
         repository: AppointmentsRepository,
         catalog: BookingCatalog,
         config: BusinessConfig,
-      ) => listAvailability(repository, catalog, undefined, config),
-      ["repository", "catalog", "config"],
+        clock: () => number,
+      ) => listAvailability(repository, catalog, undefined, config, clock),
+      ["repository", "catalog", "config", "clock"],
     );
   module
     .bind("cancel")

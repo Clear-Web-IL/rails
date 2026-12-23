@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveSelection } from "../../src/core/manifest/graph";
-import { discoverModules } from "../../src/core/manifest/registry";
+import { resolveSelection } from "@/src/core/manifest/graph";
+import { discoverModules } from "@/src/core/manifest/registry";
 
 function writeManifest(root: string, directory: string, manifest: unknown) {
   mkdirSync(join(root, directory), { recursive: true });

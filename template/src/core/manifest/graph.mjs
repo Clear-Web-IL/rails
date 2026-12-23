@@ -19,6 +19,243 @@ function stringList(value, field, id) {
   return { ok: true, values: value };
 }
 
+const UI_PATH = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+|\/\[[a-z0-9-]+\])*)?$/;
+const UI_FILE = /^app\/.+\.(tsx|ts)$/;
+const UI_AREAS = new Set(["public", "customer", "staff"]);
+const UI_ROLES = new Set(["anonymous", "customer", "worker", "administrator"]);
+
+function parseUiList(value, field, id, parseItem) {
+  if (value === undefined) return { ok: true, values: [] };
+  if (!Array.isArray(value)) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${id} has a malformed ui.${field} list.`),
+    };
+  }
+  const values = [];
+  for (const item of value) {
+    const parsed = parseItem(item);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: error("malformed", `Manifest ${id} has a malformed ui.${field} entry.`),
+      };
+    }
+    values.push(parsed.value);
+  }
+  return { ok: true, values };
+}
+
+function parseUi(item) {
+  if (item.ui === undefined) {
+    return { ok: true, ui: { routes: [], nav: [], assets: [] } };
+  }
+  if (!isRecord(item.ui)) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui contribution.`),
+    };
+  }
+  const routes = parseUiList(item.ui.routes, "routes", item.id, (entry) => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.path !== "string" ||
+      !UI_PATH.test(entry.path) ||
+      typeof entry.file !== "string" ||
+      !UI_FILE.test(entry.file) ||
+      typeof entry.area !== "string" ||
+      !UI_AREAS.has(entry.area)
+    ) {
+      return { ok: false };
+    }
+    const requires = stringList(entry.requires, "requires", item.id);
+    if (!requires.ok) return { ok: false };
+    return {
+      ok: true,
+      value: {
+        path: entry.path,
+        file: entry.file,
+        area: entry.area,
+        requires: requires.values,
+      },
+    };
+  });
+  if (!routes.ok) return routes;
+  const nav = parseUiList(item.ui.nav, "nav", item.id, (entry) => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.href !== "string" ||
+      !UI_PATH.test(entry.href) ||
+      typeof entry.label !== "string" ||
+      !entry.label ||
+      typeof entry.area !== "string" ||
+      !UI_AREAS.has(entry.area) ||
+      !Array.isArray(entry.roles) ||
+      entry.roles.some((role) => typeof role !== "string" || !UI_ROLES.has(role))
+    ) {
+      return { ok: false };
+    }
+    const requires = stringList(entry.requires, "requires", item.id);
+    if (!requires.ok) return { ok: false };
+    return {
+      ok: true,
+      value: {
+        href: entry.href,
+        label: entry.label,
+        area: entry.area,
+        roles: entry.roles,
+        requires: requires.values,
+      },
+    };
+  });
+  if (!nav.ok) return nav;
+  const assets = stringList(item.ui.assets, "assets", item.id);
+  if (!assets.ok) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.assets list.`),
+    };
+  }
+  if (assets.values.some((asset) => !UI_FILE.test(asset) && !/^app\/.+\.(css|svg|png|ico)$/.test(asset))) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.assets list.`),
+    };
+  }
+  return {
+    ok: true,
+    ui: { routes: routes.values, nav: nav.values, assets: assets.values },
+  };
+}
+
+const WEBSITE_SHELL = {
+  routes: [
+    { path: "/", file: "app/(site)/page.tsx", area: "public", module: null, requires: [] },
+    { path: "/about", file: "app/(site)/about/page.tsx", area: "public", module: null, requires: [] },
+    { path: "/contact", file: "app/(site)/contact/page.tsx", area: "public", module: null, requires: [] },
+    { path: "/privacy-policy", file: "app/(site)/privacy-policy/page.tsx", area: "public", module: null, requires: [] },
+    { path: "/accessibility-statement", file: "app/(site)/accessibility-statement/page.tsx", area: "public", module: null, requires: [] },
+    { path: "/terms-of-use", file: "app/(site)/terms-of-use/page.tsx", area: "public", module: null, requires: [] },
+  ],
+  nav: [
+    { href: "/", label: "home", area: "public", roles: ["anonymous", "customer", "worker", "administrator"], module: null, requires: [] },
+    { href: "/about", label: "about", area: "public", roles: ["anonymous", "customer", "worker", "administrator"], module: null, requires: [] },
+    { href: "/contact", label: "contact", area: "public", roles: ["anonymous", "customer", "worker", "administrator"], module: null, requires: [] },
+  ],
+  files: [
+    "app/layout.tsx",
+    "app/globals.css",
+    "app/sitemap.ts",
+    "app/robots.ts",
+    "app/(site)/layout.tsx",
+    "app/(site)/page.tsx",
+    "app/(site)/about/page.tsx",
+    "app/(site)/contact/page.tsx",
+    "app/(site)/privacy-policy/page.tsx",
+    "app/(site)/accessibility-statement/page.tsx",
+    "app/(site)/terms-of-use/page.tsx",
+    "app/(customer)/layout.tsx",
+    "app/(staff)/layout.tsx",
+    "app/_utils/types.ts",
+    "app/_utils/format.ts",
+    "app/_utils/errors.ts",
+    "app/_utils/names.ts",
+    "app/_ui/session.tsx",
+    "app/_utils/api.ts",
+    "app/_ui/locale.tsx",
+    "app/_utils/contributions.ts",
+    "app/_ui/primitives.tsx",
+    "app/_ui/public-shell.tsx",
+    "app/_ui/app-shell.tsx",
+    "app/_ui/app-header.tsx",
+    "app/_ui/app-nav.tsx",
+    "app/_ui/app-main.tsx",
+    "app/_ui/brand.tsx",
+    "app/_ui/language-switch.tsx",
+    "app/_ui/session-actions.tsx",
+    "app/_ui/site-footer.tsx",
+    "app/_ui/legal-page.tsx",
+    "app/_utils/cutoff.ts",
+    "app/_content/site.ts",
+    "app/_content/messages.ts",
+    "app/_content/defaults.ts",
+  ],
+};
+
+function installed(requires, resolved) {
+  return requires.every((id) => resolved.includes(id));
+}
+
+export function composeUi(manifests, resolved, profile) {
+  const graph = validateManifests(manifests);
+  if (!graph.ok) return { ...graph, routes: [], nav: [], files: [], assets: [] };
+  if (profile !== "full-stack") {
+    return { ok: true, routes: [], nav: [], files: [], assets: [], errors: [] };
+  }
+  if (!Array.isArray(resolved) || resolved.some((id) => typeof id !== "string")) {
+    return {
+      ok: false,
+      routes: [],
+      nav: [],
+      files: [],
+      assets: [],
+      errors: [error("malformed", "Resolved modules must be an array of ids.")],
+    };
+  }
+
+  const byId = new Map(graph.modules.map((module) => [module.id, module]));
+  const routes = WEBSITE_SHELL.routes.map((route) => ({ ...route }));
+  const nav = WEBSITE_SHELL.nav.map((item) => ({ ...item }));
+  const files = new Set(WEBSITE_SHELL.files);
+  const assets = new Set();
+  const errors = [];
+  const claimed = new Map(routes.map((route) => [route.path, "website"]));
+
+  for (const id of resolved) {
+    const module = byId.get(id);
+    if (!module) {
+      errors.push(error("missing", `Unknown module ${id}.`, [id]));
+      continue;
+    }
+    for (const route of module.ui.routes) {
+      if (!installed(route.requires, resolved)) continue;
+      if (claimed.has(route.path)) {
+        errors.push(
+          error(
+            "collision",
+            `UI route ${route.path} is claimed by ${claimed.get(route.path)} and ${id}.`,
+            [claimed.get(route.path), id],
+          ),
+        );
+        continue;
+      }
+      claimed.set(route.path, id);
+      routes.push({ ...route, module: id });
+      files.add(route.file);
+    }
+    for (const item of module.ui.nav) {
+      if (!installed(item.requires, resolved)) continue;
+      nav.push({ ...item, module: id });
+    }
+    for (const asset of module.ui.assets) {
+      assets.add(asset);
+      files.add(asset);
+    }
+  }
+
+  if (errors.length) {
+    return { ok: false, routes: [], nav: [], files: [], assets: [], errors };
+  }
+  return {
+    ok: true,
+    routes,
+    nav,
+    files: [...files],
+    assets: [...assets],
+    errors: [],
+  };
+}
+
 export function validateManifests(input) {
   const errors = [];
   if (!Array.isArray(input)) {
@@ -44,13 +281,16 @@ export function validateManifests(input) {
     seen.add(item.id);
     const dependencies = stringList(item.dependencies, "dependencies", item.id);
     const conflicts = stringList(item.conflicts, "conflicts", item.id);
+    const ui = parseUi(item);
     if (!dependencies.ok) errors.push(dependencies.error);
     if (!conflicts.ok) errors.push(conflicts.error);
-    if (!dependencies.ok || !conflicts.ok) continue;
+    if (!ui.ok) errors.push(ui.error);
+    if (!dependencies.ok || !conflicts.ok || !ui.ok) continue;
     modules.push({
       id: item.id,
       dependencies: dependencies.values,
       conflicts: conflicts.values,
+      ui: ui.ui,
     });
   }
 

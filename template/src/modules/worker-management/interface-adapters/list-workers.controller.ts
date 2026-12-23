@@ -1,5 +1,10 @@
-import type { ListWorkers } from "../application/use-cases/list-workers.use-case";
+import type { ListWorkers } from "@/src/modules/worker-management/application/use-cases/list-workers.use-case";
 
 export const listWorkersController = (list: ListWorkers) => async () => ({
-  workers: (await list()).map(({ id, name, hours }) => ({ id, name, hours })),
+  workers: (await list()).map(({ id, name, names, hours }) => ({
+    id,
+    name,
+    names,
+    hours,
+  })),
 });

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { Forbidden, InvalidBooking, UnknownCustomer } from "../../src/core/errors";
-import { getOwnProfile, getProfile } from "../../src/modules/customer-management/application/use-cases/get-profile.use-case";
-import { listProfiles } from "../../src/modules/customer-management/application/use-cases/list-profiles.use-case";
-import { updateProfile } from "../../src/modules/customer-management/application/use-cases/update-profile.use-case";
-import type { CustomerRepository } from "../../src/modules/customer-management/application/repositories/customer.repository.interface";
+import { Forbidden, InvalidBooking, UnknownCustomer } from "@/src/core/errors";
+import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
+import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
+import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
 import {
   canListProfiles,
   canReadOwnProfile,
   canReadProfile,
-} from "../../src/modules/customer-management/entities/access";
-import { namedProfile } from "../../src/modules/customer-management/entities/profile";
-import type { Principal } from "../../src/modules/authentication/public";
+} from "@/src/modules/customer-management/entities/access";
+import { namedProfile } from "@/src/modules/customer-management/entities/profile";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const dana: Principal = { id: "dana", role: "customer", workerIds: [] };
 const yael: Principal = { id: "yael", role: "customer", workerIds: [] };

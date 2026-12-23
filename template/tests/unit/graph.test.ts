@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  composeUi,
   resolveSelection,
   validateManifests,
-} from "../../src/core/manifest/graph";
-import { discoverModules } from "../../src/core/manifest/registry";
+} from "@/src/core/manifest/graph";
+import { discoverModules } from "@/src/core/manifest/registry";
 
 const shipped = discoverModules("src/modules").manifests;
 
@@ -139,5 +140,85 @@ describe("manifest graph", () => {
     expect(result.order).toEqual(
       dependsOnAuth ? ["authentication", "billing"] : ["billing"],
     );
+  });
+
+  it("composes website UI from resolved manifests", () => {
+    const result = composeUi(shipped, discoverModules("src/modules").order, "full-stack");
+    expect(result.ok).toBe(true);
+    expect(result.routes.map((route) => route.path)).toEqual(
+      expect.arrayContaining([
+        "/",
+        "/about",
+        "/contact",
+        "/privacy-policy",
+        "/accessibility-statement",
+        "/terms-of-use",
+      ]),
+    );
+    expect(result.files).toEqual(
+      expect.arrayContaining([
+        "app/(site)/page.tsx",
+        "app/_ui/public-shell.tsx",
+        "app/_utils/api.ts",
+        "app/_utils/contributions.ts",
+        "app/_content/site.ts",
+      ]),
+    );
+    if (shipped.some((module) => module.id === "authentication")) {
+      expect(result.routes.map((route) => route.path)).toContain("/sign-in");
+    }
+    if (shipped.some((module) => module.id === "appointment-management")) {
+      expect(result.routes.map((route) => route.path)).toContain("/book");
+    }
+    if (shipped.some((module) => module.id === "customer-management")) {
+      expect(result.routes.map((route) => route.path)).toContain("/profile");
+    }
+  });
+
+  it("omits appointment UI when appointments are not resolved", () => {
+    if (!shipped.some((module) => module.id === "customer-management")) {
+      return;
+    }
+    const resolved = resolveSelection(shipped, ["customer-management"]);
+    expect(resolved.ok).toBe(true);
+    const result = composeUi(shipped, resolved.order, "full-stack");
+    expect(result.ok).toBe(true);
+    expect(result.routes.map((route) => route.path)).toContain("/profile");
+    expect(result.routes.map((route) => route.path)).not.toContain("/book");
+    expect(result.files).not.toContain("app/(customer)/book/page.tsx");
+  });
+
+  it("omits the website shell for backend generation", () => {
+    const result = composeUi(shipped, discoverModules("src/modules").order, "backend");
+    expect(result.ok).toBe(true);
+    expect(result.routes).toEqual([]);
+    expect(result.files).toEqual([]);
+  });
+
+  it("rejects colliding UI routes from installed modules", () => {
+    const manifests = [
+      {
+        id: "authentication",
+        dependencies: [],
+        ui: { routes: [{ path: "/desk", file: "app/(site)/desk/page.tsx", area: "public" }] },
+      },
+      {
+        id: "billing",
+        dependencies: [],
+        ui: { routes: [{ path: "/desk", file: "app/(staff)/desk/page.tsx", area: "staff" }] },
+      },
+    ];
+    expect(validateManifests(manifests).ok).toBe(true);
+    const result = composeUi(manifests, ["authentication", "billing"], "full-stack");
+    expect(result.ok).toBe(false);
+    expect(result.errors.map((entry) => entry.code)).toContain("collision");
+  });
+
+  it("rejects a malformed UI contribution", () => {
+    const result = validateManifests([
+      { id: "authentication", dependencies: [], ui: { routes: "book" } },
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.errors.map((entry) => entry.code)).toContain("malformed");
   });
 });

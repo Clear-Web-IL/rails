@@ -1,6 +1,6 @@
-import { getInjection } from "../../../../src/composition/container";
-import { bearerToken } from "../../bearer";
-import { errorResponse } from "../../errors";
+import { getInjection } from "@/src/composition/container";
+import { bearerToken } from "@/api/bearer";
+import { errorResponse } from "@/api/errors";
 
 export async function GET(
   request: Request,

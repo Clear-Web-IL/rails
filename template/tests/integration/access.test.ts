@@ -6,11 +6,12 @@ import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { GET as listServices } from "../../app/api/services/route";
 import { PATCH as updateService } from "../../app/api/services/[id]/route";
 import { GET as listWorkers } from "../../app/api/workers/route";
+import { PATCH as updateWorker } from "../../app/api/workers/[id]/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { GET as session } from "../../app/api/session/route";
 import { GET as readSettings, PATCH as updateSettings } from "../../app/api/settings/route";
-import { setClock } from "../../src/composition/container";
+import { setClock } from "@/src/composition/container";
 
 const json = (token?: string) => ({
   ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -36,7 +37,12 @@ it("keeps catalog and availability public and rejects missing credentials on pro
   expect(await services.json()).toMatchObject({
     timeZone: "Asia/Jerusalem",
     services: expect.arrayContaining([
-      expect.objectContaining({ id: "cut", durationMinutes: 30 }),
+      expect.objectContaining({
+        id: "cut",
+        name: "Cut",
+        names: { en: "Cut", he: "תספורת" },
+        durationMinutes: 30,
+      }),
     ]),
   });
   expect((await session(new Request("http://localhost/api/session"))).status).toBe(
@@ -57,7 +63,11 @@ it("keeps catalog and availability public and rejects missing credentials on pro
   expect(workers.status).toBe(200);
   expect(await workers.json()).toMatchObject({
     workers: expect.arrayContaining([
-      expect.objectContaining({ id: "noa", name: "Noa" }),
+      expect.objectContaining({
+        id: "noa",
+        name: "Noa",
+        names: { en: "Noa", he: "נועה" },
+      }),
     ]),
   });
   expect(
@@ -257,6 +267,22 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   expect(await renamed.json()).toMatchObject({
     id: "cut",
     name: "Haircut",
+    names: { en: "Haircut", he: "תספורת" },
+    durationMinutes: 40,
+  });
+  const hebrew = await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json("local-admin"),
+      body: JSON.stringify({ names: { he: "גזירה" } }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
+  expect(hebrew.status).toBe(200);
+  expect(await hebrew.json()).toMatchObject({
+    id: "cut",
+    name: "Haircut",
+    names: { en: "Haircut", he: "גזירה" },
     durationMinutes: 40,
   });
   expect(
@@ -283,6 +309,40 @@ it("lets an administrator manage catalog settings without rewriting stored inter
     { params: Promise.resolve({ id: "noa" }) },
   );
   expect(hours.status).toBe(200);
+  expect(
+    (
+      await updateWorker(
+        new Request("http://localhost/api/workers/noa", {
+          method: "PATCH",
+          headers: json("local-dana"),
+          body: JSON.stringify({ names: { he: "נעה" } }),
+        }),
+        { params: Promise.resolve({ id: "noa" }) },
+      )
+    ).status,
+  ).toBe(403);
+  const renamedWorker = await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json("local-admin"),
+      body: JSON.stringify({ names: { he: "נעה" } }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+  expect(renamedWorker.status).toBe(200);
+  expect(await renamedWorker.json()).toMatchObject({
+    id: "noa",
+    name: "Noa",
+    names: { en: "Noa", he: "נעה" },
+  });
+  await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json("local-admin"),
+      body: JSON.stringify({ names: { en: "Noa", he: "נועה" } }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
   expect(
     (
       await replaceHours(
@@ -325,7 +385,11 @@ it("lets an administrator manage catalog settings without rewriting stored inter
     new Request("http://localhost/api/services/cut", {
       method: "PATCH",
       headers: json("local-admin"),
-      body: JSON.stringify({ name: "Cut", durationMinutes: 30 }),
+      body: JSON.stringify({
+        name: "Cut",
+        names: { en: "Cut", he: "תספורת" },
+        durationMinutes: 30,
+      }),
     }),
     { params: Promise.resolve({ id: "cut" }) },
   );

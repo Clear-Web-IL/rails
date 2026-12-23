@@ -1,6 +1,7 @@
-import { getInjection } from "../../../../../src/composition/container";
-import { bearerToken } from "../../../bearer";
-import { errorResponse } from "../../../errors";
+import { getInjection } from "@/src/composition/container";
+import { ownerDisplayName } from "@/src/composition/owner-names";
+import { bearerToken } from "@/api/bearer";
+import { errorResponse } from "@/api/errors";
 
 export async function GET(
   request: Request,
@@ -19,7 +20,14 @@ export async function GET(
       principal,
       query,
     );
-    return Response.json(schedule);
+    return Response.json({
+      appointments: await Promise.all(
+        schedule.appointments.map(async (appointment) => ({
+          ...appointment,
+          ownerName: await ownerDisplayName(appointment.ownerId),
+        })),
+      ),
+    });
   } catch (error) {
     return errorResponse(error, "Invalid schedule query");
   }

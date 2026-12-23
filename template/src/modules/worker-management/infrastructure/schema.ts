@@ -10,6 +10,7 @@ import {
 export const workers = pgTable("workers", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  nameHe: text("name_he").notNull().default(""),
 });
 
 export const workerHours = pgTable(

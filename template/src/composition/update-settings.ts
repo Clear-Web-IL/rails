@@ -1,9 +1,9 @@
-import { Forbidden, InvalidBooking } from "../core/errors";
-import { canAdminister, type Principal } from "../modules/authentication/public";
+import { Forbidden, InvalidBooking } from "@/src/core/errors";
+import { canAdminister, type Principal } from "@/src/modules/authentication/public";
 import type {
   BusinessConfig,
   CapabilitySettings,
-} from "../core/config";
+} from "@/src/core/config";
 
 export const updateSettings =
   (config: BusinessConfig) =>

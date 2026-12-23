@@ -28,6 +28,18 @@ it.each(
       "../src/modules/appointment-management/application/use-cases/book-appointment.use-case",
     ],
     [
+      "app/probe.ts",
+      "@/src/modules/appointment-management/application/use-cases/book-appointment.use-case",
+    ],
+    [
+      "src/modules/appointment-management/application/use-cases/probe.ts",
+      "@/src/modules/worker-management/infrastructure/memory-worker.repository",
+    ],
+    [
+      "src/modules/authentication/entities/probe.ts",
+      "@/src/modules/worker-management/public",
+    ],
+    [
       "src/modules/authentication/entities/probe.ts",
       "../../worker-management/public",
     ],
@@ -61,6 +73,23 @@ it.skipIf(!appointment || !workers)(
       'import type { Worker } from "../../../worker-management/entities/hours";',
     );
     expect(report.errorCount).toBeGreaterThan(0);
+  },
+);
+
+it.skipIf(!appointment || !workers)(
+  "rejects a private cross-module alias import",
+  async () => {
+    const report = await lintSource(
+      "src/modules/appointment-management/application/use-cases/probe.ts",
+      'import type { Worker } from "@/src/modules/worker-management/entities/hours";',
+    );
+    expect(
+      report.messages.some((m) =>
+        ["boundaries/element-types", "rails/module-imports"].includes(
+          m.ruleId ?? "",
+        ),
+      ),
+    ).toBe(true);
   },
 );
 
@@ -179,6 +208,7 @@ it.each(
     "app/api/services/route.ts",
     "app/api/services/[id]/route.ts",
     "app/api/workers/route.ts",
+    "app/api/workers/[id]/route.ts",
     "app/api/workers/[id]/hours/route.ts",
     "app/api/schedules/[workerId]/appointments/route.ts",
     "app/api/settings/route.ts",

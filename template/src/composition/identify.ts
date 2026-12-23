@@ -1,6 +1,6 @@
-import type { IdentifyCaller } from "../modules/authentication/public";
-import type { Principal } from "../modules/authentication/public";
-import type { AssignmentRepository } from "../modules/worker-management/public";
+import type { IdentifyCaller } from "@/src/modules/authentication/public";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AssignmentRepository } from "@/src/modules/worker-management/public";
 
 export const identifyPrincipal =
   (identify: IdentifyCaller, assignments: AssignmentRepository) =>

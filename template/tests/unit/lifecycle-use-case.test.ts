@@ -1,14 +1,15 @@
 import { expect, it, vi } from "vitest";
-import { cancelAppointment } from "../../src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
-import { rescheduleAppointment } from "../../src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import { cancelAppointment } from "@/src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { rescheduleAppointment } from "@/src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
 import {
   ChangeRejected,
   Forbidden,
   InvalidBooking,
+  PastStart,
   SlotTaken,
   UnknownAppointment,
-} from "../../src/core/errors";
-import type { Appointment } from "../../src/modules/appointment-management/entities/appointment";
+} from "@/src/core/errors";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
 import { appointments, catalog, dana, noaStaff, omarStaff, yael } from "../fakes";
 
 const start = Date.parse("2027-01-05T10:00:00Z");
@@ -44,7 +45,7 @@ it("cancels through the substituted lifecycle rule and injected clock", async ()
   expect(allowed).toHaveBeenCalledWith(
     booked,
     start - 3 * 60 * 60_000,
-    120 * 60_000,
+    0,
   );
   expect(cancel).toHaveBeenCalledWith("a1");
 });
@@ -58,7 +59,7 @@ it("rejects unknown, late and repeated cancellations without HTTP", async () => 
     ),
   ).rejects.toThrow(UnknownAppointment);
   await expect(
-    cancelAppointment(repository(), () => start - 60 * 60_000)(dana, "a1"),
+    cancelAppointment(repository(), () => start + 1)(dana, "a1"),
   ).rejects.toThrow(ChangeRejected);
   await expect(
     cancelAppointment(
@@ -101,6 +102,18 @@ it("reschedules with the stored duration and substituted interval", async () => 
     )(dana, "a1", next),
   ).toMatchObject({ start: next, end: next + 30 * 60_000 });
   expect(interval).toHaveBeenCalledWith(next, 30);
+});
+
+it("rejects a move onto a past start and leaves the original appointment", async () => {
+  const reschedule = vi.fn(async (_id, moved) => ({ ...booked, ...moved }));
+  await expect(
+    rescheduleAppointment(
+      repository({ reschedule }),
+      catalog(),
+      () => Date.parse("2027-01-05T07:00:00Z") + 1,
+    )(dana, "a1", Date.parse("2027-01-05T07:00:00Z")),
+  ).rejects.toThrow(PastStart);
+  expect(reschedule).not.toHaveBeenCalled();
 });
 
 it("keeps the original slot when a move conflicts or leaves working hours", async () => {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { discoverModules } from "../../src/core/manifest/registry";
+import { discoverModules } from "@/src/core/manifest/registry";
 
 const modulesRoot = "src/modules";
 const graph = discoverModules(modulesRoot);
@@ -24,8 +24,12 @@ function moduleOf(file: string) {
 }
 
 function importedModule(fromFile: string, specifier: string) {
-  if (!specifier.startsWith(".")) return null;
-  const resolved = join(dirname(fromFile), specifier).replaceAll("\\", "/");
+  const resolved = specifier.startsWith("@/src/")
+    ? `src/${specifier.slice("@/src/".length)}`
+    : specifier.startsWith(".")
+      ? join(dirname(fromFile), specifier).replaceAll("\\", "/")
+      : null;
+  if (!resolved) return null;
   const match = resolved.match(/src\/modules\/([^/]+)\/(.+)$/);
   if (!match) return null;
   return { id: match[1], rest: match[2] };

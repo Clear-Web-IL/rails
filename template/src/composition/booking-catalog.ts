@@ -1,7 +1,7 @@
-import type { BusinessConfig } from "../core/config";
-import type { BookingCatalog } from "../modules/appointment-management/public";
-import type { ServiceRepository } from "../modules/service-management/public";
-import type { WorkerRepository } from "../modules/worker-management/public";
+import type { BusinessConfig } from "@/src/core/config";
+import type { BookingCatalog } from "@/src/modules/appointment-management/public";
+import type { ServiceRepository } from "@/src/modules/service-management/public";
+import type { WorkerRepository } from "@/src/modules/worker-management/public";
 
 export class ComposedBookingCatalog implements BookingCatalog {
   constructor(

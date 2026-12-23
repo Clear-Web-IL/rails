@@ -17,7 +17,15 @@
     ],
     "allowJs": false,
     "incremental": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/ui/*": ["./app/_ui/*"],
+      "@/content/*": ["./app/_content/*"],
+      "@/utils/*": ["./app/_utils/*"],
+      "@/src/*": ["./src/*"],
+      "@/*": ["./app/*"]
+    }
   },
   "include": [
     "next-env.d.ts",

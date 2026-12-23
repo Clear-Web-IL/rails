@@ -1,38 +1,38 @@
 import type {
   ServiceRepository,
   ServiceUpdate,
-} from "../application/repositories/service.repository.interface";
+} from "@/src/modules/service-management/application/repositories/service.repository.interface";
 import {
-  namedService,
+  applyServiceUpdate,
   serviceDuration,
   type Service,
-} from "../entities/service";
-import { seededServices } from "./seed";
+} from "@/src/modules/service-management/entities/service";
+import { seededServices } from "@/src/modules/service-management/infrastructure/seed";
+
+function copy(service: Service): Service {
+  return { ...service, names: { ...service.names } };
+}
 
 export class MemoryServices implements ServiceRepository {
   private readonly services = new Map<string, Service>(
-    seededServices.map((service) => [service.id, { ...service }]),
+    seededServices.map((service) => [service.id, copy(service)]),
   );
 
   async listServices() {
-    return [...this.services.values()].map((service) => ({ ...service }));
+    return [...this.services.values()].map(copy);
   }
 
   async getService(id: string) {
     const service = this.services.get(id);
-    return service ? { ...service } : null;
+    return service ? copy(service) : null;
   }
 
   async updateService(id: string, update: ServiceUpdate) {
     const current = this.services.get(id);
     if (!current) return null;
-    const updated = namedService(
-      current.id,
-      update.name ?? current.name,
-      update.durationMinutes ?? current.durationMinutes,
-    );
+    const updated = applyServiceUpdate(current, update);
     this.services.set(id, updated);
-    return { ...updated };
+    return copy(updated);
   }
 
   async updateServiceDuration(id: string, durationMinutes: number) {

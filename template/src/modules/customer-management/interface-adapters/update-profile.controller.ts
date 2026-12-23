@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { InvalidBooking } from "../../../core/errors";
-import type { Principal } from "../../authentication/public";
-import type { UpdateProfile } from "../application/use-cases/update-profile.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { UpdateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
 
 const input = z
   .object({

@@ -1,5 +1,11 @@
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+export const workerLanguages = ["en", "he"] as const;
+
+export type WorkerLanguage = (typeof workerLanguages)[number];
+
+export type WorkerNames = Readonly<Record<WorkerLanguage, string>>;
+
 export type Hours = Readonly<{
   weekday: Weekday;
   startMinute: number;
@@ -9,8 +15,14 @@ export type Hours = Readonly<{
 export type Worker = Readonly<{
   id: string;
   name: string;
+  names: WorkerNames;
   hours: readonly Hours[];
 }>;
+
+export type WorkerUpdate = {
+  readonly name?: string;
+  readonly names?: Partial<WorkerNames>;
+};
 
 export function assertHours(hours: Hours): Hours {
   if (!weekdaysValue(hours.weekday)) throw new RangeError("Invalid weekday");
@@ -36,13 +48,59 @@ export function weeklyHours(hours: readonly Hours[]): Hours[] {
   });
 }
 
+export function workerName(name: string): string {
+  if (!name) throw new RangeError("Invalid worker");
+  return name;
+}
+
+export function workerNames(
+  name: string,
+  names?: Partial<WorkerNames>,
+): WorkerNames {
+  const en = workerName(names?.en ?? name);
+  const hebrew = names?.he;
+  return {
+    en,
+    he: hebrew ? workerName(hebrew) : "",
+  };
+}
+
 export function namedWorker(
   id: string,
   name: string,
   hours: readonly Hours[],
+  names?: Partial<WorkerNames>,
 ): Worker {
-  if (!id || !name) throw new RangeError("Invalid worker");
-  return { id, name, hours: weeklyHours(hours) };
+  if (!id) throw new RangeError("Invalid worker");
+  const resolved = workerNames(name, names);
+  return {
+    id,
+    name: resolved.en,
+    names: resolved,
+    hours: weeklyHours(hours),
+  };
+}
+
+export function localizedWorkerName(
+  worker: Pick<Worker, "name" | "names">,
+  language: string,
+): string {
+  if (language === "he") {
+    const hebrew = worker.names?.he?.trim();
+    if (hebrew) return hebrew;
+  }
+  const english = worker.names?.en?.trim();
+  return english || worker.name;
+}
+
+export function applyWorkerUpdate(
+  current: Worker,
+  update: WorkerUpdate,
+): Worker {
+  const en = update.names?.en ?? update.name ?? current.name;
+  const he =
+    update.names?.he !== undefined ? update.names.he : current.names.he;
+  return namedWorker(current.id, en, current.hours, { en, he });
 }
 
 function weekdaysValue(value: number): value is Weekday {

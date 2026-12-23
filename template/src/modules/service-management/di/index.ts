@@ -1,10 +1,10 @@
 import { createModule } from "@evyweb/ioctopus";
-import type { BusinessConfig } from "../../../core/config";
-import { listServices } from "../application/use-cases/list-services.use-case";
-import { updateService } from "../application/use-cases/update-service.use-case";
-import { listServicesController } from "../interface-adapters/list-services.controller";
-import { updateServiceController } from "../interface-adapters/update-service.controller";
-import type { ServiceRepository } from "../application/repositories/service.repository.interface";
+import type { BusinessConfig } from "@/src/core/config";
+import { listServices } from "@/src/modules/service-management/application/use-cases/list-services.use-case";
+import { updateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import { listServicesController } from "@/src/modules/service-management/interface-adapters/list-services.controller";
+import { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import type { ServiceRepository } from "@/src/modules/service-management/application/repositories/service.repository.interface";
 
 export type ServiceRegistry = {
   services: ServiceRepository;
