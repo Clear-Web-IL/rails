@@ -1,10 +1,12 @@
+import { site } from "@/content/site";
+
 const weekdays = {
   en: ["", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   he: ["", "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
 } as const;
 
 function localeTag(language?: string) {
-  return language === "he" ? "he-IL" : "en-GB";
+  return language === "he" ? site.formats.he : site.formats.en;
 }
 
 export function formatLocal(iso: string, timeZone: string, language?: string) {

@@ -24,7 +24,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const jar = await cookies();
   const language = resolveLanguage(jar.get("rails-lang")?.value);
   return (
-    <html lang={language} dir={language === "he" ? "rtl" : "ltr"}>
+    <html
+      lang={language}
+      dir={language === "he" ? "rtl" : "ltr"}
+      style={{
+        ["--accent" as string]: site.brand.accent,
+        ["--accent-ink" as string]: site.brand.accentInk,
+        ["--ink" as string]: site.brand.ink,
+        ["--paper" as string]: site.brand.paper,
+      }}
+    >
       <body>
         <LocaleProvider language={language}>
           <SessionProvider>{children}</SessionProvider>

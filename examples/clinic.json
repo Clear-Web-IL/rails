@@ -1,0 +1,41 @@
+{
+  "language": "he",
+  "timeZone": "Asia/Jerusalem",
+  "site": {
+    "name": "Neighbourhood Clinic",
+    "brand": {
+      "accent": "#1f4f6b",
+      "accentInk": "#f7fbfe",
+      "ink": "#12202a",
+      "paper": "#eef4f7"
+    },
+    "locale": {
+      "language": "he",
+      "timeZone": "Asia/Jerusalem"
+    },
+    "formats": {
+      "en": "en-GB",
+      "he": "he-IL"
+    },
+    "contact": {
+      "phone": "03-555-0199",
+      "email": "hello@clinic.example",
+      "address": {
+        "en": "8 Rothschild Boulevard, Tel Aviv",
+        "he": "שדרות רוטשילד 8, תל אביב"
+      }
+    },
+    "copy": {
+      "en": {
+        "tagline": "Appointments for one neighbourhood clinic.",
+        "about": "This generated website is a synthetic clinic. It uses the same Rails website foundation with different branding and copy.",
+        "hours": "Sunday to Thursday. Closed Friday and Saturday."
+      },
+      "he": {
+        "tagline": "תורים למרפאה שכונתית אחת.",
+        "about": "האתר שנוצר הוא מרפאה סינתטית. הוא משתמש באותה תשתית אתר של Rails עם מיתוג ותוכן שונים.",
+        "hours": "ראשון עד חמישי. סגור בשישי ובשבת."
+      }
+    }
+  }
+}
