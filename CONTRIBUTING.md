@@ -10,7 +10,7 @@ Open a pull request linked to the issue with the behavior change, checks run and
 
 ## CI package verification
 
-Every PR retains generated-app checks, architecture, unit/integration, browser and PostgreSQL tests, plus a packed-generator smoke test on Linux and Windows (`npm run pack:check -- --smoke`). Smoke mode installs the actual tarball, generates the default app, verifies booking and duplicate rejection, overwrite protection and invalid module graphs, but skips the four extra variant installs/builds. Generator-critical changes (CLI/materialization, package metadata or lockfiles, manifests, migration and generator scripts or workflows) run full `npm run pack:check` on both platforms. Manual CI runs also use full verification. The scheduled macOS test stays unchanged.
+Every PR and push to main retains generated-app checks, architecture, unit/integration, browser and PostgreSQL tests, plus a packed-generator smoke test on Linux (`npm run pack:check -- --smoke`). Smoke mode installs the actual tarball, generates the default app, verifies booking and duplicate rejection, overwrite protection and invalid module graphs, but skips the four extra variant installs/builds. Exhaustive `npm run pack:check` on Linux and Windows is reserved for the Release generator workflow (release tags or an explicit manual release verification). Routine manual CI runs use Linux smoke mode. Run full verification locally when changing generator-critical files. The scheduled macOS test stays unchanged.
 
 ## Releases
 

@@ -8,7 +8,7 @@ on:
     inputs:
       full_pack:
         type: boolean
-        default: true
+        default: false
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -62,7 +62,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Only the release workflow opts into Windows and exhaustive variants.
+        os: ${{ fromJSON(inputs.full_pack == true && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -73,33 +74,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: template/package-lock.json
-      - name: Select package verification scope
-        id: scope
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          FULL_PACK: ${{ inputs.full_pack || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') }}
-        run: |
-          if [[ "$FULL_PACK" == "true" ]]; then
-            full=true
-          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
-            changed=$(git diff --name-only "$BASE_SHA" HEAD)
-            if grep -Eq '^((create|generate)\.mjs|package(-lock)?\.json|scripts/[^/]+\.mjs|\.github/workflows/[^/]+\.ya?ml|template/(package(-lock)?\.json|rails\.config\.json|src/core/manifest/.*|src/modules/[^/]+/module\.json|drizzle/.*|scripts/.*))$' <<< "$changed"; then
-              full=true
-            else
-              full=false
-            fi
-          else
-            full=false
-          fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-          echo "Full package verification: $full"
       - name: Full packed generator verification
-        if: steps.scope.outputs.full == 'true'
+        if: inputs.full_pack == true
         run: npm run pack:check
       - name: Packed generator smoke test
-        if: steps.scope.outputs.full == 'false'
+        if: inputs.full_pack != true
         run: npm run pack:check -- --smoke
   browser:
     runs-on: ubuntu-latest
