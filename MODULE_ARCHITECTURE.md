@@ -1,12 +1,12 @@
 # Module-first Clean Architecture
 
-**Status: Sprint 9 extraction and Sprint 10 selective generation are complete.** The published `0.1.0-alpha.4` package is the first modular alpha, verified from a clean registry install. This document remains the target for Sprints 11–12. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
+**Status: Sprint 9 extraction and Sprint 10 selective generation are complete.** The published `0.1.0-alpha.4` package is the first modular alpha, verified from a clean registry install. This checkout adds Customer Management for Sprint 11. Sprint 12 remains planned. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
 
 ## Decision and goals
 
 Rails generates one standalone, editable Next.js application: a modular monolith. Business modules are vertical boundaries; each module follows Clean Architecture internally. Module dependency management is a first-class architectural constraint, alongside inward layer dependencies. The generated application must build, run and be maintainable without the generator or its repository. No microservices, per-module databases, separate npm packages or runtime module installation are required.
 
-This checkout extracts Authentication, Worker Management, Service Management and Appointment Management, each with its own layers, public contract, adapters and schema ownership. Composition wires the adapters. The original SQL history, authorization, tests and data remain the preserved baseline. The generator materializes a resolved module graph. The published alpha.4 generator is that modular release.
+This checkout extracts Authentication, Customer Management, Worker Management, Service Management and Appointment Management, each with its own layers, public contract, adapters and schema ownership. Composition wires the adapters. The original SQL history, authorization, tests and data remain the preserved baseline. The generator materializes a resolved module graph. The published alpha.4 generator is the Sprint 10 modular release.
 
 ## Target structure
 
@@ -17,6 +17,7 @@ src/
   composition/                    # concrete adapter wiring only
   modules/
     authentication/
+    customer-management/
     worker-management/
     service-management/
     appointment-management/
@@ -42,6 +43,7 @@ Each installed module owns its domain rules, use cases, ports, concrete adapters
 | Module | Owns | Direct required dependencies |
 | --- | --- | --- |
 | authentication | Identity, credential verification, role and principal contract | Core only |
+| customer-management | Customer profiles and authorized profile management | authentication |
 | worker-management | Workers, working hours, staff-to-worker assignments, authorized worker management | authentication |
 | service-management | Services and durations, authorized catalog edits | authentication |
 | appointment-management | Booking, slot availability, appointment lifecycle, booking ownership, schedule queries and appointment-specific policies | authentication, worker-management, service-management |
@@ -90,7 +92,7 @@ Generated applications are independent source snapshots, not centrally upgraded 
 1. **Sprint 8.5 ([#88](https://github.com/Clear-Web-IL/rails/issues/88)) — baseline:** release and verify current full-stack alpha from a clean registry install. Record full CI, memory/PostgreSQL, browser and denial evidence. Keep demo auth clearly non-production. The temporary pilot database was replaced before relying on the demo.
 2. **Sprint 9 ([#89](https://github.com/Clear-Web-IL/rails/issues/89)) — architecture:** document the manifest contract and graph; establish failing boundary fixtures; extract Authentication, Worker Management, Service Management and then Appointment Management in dependency order. Split the combined DI and catalog ports; preserve API behavior, authorization and data. Split schema ownership and test migration continuity. Update the root and generated docs as paths change. Every extraction must compile and pass relevant tests; the final full generated app must pass all prior tests plus forbidden import/graph cases. No wizard or business feature expansion.
 3. **Sprint 10 ([#90](https://github.com/Clear-Web-IL/rails/issues/90)) — selective generation:** integrate the existing resolver with manifest discovery, deterministic composition, CLI inputs and runtime capability settings. Publish and verify a new immutable modular npm alpha. Test minimal/auth-only, auto-resolved appointment, backend-only and full-stack combinations, missing/cyclic/conflicting modules, route/file collisions, fresh migrations, clean packed/registry install and overwrite protection. A configuration is supported only if it builds, runs and passes applicable tests. `@clearweb/create-rails@0.1.0-alpha.4` is that verified release.
-4. **Sprint 11 ([#91](https://github.com/Clear-Web-IL/rails/issues/91)) — validate extensibility:** implement Customer Management (own customer profiles and declare Authentication dependency without duplicating identity or requiring Appointments), generate it independently with its dependency closure and alongside Appointments, record the human/AI extension exercise, and verify no unrelated internals need modification.
+4. **Sprint 11 ([#91](https://github.com/Clear-Web-IL/rails/issues/91)) — validate extensibility:** Customer Management owns customer profiles and declares Authentication without duplicating identity or requiring Appointments. This checkout generates it independently with its dependency closure and alongside Appointments. The extension exercise is recorded in `eval/sprint-11`. Appointment Management private files were not modified. This is checkout evidence, not a new published release.
 5. **Sprint 12 ([#121](https://github.com/Clear-Web-IL/rails/issues/121)) — complete website foundation:** add public pages, responsive accessible design system, SEO, localization and separate public/customer/admin layouts; compose installed module UI and verify website variants and backend-only generation. Production identity and operational hardening remain Sprint 13.
 
 Maintain existing one-command experience, no overwrite guarantee, injected clock, scoped permissions, atomic write semantics, memory and PostgreSQL adapters, and the existing test matrix throughout. Do not mark a sprint complete without evidence on its issue. Do not describe the modular architecture as implemented until the tests and generated output demonstrate it.

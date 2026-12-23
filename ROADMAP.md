@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 11:** Sprint 10 published and verified `@clearweb/create-rails@0.1.0-alpha.4` from a clean registry install. That modular alpha resolves module selection, generates standalone profiles and records runtime capability settings. Next: Customer Management in Sprint 11, followed by website foundation, production readiness, customization and pilot validation in Sprints 12–15.
+**Current focus — Sprint 11:** Sprint 10 published and verified `@clearweb/create-rails@0.1.0-alpha.4` from a clean registry install. This checkout implements Customer Management as the extensibility proof. The published generator remains `0.1.0-alpha.4`. Next after Sprint 11 evidence: website foundation, production readiness, customization and pilot validation in Sprints 12–15.
 
 ## Goal
 
@@ -22,7 +22,7 @@ Give developers one reusable template for quickly building and deploying complet
 | Release | [8.5 — First authenticated full-stack alpha](https://github.com/Clear-Web-IL/rails/issues/88) | Publish and verify a fresh registry installation of the Sprint 8 application; retain safe demo and persistence evidence. |
 | Architecture | [9 — Module-first Clean Architecture](https://github.com/Clear-Web-IL/rails/issues/89) | Extract cohesive business modules; define manifests, contracts, schema ownership and dependency boundaries; preserve all current behavior and regression tests. |
 | Generation | [10 — Dependency-aware configurable application generation](https://github.com/Clear-Web-IL/rails/issues/90) | Resolve module dependencies recursively; reject invalid graphs; generate standalone app profiles; keep capabilities within installed modules configurable at runtime; publish and verify the first modular npm alpha. |
-| Validation | [11 — Validate module extensibility](https://github.com/Clear-Web-IL/rails/issues/91) | Integrate Customer Management with explicit Authentication dependency, public contracts and owned profiles; validate independently and with Appointments, without modifying unrelated internals. |
+| Validation | [11 — Validate module extensibility](https://github.com/Clear-Web-IL/rails/issues/91) | Checkout integrates Customer Management with an explicit Authentication dependency, public contracts and owned profiles; generated independently and with Appointments, without modifying unrelated internals. Not a new published release. |
 | Website foundation | [12 — Complete website foundation and UI architecture](https://github.com/Clear-Web-IL/rails/issues/121) | Public pages, responsive accessible design system, SEO and localization; integrated booking, separate customer/admin areas and manifest-driven UI composition; preserve backend-only generation. |
 | Production | [13 — Production readiness](https://github.com/Clear-Web-IL/rails/issues/117) | Real authentication and authorization; repeatable deployment, migrations, monitoring, backup/restore and staging smoke tests. |
 | Customization | [14 — Business customization](https://github.com/Clear-Web-IL/rails/issues/118) | Brand and configure two distinct complete websites using the shared website foundation without forking the core. |
@@ -34,7 +34,7 @@ Sprint 9–10 compatibility: generated apps are independent source snapshots. Sp
 
 ## Later direction (not scheduled)
 
-Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9 and 10 are complete. Sprints 11–15 remain planned in sequence; production readiness must be verified before handling real customer data. Sprint 10 registry publication and the durable pilot database are verified.
+Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9 and 10 are complete. This checkout implements Sprint 11 Customer Management; it is not a new published release. Sprints 12–15 remain planned in sequence; production readiness must be verified before handling real customer data. Sprint 10 registry publication and the durable pilot database are verified.
 
 ## Delivery target
 

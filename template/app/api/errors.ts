@@ -6,6 +6,7 @@ import {
   Unauthenticated,
   UnknownAppointment,
   UnknownCatalog,
+  UnknownCustomer,
 } from "../../src/core/errors";
 
 export function errorResponse(
@@ -23,6 +24,8 @@ export function errorResponse(
     return Response.json({ error: "Unknown appointment" }, { status: 404 });
   if (error instanceof UnknownCatalog)
     return Response.json({ error: "Unknown catalog item" }, { status: 404 });
+  if (error instanceof UnknownCustomer)
+    return Response.json({ error: "Unknown customer" }, { status: 404 });
   if (error instanceof ChangeRejected && rejectedMessage)
     return Response.json({ error: rejectedMessage }, { status: 409 });
   if (error instanceof SlotTaken)

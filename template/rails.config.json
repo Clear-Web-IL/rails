@@ -10,10 +10,12 @@
     "authentication",
     "worker-management",
     "service-management",
-    "appointment-management"
+    "appointment-management",
+    "customer-management"
   ],
   "resolved": [
     "authentication",
+    "customer-management",
     "service-management",
     "worker-management",
     "appointment-management"

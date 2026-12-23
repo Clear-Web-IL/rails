@@ -2,7 +2,7 @@
 
 Use Node.js 24 and npm. The generator installs dependencies from the lockfile. In this directory run `npm run check` to type-check, test, lint and build. Run `npm run test:browser` after `npx playwright install chromium` to exercise the browser journeys. Run `npm run dev` for development or `npm start` for the built application. If `node_modules` is missing, run `npm ci` first.
 
-Open `http://localhost:3000` and sign in with a local demo token. Customers book, list, cancel and reschedule their own appointments. Workers manage assigned schedules. Administrators edit services, weekly hours and capability settings. Times are shown in `Asia/Jerusalem`. The browser stores the token and never sends a role as proof of authority. These tokens are demo credentials for local development, not production secrets. `GET /api/settings` is public. `PATCH /api/settings` is administrator-only. Disabling booking, cancellation or rescheduling leaves stored appointments in place.
+Open `http://localhost:3000` and sign in with a local demo token. Customers book, list, cancel and reschedule their own appointments, and edit their own profile. Workers manage assigned schedules. Administrators edit services, weekly hours, capability settings and customer profiles. Times are shown in `Asia/Jerusalem`. The browser stores the token and never sends a role as proof of authority. These tokens are demo credentials for local development, not production secrets. `GET /api/settings` is public. `PATCH /api/settings` is administrator-only. Disabling booking, cancellation or rescheduling leaves stored appointments in place. Customer profiles are distinct from login identity.
 
 The seeded barbershop uses time zone `Asia/Jerusalem`, services `cut` (30 minutes) and `style` (45 minutes), and workers `noa` (Tuesday–Saturday 09:00–17:00) and `omar` (Tuesday–Saturday 11:00–19:00). Local demo identities use `Authorization: Bearer <token>`:
 
@@ -44,6 +44,8 @@ On an empty schedule expect 201 with an ID, `ownerId` `dana`, and UTC start and 
 Availability lists starts that fit the service duration, that worker's hours and existing bookings. After Noa takes 12:00 local, 12:30 remains available. `GET /api/services` returns the public catalog and the business `timeZone`. `GET /api/workers` returns the public worker list. `GET /api/session` returns the server-resolved principal for a valid Bearer token.
 
 Customers list their appointments with `GET /api/appointments` and read one with `GET /api/appointments/<id>`. Another customer receives 404 for that identifier. Staff list a schedule with `GET /api/schedules/<workerId>/appointments?from=<date>&to=<date>`. Workers may manage only assigned schedules. Administrators may manage every schedule.
+
+Customers read and update their own profile with `GET /api/customers/me` and `PATCH /api/customers/me`. Administrators list profiles with `GET /api/customers` and update one with `PATCH /api/customers/<id>`. Another customer receives 404 for a hidden profile. A worker receives 403.
 
 Cancel with `POST /api/appointments/<id>/cancel`. Move with `PATCH /api/appointments/<id>` and `{"start":"<moved>"}` using the printed moved start 30 minutes later. Both succeed until two hours before the start, including exactly two hours before, for every role. A successful change frees the original slot. A late change, a repeated cancellation or a move onto an occupied slot returns 409 and leaves the original appointment in place. An unknown identifier returns 404.
 

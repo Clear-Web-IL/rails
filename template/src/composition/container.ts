@@ -2,6 +2,8 @@ import { createContainer } from "@evyweb/ioctopus";
 import { connectDatabase, type Database } from "./db/connection";
 import { MemoryAppointments } from "../modules/appointment-management/infrastructure/memory-appointments.repository";
 import { PostgresAppointments } from "../modules/appointment-management/infrastructure/postgres-appointments.repository";
+import { MemoryCustomers } from "../modules/customer-management/infrastructure/memory-customer.repository";
+import { PostgresCustomers } from "../modules/customer-management/infrastructure/postgres-customer.repository";
 import { MemoryIdentity } from "../modules/authentication/infrastructure/memory-identity.repository";
 import { PostgresIdentity } from "../modules/authentication/infrastructure/postgres-identity.repository";
 import { MemoryServices } from "../modules/service-management/infrastructure/memory-service.repository";
@@ -30,6 +32,7 @@ export type ComposeOptions = {
   workers?: Registry["workers"];
   assignments?: Registry["assignments"];
   identity?: Registry["identity"];
+  customers?: Registry["customers"];
   config?: Registry["config"];
   catalog?: Registry["catalog"];
   clock?: Registry["clock"];
@@ -46,6 +49,7 @@ function defaultAdapters(): Required<
       workers: new MemoryWorkers(),
       assignments: new MemoryAssignments(),
       identity: new MemoryIdentity(),
+      customers: new MemoryCustomers(),
       config: new MemoryBusinessConfig(barbershop.timeZone),
     };
   }
@@ -61,6 +65,7 @@ function defaultAdapters(): Required<
     workers: new PostgresWorkers(database),
     assignments: new PostgresAssignments(database),
     identity: new PostgresIdentity(database),
+    customers: new PostgresCustomers(database),
     config: new PostgresBusinessConfig(database),
   };
 }
@@ -72,6 +77,7 @@ export function compose(options: ComposeOptions = {}) {
     options.workers &&
     options.assignments &&
     options.identity &&
+    options.customers &&
     options.config
       ? undefined
       : defaultAdapters();
@@ -89,6 +95,7 @@ export function compose(options: ComposeOptions = {}) {
       workers,
       assignments: options.assignments ?? defaults!.assignments,
       identity: options.identity ?? defaults!.identity,
+      customers: options.customers ?? defaults!.customers,
       config,
       clock: options.clock ?? clock,
     }),

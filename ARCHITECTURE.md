@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 10).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves a module graph and materializes only the resolved modules.
+**Current implementation (Sprint 11 checkout).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves the Sprint 10 module graph. This checkout also generates Customer Management.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
@@ -9,13 +9,14 @@ The generator resolves a module graph, then materializes only the resolved modul
 | Module | Owns | Direct dependencies |
 | --- | --- | --- |
 | authentication | Identity, credential verification, role and principal contract | Core only |
+| customer-management | Customer profiles, authorized profile reads and writes | authentication |
 | worker-management | Workers, weekly hours and staff-to-worker assignments | authentication |
 | service-management | Services, durations and authorized catalog edits | authentication |
 | appointment-management | Booking, availability, lifecycle, ownership and schedule queries | authentication, worker-management, service-management |
 
 Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references and declared conflicts. `src/core/manifest/registry.mjs` discovers manifests and reuses that validator. ESLint derives the module list from the same manifests. `rails.config.json` records requested and resolved modules, profile, generator version, source commit, `published: false` and the migration history.
 
-Authentication resolves `{ id, role }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone.
+Authentication resolves `{ id, role }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone. Customer Management stores profiles keyed by identity id and does not duplicate credentials or appointment ownership.
 
 ## A booking from request to storage
 
@@ -27,7 +28,7 @@ Authentication resolves `{ id, role }`. Composition loads staff assignments from
 
 ## Authentication and authorization
 
-Protected routes require `Authorization: Bearer <token>`. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. The principal, ownership and schedule rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings. Workers manage only assigned schedules. Administrators manage all schedules and catalog settings. Missing ownership does not grant a customer access. The two-hour cutoff applies to every role.
+Protected routes require `Authorization: Bearer <token>`. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The two-hour cutoff applies to every role.
 
 Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds }` for a valid token.
 
@@ -45,7 +46,7 @@ Public catalog and availability routes reveal no appointment rows. `GET /api/ses
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql` and `drizzle/0005_customers.sql`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 

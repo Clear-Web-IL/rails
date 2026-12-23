@@ -20,12 +20,14 @@ export function Shell({ children }: { children: ReactNode }) {
       ? [
           ["/book", "Book"],
           ["/appointments", "My appointments"],
+          ["/profile", "Profile"],
         ]
       : principal?.role === "worker"
         ? [["/schedule", "Schedule"]]
         : principal?.role === "administrator"
           ? [
               ["/schedule", "Schedules"],
+              ["/customers", "Customers"],
               ["/admin", "Settings"],
             ]
           : [];
