@@ -1,13 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { validateManifests } from "../../src/core/manifest/graph";
+import { discoverModules } from "../../src/core/manifest/registry";
 
 const modulesRoot = "src/modules";
-const manifests = readdirSync(modulesRoot).map((id) =>
-  JSON.parse(readFileSync(join(modulesRoot, id, "module.json"), "utf8")),
-);
-const graph = validateManifests(manifests);
+const graph = discoverModules(modulesRoot);
 const dependencies = new Map(
   graph.modules.map((module) => [module.id, new Set(module.dependencies)]),
 );

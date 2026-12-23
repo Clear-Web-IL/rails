@@ -1,20 +1,46 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { materialize, parseArgs, resolvePlan, usage } from "./generate.mjs";
 
-const usage =
-  "Usage: npx @clearweb/create-rails <project-name> (lowercase letters, digits and hyphens, starting with a letter)";
+let options;
+try {
+  options = parseArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
 
-const [name, ...extra] = process.argv.slice(2);
-if (!name || extra.length || !/^[a-z][a-z0-9-]{0,99}$/.test(name)) {
+if (!options.name || !/^[a-z][a-z0-9-]{0,99}$/.test(options.name)) {
   console.error(usage);
   process.exit(1);
 }
 
-const destination = resolve(name);
-const source = fileURLToPath(new URL("./template/", import.meta.url));
+const destination = resolve(options.name);
+if (existsSync(destination)) {
+  console.error(
+    "Destination already exists: " +
+      destination +
+      ". Choose a new project name. Existing files were left unchanged.",
+  );
+  process.exit(1);
+}
+
+let plan;
+try {
+  plan = await resolvePlan(options);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
+
+if (plan.autoAdded.length) {
+  console.log(
+    "Added required modules: " + plan.autoAdded.join(", "),
+  );
+}
+
 try {
   mkdirSync(destination);
 } catch (error) {
@@ -27,55 +53,7 @@ try {
   process.exit(1);
 }
 
-const skip = new Set([
-  ".next",
-  "node_modules",
-  ".git",
-  "next-env.d.ts",
-  "coverage",
-]);
-for (const entry of [
-  "app",
-  "src",
-  "tests",
-  "rails.config.json",
-  "README.md",
-  "AGENTS.md",
-  "ARCHITECTURE.md",
-  "eslint.config.mjs",
-  "eslint-rules",
-  "tsconfig.json",
-  "package.json",
-  "package-lock.json",
-  "docker-compose.yml",
-  "env.example",
-  "drizzle",
-  "playwright.config.ts",
-  "scripts",
-]) {
-  cpSync(join(source, entry), join(destination, entry), {
-    recursive: true,
-    errorOnExist: true,
-    force: false,
-    filter: (path) =>
-      !skip.has(basename(path)) && !basename(path).startsWith(".env"),
-  });
-}
-const ignoreSource = ["gitignore", ".gitignore", ".npmignore"]
-  .map((entry) => join(source, entry))
-  .find((path) => existsSync(path));
-if (!ignoreSource) {
-  console.error("The packaged template is missing its gitignore file.");
-  process.exit(1);
-}
-cpSync(ignoreSource, join(destination, ".gitignore"));
-for (const entry of ["package.json", "package-lock.json"]) {
-  const path = join(destination, entry);
-  const json = JSON.parse(readFileSync(path, "utf8"));
-  json.name = name;
-  if (json.packages) json.packages[""].name = name;
-  writeFileSync(path, JSON.stringify(json, null, 2) + "\n");
-}
+materialize(plan, destination, options.name);
 
 console.log("Created " + destination);
 const npmCli = [
@@ -104,7 +82,7 @@ const install = npmCli
 if (install.error || install.status !== 0) {
   console.error(
     "Dependency installation failed. The generated files were kept. Retry with:\n  cd " +
-      name +
+      options.name +
       "\n  npm ci",
   );
   process.exit(install.status ?? 1);
@@ -113,8 +91,10 @@ if (install.error || install.status !== 0) {
 console.log(
   [
     "Next:",
-    "  cd " + name,
+    "  cd " + options.name,
     "  npm run dev",
-    "Then send the booking request from the generated README.",
+    plan.resolved.includes("appointment-management")
+      ? "Then send the booking request from the generated README."
+      : "Then follow the generated README.",
   ].join("\n"),
 );

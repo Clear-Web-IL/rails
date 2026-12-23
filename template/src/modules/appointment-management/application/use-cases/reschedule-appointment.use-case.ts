@@ -15,6 +15,10 @@ import { canChange } from "../../entities/lifecycle";
 import type { Principal } from "../../../authentication/public";
 import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
 import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+import {
+  defaultSettings,
+  type BusinessConfig,
+} from "../../../../core/config";
 
 type Clock = () => number;
 
@@ -28,6 +32,7 @@ export const rescheduleAppointment =
       durationMinutes: number,
     ) => Interval = appointmentInterval,
     allowed: typeof canChange = canChange,
+    config?: BusinessConfig,
   ) =>
   async (principal: Principal, id: string, start: number) => {
     const appointment = await repository.get(id);
@@ -35,7 +40,17 @@ export const rescheduleAppointment =
     const access = appointmentAccess(principal, appointment);
     if (access === "hide") throw new UnknownAppointment();
     if (access === "deny") throw new Forbidden();
-    if (!allowed(appointment, clock())) throw new ChangeRejected();
+    const settings = config ? await config.settings() : defaultSettings;
+    if (!settings.rescheduleEnabled) throw new ChangeRejected();
+    if (
+      !allowed(
+        appointment,
+        clock(),
+        settings.changeCutoffMinutes * 60_000,
+      )
+    ) {
+      throw new ChangeRejected();
+    }
     const worker = await catalog.getWorker(appointment.workerId);
     if (!worker) throw new InvalidBooking();
     const durationMinutes = (appointment.end - appointment.start) / 60_000;

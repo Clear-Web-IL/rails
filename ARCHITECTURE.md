@@ -1,8 +1,8 @@
 # Application architecture
 
-**Current implementation (Sprint 9).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. Selective generation remains planned for Sprint 10.
+**Current implementation (Sprint 10 checkout).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.3` generator still copies the full-stack template.
 
-The generator copies one self-contained Next.js application. The generator has no runtime role.
+The checkout generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
 ## Modules
 
@@ -13,7 +13,7 @@ The generator copies one self-contained Next.js application. The generator has n
 | service-management | Services, durations and authorized catalog edits | authentication |
 | appointment-management | Booking, availability, lifecycle, ownership and schedule queries | authentication, worker-management, service-management |
 
-Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references and declared conflicts. `rails.config.json` records the full-stack selection and resolved order.
+Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references and declared conflicts. `src/core/manifest/registry.mjs` discovers manifests and reuses that validator. ESLint derives the module list from the same manifests. `rails.config.json` records requested and resolved modules, profile, generator version, source commit, `published: false` and the migration history.
 
 Authentication resolves `{ id, role }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone.
 
@@ -45,7 +45,7 @@ Public catalog and availability routes reveal no appointment rows. `GET /api/ses
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` time-zone row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` and the journal stay unchanged.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 

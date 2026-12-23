@@ -41,7 +41,11 @@ it("cancels through the substituted lifecycle rule and injected clock", async ()
   expect(
     await cancelAppointment(repository({ cancel }), clock, allowed)(dana, "a1"),
   ).toMatchObject({ status: "cancelled" });
-  expect(allowed).toHaveBeenCalledWith(booked, start - 3 * 60 * 60_000);
+  expect(allowed).toHaveBeenCalledWith(
+    booked,
+    start - 3 * 60 * 60_000,
+    120 * 60_000,
+  );
   expect(cancel).toHaveBeenCalledWith("a1");
 });
 

@@ -1,13 +1,14 @@
+import { join } from "node:path";
 import boundaries from "eslint-plugin-boundaries";
 import parser from "@typescript-eslint/parser";
 import moduleImports from "./eslint-rules/module-imports.mjs";
+import { discoverModules } from "./src/core/manifest/registry.mjs";
 
-const modules = [
-  "authentication",
-  "worker-management",
-  "service-management",
-  "appointment-management",
-];
+const registry = discoverModules(join(process.cwd(), "src/modules"));
+if (!registry.ok) {
+  throw new Error(registry.errors.map((entry) => entry.message).join("\n"));
+}
+const modules = registry.order;
 const moduleLayers = [
   "public",
   "entities",

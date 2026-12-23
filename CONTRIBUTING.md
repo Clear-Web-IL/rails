@@ -1,6 +1,6 @@
 # Contributing
 
-Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the Sprint 9 modular monolith. Selective generation remains planned for Sprint 10.
+Choose an issue and state the behavior you will change. Review [the architecture](ARCHITECTURE.md), [the product specification](PRODUCT_SPEC.md), [the roadmap](ROADMAP.md) and [the module architecture](MODULE_ARCHITECTURE.md). Current paths and layer rules are the Sprint 9 modular monolith. This checkout also generates selective module graphs; reuse `resolveSelection` and do not add a second validator.
 
 Use Node.js 24. Run `npm ci` and `npm run check` in `template/`. Browser journeys use `npx playwright install chromium` and `npm run test:browser`. The [app instructions](template/README.md) include an authenticated booking request and the local UI. Database checks need PostgreSQL, `DATABASE_URL`, `npm run db:migrate` and `npm run test:db`.
 

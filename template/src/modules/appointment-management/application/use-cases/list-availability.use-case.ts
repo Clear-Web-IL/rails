@@ -4,6 +4,10 @@ import { availableSlots } from "../../entities/calendar";
 import type { Hours } from "../../../worker-management/public";
 import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
 import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+import {
+  defaultSettings,
+  type BusinessConfig,
+} from "../../../../core/config";
 
 export type AvailabilityRequest = {
   serviceId: string;
@@ -24,11 +28,19 @@ export const listAvailability =
     repository: AppointmentsRepository,
     catalog: BookingCatalog,
     slots: SlotFinder = availableSlots,
+    config?: BusinessConfig,
   ) =>
   async (request: AvailabilityRequest) => {
+    const settings = config ? await config.settings() : defaultSettings;
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
     if (!service || !worker) throw new InvalidBooking();
+    if (settings.workerMode === "single") {
+      const [primary] = [...(await catalog.listWorkers())].sort((a, b) =>
+        a.id.localeCompare(b.id),
+      );
+      if (!primary || primary.id !== worker.id) throw new InvalidBooking();
+    }
     try {
       const booked = await repository.list(worker.id);
       return slots({

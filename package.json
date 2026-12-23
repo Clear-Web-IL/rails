@@ -9,6 +9,7 @@
   },
   "files": [
     "create.mjs",
+    "generate.mjs",
     "template",
     "template/gitignore",
     "README.md",

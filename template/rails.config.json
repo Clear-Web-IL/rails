@@ -1,6 +1,11 @@
 {
-  "sourceRelease": "0.1.0",
+  "generatorVersion": "0.1.0-alpha.3",
+  "sourceCommit": null,
+  "published": false,
   "profile": "full-stack",
+  "database": "memory",
+  "language": "en",
+  "timeZone": "Asia/Jerusalem",
   "selected": [
     "authentication",
     "worker-management",
@@ -12,5 +17,6 @@
     "service-management",
     "worker-management",
     "appointment-management"
-  ]
+  ],
+  "migrationHistory": "legacy"
 }

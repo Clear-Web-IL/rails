@@ -12,6 +12,10 @@ import { fitsWorkingHours } from "../../entities/calendar";
 import type { Principal } from "../../../authentication/public";
 import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
 import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+import {
+  defaultSettings,
+  type BusinessConfig,
+} from "../../../../core/config";
 
 export type BookingRequest = {
   start: number;
@@ -27,12 +31,21 @@ export const bookAppointment =
       start: number,
       durationMinutes: number,
     ) => Interval = appointmentInterval,
+    config?: BusinessConfig,
   ) =>
   async (principal: Principal, request: BookingRequest) => {
     if (!canBook(principal, request.workerId)) throw new Forbidden();
+    const settings = config ? await config.settings() : defaultSettings;
+    if (!settings.bookingEnabled) throw new InvalidBooking();
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
     if (!service || !worker) throw new InvalidBooking();
+    if (settings.workerMode === "single") {
+      const [primary] = [...(await catalog.listWorkers())].sort((a, b) =>
+        a.id.localeCompare(b.id),
+      );
+      if (!primary || primary.id !== worker.id) throw new InvalidBooking();
+    }
     let reserved: Interval;
     try {
       reserved = interval(request.start, service.durationMinutes);

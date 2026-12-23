@@ -18,14 +18,51 @@ if (!url) {
   process.exit(1);
 }
 
+const configPath = join(process.cwd(), "rails.config.json");
+const config = existsSync(configPath)
+  ? JSON.parse(readFileSync(configPath, "utf8"))
+  : { migrationHistory: "legacy" };
+
 const client = postgres(url, { max: 1 });
 try {
+  const tables = await client`
+    select tablename from pg_tables where schemaname = 'public'
+  `;
+  const marker = await client`
+    select to_regclass('public.rails_migration_history') as name
+  `;
+  if (marker[0]?.name) {
+    const rows = await client`select history from rails_migration_history`;
+    if (rows[0] && rows[0].history !== config.migrationHistory) {
+      throw new Error(
+        "Refusing to apply a " +
+          config.migrationHistory +
+          " migration history to a " +
+          rows[0].history +
+          " database.",
+      );
+    }
+  } else if (tables.length && config.migrationHistory === "fresh") {
+    throw new Error(
+      "Refusing to apply a fresh module history to an existing database.",
+    );
+  }
   await migrate(drizzle(client), {
     migrationsFolder: join(
       dirname(fileURLToPath(import.meta.url)),
       "../../../drizzle",
     ),
   });
+  await client`
+    create table if not exists rails_migration_history (
+      history text primary key
+    )
+  `;
+  await client`
+    insert into rails_migration_history (history)
+    values (${config.migrationHistory ?? "legacy"})
+    on conflict (history) do nothing
+  `;
   console.log("Migrations applied.");
 } finally {
   await client.end({ timeout: 5 });

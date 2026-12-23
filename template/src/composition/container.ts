@@ -11,6 +11,7 @@ import { MemoryWorkers } from "../modules/worker-management/infrastructure/memor
 import { PostgresAssignments } from "../modules/worker-management/infrastructure/postgres-assignment.repository";
 import { PostgresWorkers } from "../modules/worker-management/infrastructure/postgres-worker.repository";
 import { appointmentsModule } from "./appointments.module";
+import { barbershop } from "./barbershop";
 import {
   MemoryBusinessConfig,
   PostgresBusinessConfig,
@@ -45,7 +46,7 @@ function defaultAdapters(): Required<
       workers: new MemoryWorkers(),
       assignments: new MemoryAssignments(),
       identity: new MemoryIdentity(),
-      config: new MemoryBusinessConfig(),
+      config: new MemoryBusinessConfig(barbershop.timeZone),
     };
   }
   database = connectDatabase(url);

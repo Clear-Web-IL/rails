@@ -14,4 +14,5 @@ export interface BookingCatalog {
   timeZone(): Promise<string>;
   getService(id: string): Promise<BookableService | null>;
   getWorker(id: string): Promise<BookableWorker | null>;
+  listWorkers(): Promise<readonly BookableWorker[]>;
 }

@@ -2,7 +2,7 @@
 
 Use Node.js 24 and npm. The generator installs dependencies from the lockfile. In this directory run `npm run check` to type-check, test, lint and build. Run `npm run test:browser` after `npx playwright install chromium` to exercise the browser journeys. Run `npm run dev` for development or `npm start` for the built application. If `node_modules` is missing, run `npm ci` first.
 
-Open `http://localhost:3000` and sign in with a local demo token. Customers book, list, cancel and reschedule their own appointments. Workers manage assigned schedules. Administrators edit services and weekly hours. Times are shown in `Asia/Jerusalem`. The browser stores the token and never sends a role as proof of authority. These tokens are demo credentials for local development, not production secrets.
+Open `http://localhost:3000` and sign in with a local demo token. Customers book, list, cancel and reschedule their own appointments. Workers manage assigned schedules. Administrators edit services, weekly hours and capability settings. Times are shown in `Asia/Jerusalem`. The browser stores the token and never sends a role as proof of authority. These tokens are demo credentials for local development, not production secrets. `GET /api/settings` is public. `PATCH /api/settings` is administrator-only. Disabling booking, cancellation or rescheduling leaves stored appointments in place.
 
 The seeded barbershop uses time zone `Asia/Jerusalem`, services `cut` (30 minutes) and `style` (45 minutes), and workers `noa` (Tuesday–Saturday 09:00–17:00) and `omar` (Tuesday–Saturday 11:00–19:00). Local demo identities use `Authorization: Bearer <token>`:
 

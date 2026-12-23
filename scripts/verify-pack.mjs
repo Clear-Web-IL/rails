@@ -206,6 +206,30 @@ try {
   if (pkg.name !== "studio") {
     throw new Error("Generated package name was not rewritten.");
   }
+  const variants = [
+    ["minimal", ["--modules", "none"]],
+    ["authonly", ["--modules", "authentication"]],
+    ["appoint", ["--modules", "appointment-management"]],
+    ["backend", ["--profile", "backend"]],
+  ];
+  for (const [name, flags] of variants) {
+    run(process.execPath, [generator, name, ...flags], work);
+    runNpm(["run", "check"], join(work, name));
+  }
+
+  const invalidDest = join(work, "invalid-graph");
+  const invalidGraph = spawnSync(
+    process.execPath,
+    [generator, "invalid-graph", "--modules", "appointment-management", "--without", "authentication"],
+    { cwd: work, encoding: "utf8" },
+  );
+  if (invalidGraph.status === 0) {
+    throw new Error("Invalid module graphs must fail.");
+  }
+  if (existsSync(invalidDest)) {
+    throw new Error("Invalid module graphs must not write files.");
+  }
+
   console.log("Packed generator verified in " + work);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

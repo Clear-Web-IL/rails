@@ -15,11 +15,13 @@ import { listScheduleController } from "../interface-adapters/list-schedule.cont
 import { rescheduleAppointmentController } from "../interface-adapters/reschedule-appointment.controller";
 import type { AppointmentsRepository } from "../application/repositories/appointments.repository.interface";
 import type { BookingCatalog } from "../application/repositories/booking-catalog.interface";
+import type { BusinessConfig } from "../../../core/config";
 
 export type AppointmentRegistry = {
   repository: AppointmentsRepository;
   catalog: BookingCatalog;
   clock: () => number;
+  config: BusinessConfig;
   book: ReturnType<typeof bookAppointment>;
   availability: ReturnType<typeof listAvailability>;
   cancel: ReturnType<typeof cancelAppointment>;
@@ -40,27 +42,62 @@ export function appointmentManagementModule(
   repository: AppointmentsRepository,
   catalog: BookingCatalog,
   clock: () => number,
+  config: BusinessConfig,
 ) {
   const module = createModule<AppointmentRegistry>();
   module.bind("repository").toValue(repository);
   module.bind("catalog").toValue(catalog);
   module.bind("clock").toValue(clock);
+  module.bind("config").toValue(config);
   module
     .bind("book")
-    .toHigherOrderFunction(bookAppointment, ["repository", "catalog"]);
+    .toHigherOrderFunction(
+      (
+        repository: AppointmentsRepository,
+        catalog: BookingCatalog,
+        config: BusinessConfig,
+      ) => bookAppointment(repository, catalog, undefined, config),
+      ["repository", "catalog", "config"],
+    );
   module
     .bind("availability")
-    .toHigherOrderFunction(listAvailability, ["repository", "catalog"]);
+    .toHigherOrderFunction(
+      (
+        repository: AppointmentsRepository,
+        catalog: BookingCatalog,
+        config: BusinessConfig,
+      ) => listAvailability(repository, catalog, undefined, config),
+      ["repository", "catalog", "config"],
+    );
   module
     .bind("cancel")
-    .toHigherOrderFunction(cancelAppointment, ["repository", "clock"]);
+    .toHigherOrderFunction(
+      (
+        repository: AppointmentsRepository,
+        clock: () => number,
+        config: BusinessConfig,
+      ) => cancelAppointment(repository, clock, undefined, config),
+      ["repository", "clock", "config"],
+    );
   module
     .bind("reschedule")
-    .toHigherOrderFunction(rescheduleAppointment, [
-      "repository",
-      "catalog",
-      "clock",
-    ]);
+    .toHigherOrderFunction(
+      (
+        repository: AppointmentsRepository,
+        catalog: BookingCatalog,
+        clock: () => number,
+        config: BusinessConfig,
+      ) =>
+        rescheduleAppointment(
+          repository,
+          catalog,
+          clock,
+          undefined,
+          undefined,
+          config,
+        ),
+      ["repository", "catalog", "clock", "config"],
+    );
   module
     .bind("getAppointment")
     .toHigherOrderFunction(getAppointment, ["repository"]);
