@@ -15,7 +15,7 @@ Copy `env.example` and keep host secrets in the platform secret store. Rotate `B
 
 ## Deploy, redeploy and rollback
 
-1. Provision PostgreSQL and set `DATABASE_URL`.
+1. Provision PostgreSQL and set `DATABASE_URL`. On Vercel, set the framework preset to Next.js if the project is created as Other.
 2. Run `npm run db:migrate` twice. The second run must succeed and leave existing rows in place.
 3. Build and start the app. Confirm `GET /api/health` returns 200 and `GET /api/ready` returns 200.
 4. Smoke the public home page, customer sign-in or registration, and the staff or administrator area.
