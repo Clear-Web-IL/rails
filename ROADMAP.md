@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 13:** Sprint 12 is merged. This checkout implements production identity and account lifecycle, validated production configuration, health and readiness checks, structured logs, backup and restore scripts, and operational runbooks. Demo tokens remain available outside production and when `DEMO_AUTH=1`. The published generator remains `0.1.0-alpha.4`. A clean registry install of a production-ready published release and staging smoke from that release are not yet verified. Next after that evidence: customization and pilot validation in Sprints 14–15.
+**Current focus — Sprint 14:** Sprint 13 is complete. `@clearweb/create-rails@0.1.0-alpha.6` is the verified production-ready modular alpha, published from `982ca8c`, checked with a clean registry install, and smoked in staging at `https://rails-sprint13-staging.vercel.app`. Next: business-specific customization of the shared website foundation, then pilot validation in Sprint 15.
 
 ## Goal
 
@@ -28,13 +28,13 @@ Give developers one reusable template for quickly building and deploying complet
 | Customization | [14 — Business customization](https://github.com/Clear-Web-IL/rails/issues/118) | Brand and configure two distinct complete websites using the shared website foundation without forking the core. |
 | Pilot | [15 — Real-world validation](https://github.com/Clear-Web-IL/rails/issues/119) | Validate complete websites for two consenting businesses from a verified release; measure setup and customization, test operational and agent workflows, and record findings. |
 
-Sprints 1–10, the Sprint 6.5 backend alpha and Sprint 8.5 are complete. `@clearweb/create-rails@0.1.0-alpha.4` is the verified Sprint 10 modular alpha, published from `3ff4aca` and checked with a clean registry install of the supported profiles. `@clearweb/create-rails@0.1.0-alpha.3` remains the verified Sprint 8.5 full-stack alpha, published from `789cdf7`. Sprint 9 is checkout architecture merged in `3e92c78`. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published generator. Demo tokens are not production credentials. The temporary pilot database was replaced with a durable Neon database.
+Sprints 1–13, the Sprint 6.5 backend alpha and Sprint 8.5 are complete. `@clearweb/create-rails@0.1.0-alpha.6` is the verified Sprint 13 production-ready modular alpha, published from `982ca8c` and checked with a clean registry install of the supported profiles plus staging smoke. `@clearweb/create-rails@0.1.0-alpha.4` remains the verified Sprint 10 modular alpha, published from `3ff4aca`. `@clearweb/create-rails@0.1.0-alpha.3` remains the verified Sprint 8.5 full-stack alpha, published from `789cdf7`. Sprint 9 is checkout architecture merged in `3e92c78`. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published generator. Demo tokens are not production credentials.
 
 Sprint 9–10 compatibility: generated apps are independent source snapshots. Sprint 9 preserves the authenticated baseline migration history and populated data with append-only migrations, and implements one reusable manifest/graph validator. Sprint 10 reuses that validator and may use a separate fresh-install history for selective generation. No destructive resets, automatic upgrades or in-place module add/remove.
 
 ## Later direction (not scheduled)
 
-Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–12 are complete in this checkout. This checkout implements Sprint 13 production identity, deployment checks and operational runbooks; it is not a new published release. Sprints 14–15 remain planned in sequence; production readiness must be verified from a published release before handling real customer data. Sprint 10 registry publication and the durable pilot database are verified.
+Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–13 are complete. Sprint 14–15 remain planned in sequence. Production readiness is verified from `@clearweb/create-rails@0.1.0-alpha.6`; keep real customer data out of staging. Sprint 10 registry publication and the durable pilot database remain verified.
 
 ## Delivery target
 
