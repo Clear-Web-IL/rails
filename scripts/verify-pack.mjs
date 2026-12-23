@@ -11,6 +11,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { futureSlot } from "../template/scripts/example-slot.mjs";
 
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== "--smoke")) {
+  throw new Error("Usage: npm run pack:check -- [--smoke]");
+}
+const smoke = args.includes("--smoke");
 const root = fileURLToPath(new URL("..", import.meta.url));
 const npmCli = [
   process.env.npm_execpath,
@@ -212,9 +217,11 @@ try {
     ["appoint", ["--modules", "appointment-management"]],
     ["backend", ["--profile", "backend"]],
   ];
-  for (const [name, flags] of variants) {
+  for (const [name, flags] of smoke ? [] : variants) {
+    console.time(`Pack variant ${name}`);
     run(process.execPath, [generator, name, ...flags], work);
     runNpm(["run", "check"], join(work, name));
+    console.timeEnd(`Pack variant ${name}`);
   }
 
   const invalidDest = join(work, "invalid-graph");
@@ -230,7 +237,7 @@ try {
     throw new Error("Invalid module graphs must not write files.");
   }
 
-  console.log("Packed generator verified in " + work);
+  console.log(`Packed generator ${smoke ? "smoke" : "full"} verification passed in ${work}`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
