@@ -708,7 +708,7 @@ function emitTypes(flags) {
   return `import type { BusinessConfig } from "@/src/core/config";
 ${
     flags.auth
-      ? `import type { IdentityRepository } from "@/src/modules/authentication/public";
+      ? `import type { Identity, IdentityRepository, Principal } from "@/src/modules/authentication/public";
 import type { IdentifyCaller } from "@/src/modules/authentication/public";
 import type { IdentifyPrincipal } from "@/src/composition/identify";
 import type { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
@@ -778,7 +778,7 @@ export type Registry = {
   clock: ${flags.appointments ? "Clock" : "() => number"};
 ${
     flags.auth
-      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n  registerAccount: ReturnType<typeof registerAccount>;\n  registerCustomer: (input: { email: string; password: string; displayName?: string }) => Promise<{ token: string; identity: { id: string; role: string } }>;\n  signInWithPassword: ReturnType<typeof signInWithPassword>;\n  signOut: ReturnType<typeof signOut>;\n  recoverAccount: ReturnType<typeof recoverAccount>;\n  resetPassword: ReturnType<typeof resetPassword>;\n  createStaffAccount: (principal: { id: string; role: string; workerIds: readonly string[] }, input: { email: string; password: string; role: string; workerId?: string }) => Promise<{ id: string; role: string }>;\n  registerAccountController: ReturnType<typeof registerAccountController>;\n  signInController: ReturnType<typeof signInController>;\n  signOutController: ReturnType<typeof signOutController>;\n  recoverAccountController: ReturnType<typeof recoverAccountController>;\n  resetPasswordController: ReturnType<typeof resetPasswordController>;\n  createAccountController: ReturnType<typeof createAccountController>;\n"
+      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n  registerAccount: ReturnType<typeof registerAccount>;\n  registerCustomer: (input: { email: string; password: string; displayName?: string }) => ReturnType<Registry[\"registerAccount\"]>;\n  signInWithPassword: ReturnType<typeof signInWithPassword>;\n  signOut: ReturnType<typeof signOut>;\n  recoverAccount: ReturnType<typeof recoverAccount>;\n  resetPassword: ReturnType<typeof resetPassword>;\n  createStaffAccount: (principal: Principal, input: { email: string; password: string; role: string; workerId?: string }) => Promise<Identity>;\n  registerAccountController: ReturnType<typeof registerAccountController>;\n  signInController: ReturnType<typeof signInController>;\n  signOutController: ReturnType<typeof signOutController>;\n  recoverAccountController: ReturnType<typeof recoverAccountController>;\n  resetPasswordController: ReturnType<typeof resetPasswordController>;\n  createAccountController: ReturnType<typeof createAccountController>;\n"
       : ""
   }${
     flags.customers
@@ -853,7 +853,7 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("identify").toHigherOrderFunction(identifyPrincipal, [${flags.workers ? '"identifyIdentity", "assignments"' : '"identifyIdentity"'}]);
   module.bind("identifyController").toHigherOrderFunction((identify: Registry["identify"]) => identify, ["identify"]);
   module.bind("registerAccount").toHigherOrderFunction(registerAccount, ["identity", "clock"]);
-  module.bind("registerCustomer").toHigherOrderFunction(${flags.customers ? 'registerCustomer, ["registerAccount", "customers"]' : '(register: Registry["registerAccount"]) => register, ["registerAccount"]'});
+  module.bind("registerCustomer").toHigherOrderFunction(${flags.customers ? 'registerCustomer, ["registerAccount", "customers"]' : '(register: Registry["registerAccount"]) => (input: { email: string; password: string; displayName?: string }) => register(input), ["registerAccount"]'});
   module.bind("signInWithPassword").toHigherOrderFunction(signInWithPassword, ["identity", "clock"]);
   module.bind("signOut").toHigherOrderFunction(signOut, ["identity"]);
   module.bind("recoverAccount").toHigherOrderFunction(recoverAccount, ["identity", "clock"]);
@@ -861,7 +861,7 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("createStaffAccount").toHigherOrderFunction(${
     flags.workers
       ? '(identity: Registry["identity"], assignments: Registry["assignments"]) => createStaffAccount(createAccount(identity), assignments), ["identity", "assignments"]'
-      : '(identity: Registry["identity"]) => createAccount(identity), ["identity"]'
+      : '(identity: Registry["identity"]) => { const create = createAccount(identity); return (principal: Parameters<Registry["createStaffAccount"]>[0], input: Parameters<Registry["createStaffAccount"]>[1]) => create(principal, input); }, ["identity"]'
   });
   module.bind("registerAccountController").toHigherOrderFunction(registerAccountController, ["registerCustomer"]);
   module.bind("signInController").toHigherOrderFunction(signInController, ["signInWithPassword"]);
