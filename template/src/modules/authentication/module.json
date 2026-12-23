@@ -7,6 +7,21 @@
         "path": "/sign-in",
         "file": "app/(site)/sign-in/page.tsx",
         "area": "public"
+      },
+      {
+        "path": "/register",
+        "file": "app/(site)/register/page.tsx",
+        "area": "public"
+      },
+      {
+        "path": "/recover",
+        "file": "app/(site)/recover/page.tsx",
+        "area": "public"
+      },
+      {
+        "path": "/reset",
+        "file": "app/(site)/reset/page.tsx",
+        "area": "public"
       }
     ],
     "nav": [

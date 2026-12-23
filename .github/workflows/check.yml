@@ -49,7 +49,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/studio"
           npm run check
-          npm start &
+          DEMO_AUTH=1 npm start &
           trap 'kill $!' EXIT
           eval "$(node scripts/example-slot.mjs --shell)"
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
@@ -148,10 +148,11 @@ jobs:
         run: |
           node --input-type=module -e 'import postgres from "postgres"; const sql = postgres(process.env.DATABASE_URL, { max: 1 }); await sql.unsafe("truncate appointments"); await sql.end();'
           npm run build
-          node node_modules/next/dist/bin/next start -p 3000 &
+          DEMO_AUTH=1 node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
           eval "$(node "$GITHUB_WORKSPACE/template/scripts/example-slot.mjs" --shell)"
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/api/health
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
           kill $pid
           wait $pid || true
@@ -160,7 +161,7 @@ jobs:
             if ! curl -sS -o /dev/null "http://127.0.0.1:3000/api/availability?serviceId=cut&workerId=noa&date=$SLOT_DATE"; then break; fi
             sleep 1
           done
-          node node_modules/next/dist/bin/next start -p 3000 &
+          DEMO_AUTH=1 node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
           code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments)

@@ -1,6 +1,10 @@
 import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 
-export { identities } from "@/src/modules/authentication/infrastructure/schema";
+export {
+  identities,
+  recoveries,
+  sessions,
+} from "@/src/modules/authentication/infrastructure/schema";
 export { customers } from "@/src/modules/customer-management/infrastructure/schema";
 export {
   staffAssignments,

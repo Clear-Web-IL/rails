@@ -8,6 +8,8 @@ import {
   UnknownAppointment,
   UnknownCatalog,
   UnknownCustomer,
+  InvalidAccount,
+  AccountExists,
 } from "@/src/core/errors";
 
 export function errorResponse(
@@ -19,6 +21,10 @@ export function errorResponse(
     return Response.json({ error: "Unauthenticated" }, { status: 401 });
   if (error instanceof Forbidden)
     return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (error instanceof InvalidAccount)
+    return Response.json({ error: "Invalid account" }, { status: 400 });
+  if (error instanceof AccountExists)
+    return Response.json({ error: "Account already exists" }, { status: 409 });
   if (error instanceof PastStart)
     return Response.json(
       { error: "That time has already passed." },

@@ -104,7 +104,8 @@ test("shows catalog service names in the selected language", async ({ page }) =>
 
 test("shows worker names in the selected language", async ({ page }) => {
   await page.goto("/sign-in");
-  if ((await page.getByTestId("sign-in-token").count()) === 0) return;
+  if ((await page.getByTestId("sign-in-email").count()) === 0) return;
+  await page.getByTestId("sign-in-token").waitFor();
   await page.getByTestId("sign-in-token").fill("local-dana");
   await page.getByTestId("sign-in-submit").click();
   const workerSelect = page.getByTestId("worker-select");

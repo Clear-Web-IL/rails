@@ -5,6 +5,7 @@ next-env.d.ts
 *.tsbuildinfo
 .env*
 coverage/
+backups/
 test-results/
 playwright-report/
 blob-report/

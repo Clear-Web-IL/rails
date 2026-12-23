@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ApiError } from "@/utils/api";
+import { ApiError, api } from "@/utils/api";
 import { hasRoute } from "@/utils/contributions";
 import { useLocale } from "@/ui/locale";
 import { useSession } from "@/ui/session";
@@ -31,7 +32,10 @@ export default function SignInPage() {
   const { principal, signIn } = useSession();
   const { t } = useLocale();
   const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [token, setToken] = useState("local-dana");
+  const [demoAuth, setDemoAuth] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -39,11 +43,40 @@ export default function SignInPage() {
     if (principal) router.replace(destination(principal.role));
   }, [principal, router]);
 
+  useEffect(() => {
+    void api<{ demoAuth: boolean }>("/api/auth/config", { token: null })
+      .then((config) => setDemoAuth(config.demoAuth))
+      .catch(() => setDemoAuth(false));
+  }, []);
+
   if (principal) {
     return <p className="muted">{t("loading")}</p>;
   }
 
-  const submit = async (event: FormEvent) => {
+  const submitPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    try {
+      const created = await api<{ token: string }>("/api/auth/sign-in", {
+        method: "POST",
+        token: null,
+        body: JSON.stringify({ email, password }),
+      });
+      const next = await signIn(created.token);
+      router.replace(destination(next.role));
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError && caught.status === 401
+          ? t("credentialsRejected")
+          : t("signInFailed"),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const submitToken = async (event: FormEvent) => {
     event.preventDefault();
     setPending(true);
     setError("");
@@ -65,34 +98,68 @@ export default function SignInPage() {
     <section className="card stack">
       <h1>{t("signIn")}</h1>
       <p className="muted">{t("signInLead")}</p>
-      <form className="stack" onSubmit={submit}>
+      <form className="stack" onSubmit={submitPassword}>
         <label>
-          {t("accessToken")}
+          {t("email")}
           <input
             className="ltr-isolate"
-            data-testid="sign-in-token"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            autoComplete="off"
+            data-testid="sign-in-email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="username"
           />
         </label>
-        <div className="row">
-          {demos.map(([value, label]) => (
-            <button
-              key={value}
-              className="secondary"
-              type="button"
-              data-testid={"demo-" + value}
-              onClick={() => setToken(value)}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        <button data-testid="sign-in-submit" disabled={pending} type="submit">
+        <label>
+          {t("password")}
+          <input
+            data-testid="sign-in-password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+          />
+        </label>
+        <button data-testid="sign-in-password-submit" disabled={pending} type="submit">
           {pending ? t("signingIn") : t("signIn")}
         </button>
       </form>
+      {demoAuth ? (
+        <form className="stack" onSubmit={submitToken}>
+          <p className="muted">{t("demoSignInLead")}</p>
+          <label>
+            {t("accessToken")}
+            <input
+              className="ltr-isolate"
+              data-testid="sign-in-token"
+              value={token}
+              onChange={(event) => setToken(event.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          <div className="row">
+            {demos.map(([value, label]) => (
+              <button
+                key={value}
+                className="secondary"
+                type="button"
+                data-testid={"demo-" + value}
+                onClick={() => setToken(value)}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          <button data-testid="sign-in-submit" disabled={pending} type="submit">
+            {pending ? t("signingIn") : t("demoSignIn")}
+          </button>
+        </form>
+      ) : null}
+      <p>
+        <Link href="/register">{t("register")}</Link>
+        {" · "}
+        <Link href="/recover">{t("recover")}</Link>
+      </p>
       {error ? (
         <p className="error" data-testid="sign-in-error">
           {error}

@@ -12,6 +12,7 @@ import { MemoryAssignments } from "@/src/modules/worker-management/infrastructur
 import { MemoryWorkers } from "@/src/modules/worker-management/infrastructure/memory-worker.repository";
 import { PostgresAssignments } from "@/src/modules/worker-management/infrastructure/postgres-assignment.repository";
 import { PostgresWorkers } from "@/src/modules/worker-management/infrastructure/postgres-worker.repository";
+import { demoAuthEnabled, validateRuntimeEnv } from "@/src/core/env";
 import { appointmentsModule } from "@/src/composition/appointments.module";
 import { barbershop } from "@/src/composition/barbershop";
 import {
@@ -41,14 +42,16 @@ export type ComposeOptions = {
 function defaultAdapters(): Required<
   Omit<ComposeOptions, "clock" | "catalog">
 > {
+  validateRuntimeEnv();
   const url = process.env.DATABASE_URL;
+  const demo = demoAuthEnabled();
   if (!url) {
     return {
       appointments: new MemoryAppointments(),
       services: new MemoryServices(),
       workers: new MemoryWorkers(),
       assignments: new MemoryAssignments(),
-      identity: new MemoryIdentity(),
+      identity: new MemoryIdentity({ demo, clock }),
       customers: new MemoryCustomers(),
       config: new MemoryBusinessConfig(barbershop.timeZone),
     };
@@ -64,7 +67,7 @@ function defaultAdapters(): Required<
     services: new PostgresServices(database),
     workers: new PostgresWorkers(database),
     assignments: new PostgresAssignments(database),
-    identity: new PostgresIdentity(database),
+    identity: new PostgresIdentity(database, { demo, clock }),
     customers: new PostgresCustomers(database),
     config: new PostgresBusinessConfig(database),
   };

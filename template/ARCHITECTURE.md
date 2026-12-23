@@ -19,7 +19,7 @@ Authentication resolves `{ id, role }`. Composition loads assignments and builds
 
 ## Authentication
 
-Protected routes read `Authorization: Bearer <token>`. The identify use case looks up the token through `IdentityRepository`. The memory adapter hashes the seeded local tokens. The PostgreSQL adapter stores only SHA-256 hashes. Worker Management stores staff-to-worker assignments. The principal is `{ id, role, workerIds }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
+Protected routes read `Authorization: Bearer <token>`. The identify use case looks up a session token, or a demo token when demo authentication is enabled, through `IdentityRepository`. Passwords use scrypt. Session and recovery tokens are stored as SHA-256 hashes. Demo tokens are disabled in production unless `DEMO_AUTH=1`. Worker Management stores staff-to-worker assignments. The principal is `{ id, role, workerIds }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
 
 Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
 
@@ -57,7 +57,7 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql` and `drizzle/0008_cutoff_default.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql` and `drizzle/0009_accounts.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 

@@ -13,4 +13,12 @@ export class PostgresAssignments implements AssignmentRepository {
       .where(eq(staffAssignments.identityId, identityId));
     return rows.map((row) => row.workerId);
   }
+
+  async assign(identityId: string, workerId: string) {
+    await this.database.client`
+      insert into staff_assignments (identity_id, worker_id)
+      values (${identityId}, ${workerId})
+      on conflict (identity_id, worker_id) do nothing
+    `;
+  }
 }

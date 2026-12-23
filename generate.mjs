@@ -293,6 +293,9 @@ function writeFreshMigrations(destination, plan) {
   if (has(plan, "appointment-management")) {
     files.push(["0004_appointment-management", "0004_appointment-management.sql"]);
   }
+  if (has(plan, "authentication")) {
+    files.push(["0006_accounts", "0006_accounts.sql"]);
+  }
   const entries = files.map(([tag, file], idx) => {
     const sql = readFileSync(join(templateRoot, "drizzle/fresh", file), "utf8")
       .replaceAll("Asia/Jerusalem", plan.timeZone);
@@ -317,8 +320,19 @@ function apiKeep(plan) {
   const keep = new Set([
     "app/api/errors.ts",
     "app/api/bearer.ts",
+    "app/api/health/route.ts",
+    "app/api/ready/route.ts",
   ]);
-  if (has(plan, "authentication")) keep.add("app/api/session/route.ts");
+  if (has(plan, "authentication")) {
+    keep.add("app/api/session/route.ts");
+    keep.add("app/api/auth/register/route.ts");
+    keep.add("app/api/auth/sign-in/route.ts");
+    keep.add("app/api/auth/sign-out/route.ts");
+    keep.add("app/api/auth/recover/route.ts");
+    keep.add("app/api/auth/reset/route.ts");
+    keep.add("app/api/auth/accounts/route.ts");
+    keep.add("app/api/auth/config/route.ts");
+  }
   if (has(plan, "customer-management")) {
     keep.add("app/api/customers/route.ts");
     keep.add("app/api/customers/me/route.ts");
@@ -471,6 +485,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return next;
       },
       signOut: () => {
+        const token = readToken();
+        if (token) {
+          void api("/api/auth/sign-out", { method: "POST", token }).catch(
+            () => undefined,
+          );
+        }
         writeToken(null);
         setPrincipal(null);
       },
@@ -501,16 +521,25 @@ function pruneTests(destination, plan) {
     "tests/unit/registry.test.ts",
     "tests/unit/module-boundaries.test.ts",
     "tests/unit/boundaries.test.ts",
+    "tests/unit/env.test.ts",
   ]);
-  if (has(plan, "authentication")) keep.add("tests/unit/identity.test.ts");
+  if (has(plan, "authentication")) {
+    keep.add("tests/unit/identity.test.ts");
+    keep.add("tests/unit/accounts.test.ts");
+    if (has(plan, "customer-management") && has(plan, "appointment-management")) {
+      keep.add("tests/integration/auth.test.ts");
+    }
+  }
   if (plan.profile === "full-stack") {
     keep.add("tests/browser/website.spec.ts");
     keep.add("tests/browser/helpers.ts");
+    keep.add("tests/browser/auth.spec.ts");
   }
   if (has(plan, "customer-management")) {
     keep.add("tests/unit/customers.test.ts");
     keep.add("tests/integration/customers.test.ts");
     keep.add("tests/db/customers.test.ts");
+    keep.add("tests/db/accounts.test.ts");
     if (plan.profile === "full-stack") {
       keep.add("tests/browser/customers.spec.ts");
       keep.add("tests/browser/helpers.ts");
@@ -572,7 +601,7 @@ function emitComposition(destination, plan) {
   writeFileSync(
     join(composition, "db/schema.ts"),
     `import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
-${auth ? 'export { identities } from "@/src/modules/authentication/infrastructure/schema";\n' : ""}${
+${auth ? 'export { identities, recoveries, sessions } from "@/src/modules/authentication/infrastructure/schema";\n' : ""}${
       customers
         ? 'export { customers } from "@/src/modules/customer-management/infrastructure/schema";\n'
         : ""
@@ -670,6 +699,8 @@ export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
       prune(join(composition, "booking-catalog.ts"));
       prune(join(composition, "update-settings.ts"));
     }
+    if (!customers) prune(join(composition, "register-customer.ts"));
+    if (!workers) prune(join(composition, "create-staff-account.ts"));
   }
 }
 
@@ -677,7 +708,16 @@ function emitTypes(flags) {
   return `import type { BusinessConfig } from "@/src/core/config";
 ${
     flags.auth
-      ? 'import type { IdentityRepository } from "@/src/modules/authentication/public";\nimport type { IdentifyCaller } from "@/src/modules/authentication/public";\nimport type { IdentifyPrincipal } from "@/src/composition/identify";\n'
+      ? `import type { IdentityRepository } from "@/src/modules/authentication/public";
+import type { IdentifyCaller } from "@/src/modules/authentication/public";
+import type { IdentifyPrincipal } from "@/src/composition/identify";
+import type { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
+import type { signInWithPassword } from "@/src/modules/authentication/application/use-cases/sign-in.use-case";
+import type { signOut } from "@/src/modules/authentication/application/use-cases/sign-out.use-case";
+import type { recoverAccount } from "@/src/modules/authentication/application/use-cases/recover-account.use-case";
+import type { resetPassword } from "@/src/modules/authentication/application/use-cases/reset-password.use-case";
+import type { createAccountController, recoverAccountController, registerAccountController, resetPasswordController, signInController, signOutController } from "@/src/modules/authentication/interface-adapters/account.controller";
+`
       : ""
   }${
     flags.customers
@@ -738,7 +778,7 @@ export type Registry = {
   clock: ${flags.appointments ? "Clock" : "() => number"};
 ${
     flags.auth
-      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n"
+      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n  registerAccount: ReturnType<typeof registerAccount>;\n  registerCustomer: (input: { email: string; password: string; displayName?: string }) => Promise<{ token: string; identity: { id: string; role: string } }>;\n  signInWithPassword: ReturnType<typeof signInWithPassword>;\n  signOut: ReturnType<typeof signOut>;\n  recoverAccount: ReturnType<typeof recoverAccount>;\n  resetPassword: ReturnType<typeof resetPassword>;\n  createStaffAccount: (principal: { id: string; role: string; workerIds: readonly string[] }, input: { email: string; password: string; role: string; workerId?: string }) => Promise<{ id: string; role: string }>;\n  registerAccountController: ReturnType<typeof registerAccountController>;\n  signInController: ReturnType<typeof signInController>;\n  signOutController: ReturnType<typeof signOutController>;\n  recoverAccountController: ReturnType<typeof recoverAccountController>;\n  resetPasswordController: ReturnType<typeof resetPasswordController>;\n  createAccountController: ReturnType<typeof createAccountController>;\n"
       : ""
   }${
     flags.customers
@@ -788,7 +828,14 @@ import { replaceWorkerHoursController } from "@/src/modules/worker-management/in
 import { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
 ` : ""}${flags.auth ? `import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
 import { identifyPrincipal } from "@/src/composition/identify";
-` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
+import { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
+import { signInWithPassword } from "@/src/modules/authentication/application/use-cases/sign-in.use-case";
+import { signOut } from "@/src/modules/authentication/application/use-cases/sign-out.use-case";
+import { recoverAccount } from "@/src/modules/authentication/application/use-cases/recover-account.use-case";
+import { resetPassword } from "@/src/modules/authentication/application/use-cases/reset-password.use-case";
+import { createAccount } from "@/src/modules/authentication/application/use-cases/create-account.use-case";
+import { createAccountController, recoverAccountController, registerAccountController, resetPasswordController, signInController, signOutController } from "@/src/modules/authentication/interface-adapters/account.controller";
+${flags.customers ? 'import { registerCustomer } from "@/src/composition/register-customer";\n' : ""}${flags.workers ? 'import { createStaffAccount } from "@/src/composition/create-staff-account";\n' : ""}` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
 ` : ""}${flags.customers ? `import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
@@ -805,6 +852,23 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("identifyIdentity").toHigherOrderFunction(identifyCaller, ["identity"]);
   module.bind("identify").toHigherOrderFunction(identifyPrincipal, [${flags.workers ? '"identifyIdentity", "assignments"' : '"identifyIdentity"'}]);
   module.bind("identifyController").toHigherOrderFunction((identify: Registry["identify"]) => identify, ["identify"]);
+  module.bind("registerAccount").toHigherOrderFunction(registerAccount, ["identity", "clock"]);
+  module.bind("registerCustomer").toHigherOrderFunction(${flags.customers ? 'registerCustomer, ["registerAccount", "customers"]' : '(register: Registry["registerAccount"]) => register, ["registerAccount"]'});
+  module.bind("signInWithPassword").toHigherOrderFunction(signInWithPassword, ["identity", "clock"]);
+  module.bind("signOut").toHigherOrderFunction(signOut, ["identity"]);
+  module.bind("recoverAccount").toHigherOrderFunction(recoverAccount, ["identity", "clock"]);
+  module.bind("resetPassword").toHigherOrderFunction(resetPassword, ["identity", "clock"]);
+  module.bind("createStaffAccount").toHigherOrderFunction(${
+    flags.workers
+      ? '(identity: Registry["identity"], assignments: Registry["assignments"]) => createStaffAccount(createAccount(identity), assignments), ["identity", "assignments"]'
+      : '(identity: Registry["identity"]) => createAccount(identity), ["identity"]'
+  });
+  module.bind("registerAccountController").toHigherOrderFunction(registerAccountController, ["registerCustomer"]);
+  module.bind("signInController").toHigherOrderFunction(signInController, ["signInWithPassword"]);
+  module.bind("signOutController").toHigherOrderFunction(signOutController, ["signOut"]);
+  module.bind("recoverAccountController").toHigherOrderFunction(recoverAccountController, ["recoverAccount"]);
+  module.bind("resetPasswordController").toHigherOrderFunction(resetPasswordController, ["resetPassword"]);
+  module.bind("createAccountController").toHigherOrderFunction(createAccountController, ["createStaffAccount"]);
 ` : ""}${flags.customers ? `  module.bind("customers").toValue(adapters.customers!);
   module.bind("getOwnProfile").toHigherOrderFunction(getOwnProfile, ["customers"]);
   module.bind("getProfile").toHigherOrderFunction(getProfile, ["customers"]);
@@ -853,6 +917,7 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
 function emitContainer(flags) {
   return `import { createContainer } from "@evyweb/ioctopus";
 import { connectDatabase, type Database } from "@/src/composition/db/connection";
+import { demoAuthEnabled, validateRuntimeEnv } from "@/src/core/env";
 ${flags.appointments ? `import { MemoryAppointments } from "@/src/modules/appointment-management/infrastructure/memory-appointments.repository";
 import { PostgresAppointments } from "@/src/modules/appointment-management/infrastructure/postgres-appointments.repository";
 import { ComposedBookingCatalog } from "@/src/composition/booking-catalog";
@@ -881,16 +946,17 @@ export type ComposeOptions = Partial<Registry>${
   };
 
 function defaultAdapters() {
+  validateRuntimeEnv();
   const url = process.env.DATABASE_URL;
   if (!url) {
     return {
       config: new MemoryBusinessConfig(barbershop.timeZone),
-${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity(),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
+${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity({ demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
   }
   database = connectDatabase(url);
   return {
     config: new PostgresBusinessConfig(database),
-${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
+${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database, { demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
 }
 
 export function compose(options: ComposeOptions = {}) {
@@ -1015,7 +1081,7 @@ Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and buil
 
 ${
   has(plan, "authentication")
-    ? "Sign in with a local demo token when the UI is present. Tokens are demo credentials, not production secrets.\n"
+    ? "Sign in with email and password. Local demo tokens work when demo authentication is enabled and are not production secrets.\n"
     : "This selection has no authentication module.\n"
 }${
   has(plan, "customer-management")
@@ -1183,6 +1249,7 @@ export function materialize(plan, destination, name) {
     "playwright.config.ts",
     "scripts",
     "UI.md",
+    "PRODUCTION.md",
   ]) {
     copyEntry(source, destination, entry);
   }
