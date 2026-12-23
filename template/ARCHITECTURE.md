@@ -4,7 +4,7 @@ This project is a self-contained Next.js booking application. Paths below are re
 
 ## Modules
 
-The application is a modular monolith. `authentication` owns identity and credentials. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `rails.config.json` records the installed selection.
+The application is a modular monolith. `authentication` owns identity and credentials. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history.
 
 Authentication resolves `{ id, role }`. Composition loads assignments and builds `{ id, role, workerIds }`.
 
@@ -45,13 +45,13 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Administration
 
-1. `PATCH /api/services/:id` updates a service name, duration or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours.
-2. Only an administrator may call these operations. Invalid names, durations or hours return 400 and leave the catalog unchanged.
-3. Existing appointment intervals stay as stored. Hour edits change which future slots availability returns. They do not cancel bookings that now sit outside the new hours.
+1. `PATCH /api/services/:id` updates a service name, duration or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
+2. Only an administrator may change catalog, hours or capability settings. Invalid names, durations, hours or settings return 400 and leave stored state unchanged.
+3. Existing appointment intervals stay as stored. Hour edits change which future slots availability returns. They do not cancel bookings that now sit outside the new hours. Disabling a capability hides the corresponding UI actions and rejects those writes.
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business time-zone row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history with `npm run db:migrate`. Do not rewrite those files.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 

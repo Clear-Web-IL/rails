@@ -9,6 +9,7 @@ import { GET as listWorkers } from "../../app/api/workers/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { GET as session } from "../../app/api/session/route";
+import { GET as readSettings, PATCH as updateSettings } from "../../app/api/settings/route";
 import { setClock } from "../../src/composition/container";
 
 const json = (token?: string) => ({
@@ -366,4 +367,36 @@ it("lets assigned staff cancel within the same cutoff and leaves denied writes u
   );
   expect(cancelled.status).toBe(200);
   expect(await cancelled.json()).toMatchObject({ status: "cancelled" });
+});
+
+it("keeps capability settings public to read and administrator-only to change", async () => {
+  const listed = await readSettings();
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    bookingEnabled: true,
+    cancellationEnabled: true,
+    workerMode: "multiple",
+  });
+  expect(
+    (
+      await updateSettings(
+        new Request("http://localhost/api/settings", {
+          method: "PATCH",
+          headers: json(),
+          body: JSON.stringify({ cancellationEnabled: false }),
+        }),
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await updateSettings(
+        new Request("http://localhost/api/settings", {
+          method: "PATCH",
+          headers: json("local-dana"),
+          body: JSON.stringify({ cancellationEnabled: false }),
+        }),
+      )
+    ).status,
+  ).toBe(403);
 });

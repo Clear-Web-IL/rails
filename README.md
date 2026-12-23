@@ -2,7 +2,7 @@
 
 Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
-This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. Selective generation and runtime capability settings remain planned for Sprint 10; the current generator still copies one full-stack template. The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha.
+This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. The checkout generator resolves module selection and records runtime capability settings. The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha and still copies one full-stack template.
 
 ## Published package
 
@@ -30,13 +30,15 @@ npm run check
 npm start
 ```
 
+The default command still generates the full-stack application. This checkout also accepts `--modules authentication`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Invalid graphs fail before a destination is created.
+
 Open `http://localhost:3000`, sign in with a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
 
 A first booking should take about five minutes on a machine that already has Node.js 24. Most of that time is the dependency install.
 
 ## Development
 
-See the [roadmap](ROADMAP.md) for Sprint 9 checkout status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published authenticated generator. The published package remains `0.1.0-alpha.3`.
+See the [roadmap](ROADMAP.md) for Sprint 10 checkout status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published authenticated generator. The published package remains `0.1.0-alpha.3`.
 
 [Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 

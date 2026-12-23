@@ -20,6 +20,7 @@ export default function BookPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState<Appointment | null>(null);
+  const [bookingEnabled, setBookingEnabled] = useState(true);
 
   useEffect(() => {
     if (principal && principal.role !== "customer") return;
@@ -33,9 +34,13 @@ export default function BookPage() {
         const staff = await api<{ workers: Worker[] }>("/api/workers", {
           token: null,
         });
+        const settings = await api<{ bookingEnabled: boolean }>("/api/settings", {
+          token: null,
+        });
         if (cancelled) return;
         setServices(catalog.services);
         setWorkers(staff.workers);
+        setBookingEnabled(settings.bookingEnabled);
         setServiceId(catalog.services[0]?.id ?? "cut");
         setWorkerId(staff.workers[0]?.id ?? "noa");
         setDate((current) => current || todayInZone(catalog.timeZone));
@@ -92,6 +97,13 @@ export default function BookPage() {
     return <p className="error">Only customers book from this page.</p>;
   }
   if (loading) return <p className="muted">Loading services…</p>;
+  if (!bookingEnabled) {
+    return (
+      <p className="error" data-testid="booking-disabled">
+        Booking is currently disabled.
+      </p>
+    );
+  }
 
   const confirm = async () => {
     if (!slot) return;

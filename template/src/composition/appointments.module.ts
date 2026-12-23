@@ -23,6 +23,7 @@ import { listWorkersController } from "../modules/worker-management/interface-ad
 import { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
 import { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
 import { identifyPrincipal } from "./identify";
+import { updateSettings } from "./update-settings";
 import type { Registry } from "./types";
 
 export function appointmentsModule(
@@ -49,20 +50,53 @@ export function appointmentsModule(
   module.bind("clock").toValue(adapters.clock);
   module
     .bind("book")
-    .toHigherOrderFunction(bookAppointment, ["repository", "catalog"]);
+    .toHigherOrderFunction(
+      (
+        repository: Registry["repository"],
+        catalog: Registry["catalog"],
+        config: Registry["config"],
+      ) => bookAppointment(repository, catalog, undefined, config),
+      ["repository", "catalog", "config"],
+    );
   module
     .bind("availability")
-    .toHigherOrderFunction(listAvailability, ["repository", "catalog"]);
+    .toHigherOrderFunction(
+      (
+        repository: Registry["repository"],
+        catalog: Registry["catalog"],
+        config: Registry["config"],
+      ) => listAvailability(repository, catalog, undefined, config),
+      ["repository", "catalog", "config"],
+    );
   module
     .bind("cancel")
-    .toHigherOrderFunction(cancelAppointment, ["repository", "clock"]);
+    .toHigherOrderFunction(
+      (
+        repository: Registry["repository"],
+        clock: Registry["clock"],
+        config: Registry["config"],
+      ) => cancelAppointment(repository, clock, undefined, config),
+      ["repository", "clock", "config"],
+    );
   module
     .bind("reschedule")
-    .toHigherOrderFunction(rescheduleAppointment, [
-      "repository",
-      "catalog",
-      "clock",
-    ]);
+    .toHigherOrderFunction(
+      (
+        repository: Registry["repository"],
+        catalog: Registry["catalog"],
+        clock: Registry["clock"],
+        config: Registry["config"],
+      ) =>
+        rescheduleAppointment(
+          repository,
+          catalog,
+          clock,
+          undefined,
+          undefined,
+          config,
+        ),
+      ["repository", "catalog", "clock", "config"],
+    );
   module
     .bind("getAppointment")
     .toHigherOrderFunction(getAppointment, ["repository"]);
@@ -75,7 +109,13 @@ export function appointmentsModule(
   module
     .bind("listServices")
     .toHigherOrderFunction(listServices, ["services", "config"]);
-  module.bind("listWorkers").toHigherOrderFunction(listWorkers, ["workers"]);
+  module
+    .bind("listWorkers")
+    .toHigherOrderFunction(
+      (workers: Registry["workers"], config: Registry["config"]) =>
+        listWorkers(workers, config),
+      ["workers", "config"],
+    );
   module
     .bind("updateService")
     .toHigherOrderFunction(updateService, ["services"]);
@@ -129,6 +169,15 @@ export function appointmentsModule(
     .toHigherOrderFunction(
       (identify: Registry["identify"]) => identify,
       ["identify"],
+    );
+  module
+    .bind("updateSettings")
+    .toHigherOrderFunction(updateSettings, ["config"]);
+  module
+    .bind("readSettings")
+    .toHigherOrderFunction(
+      (config: Registry["config"]) => () => config.settings(),
+      ["config"],
     );
   return module;
 }

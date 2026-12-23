@@ -1,6 +1,9 @@
 import type { AppointmentsRepository } from "../src/modules/appointment-management/application/repositories/appointments.repository.interface";
 import type { BookingCatalog } from "../src/modules/appointment-management/application/repositories/booking-catalog.interface";
-import type { BusinessConfig } from "../src/core/config";
+import {
+  defaultSettings,
+  type BusinessConfig,
+} from "../src/core/config";
 import type { Principal } from "../src/modules/authentication/public";
 import type { ServiceRepository } from "../src/modules/service-management/public";
 import { namedWorker } from "../src/modules/worker-management/entities/hours";
@@ -36,6 +39,7 @@ export function catalog(
     getService: async (id) =>
       id === "cut" ? { id: "cut", durationMinutes: 30 } : null,
     getWorker: async (id) => (id === "noa" ? { id: "noa", hours } : null),
+    listWorkers: async () => [{ id: "noa", hours }],
     ...overrides,
   };
 }
@@ -72,6 +76,8 @@ export function config(
 ): BusinessConfig {
   return {
     timeZone: async () => "Asia/Jerusalem",
+    settings: async () => ({ ...defaultSettings }),
+    updateSettings: async (patch) => ({ ...defaultSettings, ...patch }),
     ...overrides,
   };
 }

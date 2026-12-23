@@ -1,32 +1,23 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   resolveSelection,
   validateManifests,
 } from "../../src/core/manifest/graph";
+import { discoverModules } from "../../src/core/manifest/registry";
 
-const shipped = [
-  "authentication",
-  "worker-management",
-  "service-management",
-  "appointment-management",
-].map((id) =>
-  JSON.parse(readFileSync(`src/modules/${id}/module.json`, "utf8")),
-);
+const shipped = discoverModules("src/modules").manifests;
 
 describe("manifest graph", () => {
   it("accepts the shipped acyclic module graph", () => {
     const result = validateManifests(shipped);
     expect(result.ok).toBe(true);
-    expect(result.order).toEqual([
-      "authentication",
-      "service-management",
-      "worker-management",
-      "appointment-management",
-    ]);
+    expect(result.order).toEqual(discoverModules("src/modules").order);
   });
 
   it("resolves appointment management to its declared closure", () => {
+    if (!shipped.some((module) => module.id === "appointment-management")) {
+      return;
+    }
     const result = resolveSelection(shipped, ["appointment-management"]);
     expect(result.ok).toBe(true);
     expect(result.order).toEqual([
@@ -84,6 +75,15 @@ describe("manifest graph", () => {
   });
 
   it("rejects an excluded required dependency", () => {
+    if (!shipped.some((module) => module.id === "appointment-management")) {
+      const result = resolveSelection(
+        [{ id: "authentication", dependencies: [] }],
+        ["authentication"],
+        ["authentication"],
+      );
+      expect(result.ok).toBe(false);
+      return;
+    }
     const result = resolveSelection(
       shipped,
       ["appointment-management"],
@@ -91,5 +91,23 @@ describe("manifest graph", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.errors.map((entry) => entry.code)).toContain("missing");
+  });
+
+  it("resolves a newly added module through the shared resolver", () => {
+    const dependsOnAuth = shipped.some(
+      (module) => module.id === "authentication",
+    );
+    const manifests = [
+      ...shipped,
+      {
+        id: "billing",
+        dependencies: dependsOnAuth ? ["authentication"] : [],
+      },
+    ];
+    const result = resolveSelection(manifests, ["billing"]);
+    expect(result.ok).toBe(true);
+    expect(result.order).toEqual(
+      dependsOnAuth ? ["authentication", "billing"] : ["billing"],
+    );
   });
 });

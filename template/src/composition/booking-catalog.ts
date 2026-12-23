@@ -25,4 +25,9 @@ export class ComposedBookingCatalog implements BookingCatalog {
     const worker = await this.workers.getWorker(id);
     return worker ? { id: worker.id, hours: worker.hours } : null;
   }
+
+  async listWorkers() {
+    const workers = await this.workers.listWorkers();
+    return workers.map((worker) => ({ id: worker.id, hours: worker.hours }));
+  }
 }

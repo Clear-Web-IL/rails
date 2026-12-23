@@ -9,6 +9,7 @@ import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
 import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
 import { PATCH as updateService } from "../../app/api/services/[id]/route";
+import { PATCH as updateSettings } from "../../app/api/settings/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { closeApp, setClock } from "../../src/composition/container";
@@ -577,5 +578,52 @@ if (!url) {
       "2027-01-05T10:30:00.000Z",
     );
     expect(row?.status).toBe("booked");
+  });
+
+  it("keeps stored appointments when capability settings change", async () => {
+    const created = await post("2027-01-05T11:00:00Z");
+    const appointment = await created.json();
+    const before = await countAppointments(database);
+    const updated = await updateSettings(
+      new Request("http://localhost/api/settings", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer local-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          bookingEnabled: false,
+          cancellationEnabled: false,
+        }),
+      }),
+    );
+    expect(updated.status).toBe(200);
+    expect(await countAppointments(database)).toBe(before);
+    const stored = (
+      await database.client`select status from appointments where id = ${appointment.id}`
+    )[0];
+    expect(stored?.status).toBe("booked");
+    const tables = await database.client`
+      select tablename from pg_tables
+      where schemaname = 'public' and tablename = 'appointments'
+    `;
+    expect(tables).toHaveLength(1);
+    const restored = await updateSettings(
+      new Request("http://localhost/api/settings", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer local-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          bookingEnabled: true,
+          cancellationEnabled: true,
+          rescheduleEnabled: true,
+          changeCutoffMinutes: 120,
+          workerMode: "multiple",
+        }),
+      }),
+    );
+    expect(restored.status).toBe(200);
   });
 }

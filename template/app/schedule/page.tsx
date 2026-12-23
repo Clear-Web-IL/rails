@@ -19,6 +19,8 @@ export default function SchedulePage() {
   const [moving, setMoving] = useState<Appointment | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [moveStart, setMoveStart] = useState("");
+  const [cancellationEnabled, setCancellationEnabled] = useState(true);
+  const [rescheduleEnabled, setRescheduleEnabled] = useState(true);
 
   const visibleWorkers = useMemo(() => {
     if (!principal) return [];
@@ -27,12 +29,18 @@ export default function SchedulePage() {
   }, [principal, workers]);
 
   const loadCatalog = async () => {
-    const [catalog, staff] = await Promise.all([
+    const [catalog, staff, settings] = await Promise.all([
       api<{ services: Service[] }>("/api/services", { token: null }),
       api<{ workers: Worker[] }>("/api/workers", { token: null }),
+      api<{ cancellationEnabled: boolean; rescheduleEnabled: boolean }>(
+        "/api/settings",
+        { token: null },
+      ),
     ]);
     setServices(catalog.services);
     setWorkers(staff.workers);
+    setCancellationEnabled(settings.cancellationEnabled);
+    setRescheduleEnabled(settings.rescheduleEnabled);
     return staff.workers;
   };
 
@@ -231,21 +239,25 @@ export default function SchedulePage() {
               <td>
                 {appointment.status === "booked" ? (
                   <div className="row">
-                    <button
-                      type="button"
-                      data-testid={"staff-cancel-" + appointment.id}
-                      onClick={() => cancel(appointment.id)}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      className="secondary"
-                      type="button"
-                      data-testid={"staff-move-" + appointment.id}
-                      onClick={() => openMove(appointment)}
-                    >
-                      Move
-                    </button>
+                    {cancellationEnabled ? (
+                      <button
+                        type="button"
+                        data-testid={"staff-cancel-" + appointment.id}
+                        onClick={() => cancel(appointment.id)}
+                      >
+                        Cancel
+                      </button>
+                    ) : null}
+                    {rescheduleEnabled ? (
+                      <button
+                        className="secondary"
+                        type="button"
+                        data-testid={"staff-move-" + appointment.id}
+                        onClick={() => openMove(appointment)}
+                      >
+                        Move
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </td>

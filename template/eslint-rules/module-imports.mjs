@@ -1,21 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { validateManifests } from "../src/core/manifest/graph.mjs";
+import { join, relative, dirname } from "node:path";
+import { discoverModules } from "../src/core/manifest/registry.mjs";
 
 const modulesRoot = join(process.cwd(), "src/modules");
-
-function loadGraph() {
-  const manifests = readdirSync(modulesRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) =>
-      JSON.parse(
-        readFileSync(join(modulesRoot, entry.name, "module.json"), "utf8"),
-      ),
-    );
-  return validateManifests(manifests);
-}
-
-const graph = loadGraph();
+const graph = discoverModules(modulesRoot);
 const dependencies = new Map(
   graph.modules.map((module) => [module.id, new Set(module.dependencies)]),
 );

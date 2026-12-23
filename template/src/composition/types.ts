@@ -34,6 +34,8 @@ import type { listWorkersController } from "../modules/worker-management/interfa
 import type { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
 import type { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
 import type { IdentifyPrincipal } from "./identify";
+import type { UpdateSettings } from "./update-settings";
+import type { CapabilitySettings } from "../core/config";
 
 export type Registry = {
   repository: AppointmentsRepository;
@@ -69,4 +71,6 @@ export type Registry = {
   updateServiceController: ReturnType<typeof updateServiceController>;
   replaceWorkerHoursController: ReturnType<typeof replaceWorkerHoursController>;
   identifyController: IdentifyPrincipal;
+  updateSettings: UpdateSettings;
+  readSettings: () => Promise<CapabilitySettings>;
 };

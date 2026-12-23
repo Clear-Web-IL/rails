@@ -1,12 +1,12 @@
 # Module-first Clean Architecture
 
-**Status: Sprint 9 extraction is complete in this checkout; not a published release.** The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha. This document remains the target for Sprints 10–11. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
+**Status: Sprint 9 extraction is complete and Sprint 10 selective generation is implemented in this checkout; not a published release.** The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha. This document remains the target for Sprint 11. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
 
 ## Decision and goals
 
 Rails generates one standalone, editable Next.js application: a modular monolith. Business modules are vertical boundaries; each module follows Clean Architecture internally. Module dependency management is a first-class architectural constraint, alongside inward layer dependencies. The generated application must build, run and be maintainable without the generator or its repository. No microservices, per-module databases, separate npm packages or runtime module installation are required.
 
-This checkout extracts Authentication, Worker Management, Service Management and Appointment Management, each with its own layers, public contract, adapters and schema ownership. Composition wires the adapters. The original SQL history, authorization, tests and data remain the preserved baseline. Selective generation still copies the full-stack template until Sprint 10.
+This checkout extracts Authentication, Worker Management, Service Management and Appointment Management, each with its own layers, public contract, adapters and schema ownership. Composition wires the adapters. The original SQL history, authorization, tests and data remain the preserved baseline. The checkout generator now materializes a resolved module graph. The published alpha.3 generator still copies the full-stack template.
 
 ## Target structure
 

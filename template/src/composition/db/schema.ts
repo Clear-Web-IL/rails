@@ -1,4 +1,4 @@
-import { pgTable, text } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 
 export { identities } from "../../modules/authentication/infrastructure/schema";
 export {
@@ -12,4 +12,9 @@ export { appointments } from "../../modules/appointment-management/infrastructur
 export const business = pgTable("business", {
   id: text("id").primaryKey(),
   timeZone: text("time_zone").notNull(),
+  bookingEnabled: boolean("booking_enabled").notNull().default(true),
+  cancellationEnabled: boolean("cancellation_enabled").notNull().default(true),
+  rescheduleEnabled: boolean("reschedule_enabled").notNull().default(true),
+  changeCutoffMinutes: integer("change_cutoff_minutes").notNull().default(120),
+  workerMode: text("worker_mode").notNull().default("multiple"),
 });

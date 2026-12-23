@@ -84,14 +84,11 @@ test("rejects a late cancellation and keeps the original appointment", async ({
       "Content-Type": "application/json",
     },
     data: {
-      hours: [
-        { weekday: 2, startMinute: 540, endMinute: 1020 },
-        { weekday: 3, startMinute: 540, endMinute: 1020 },
-        { weekday: 4, startMinute: 540, endMinute: 1020 },
-        { weekday: 5, startMinute: 540, endMinute: 1020 },
-        { weekday: 6, startMinute: 540, endMinute: 1020 },
-        { weekday, startMinute: 0, endMinute: 24 * 60 },
-      ],
+      hours: [...new Set([2, 3, 4, 5, 6, weekday])].map((day) => ({
+        weekday: day,
+        startMinute: day === weekday ? 0 : 540,
+        endMinute: day === weekday ? 24 * 60 : 1020,
+      })),
     },
   });
 
