@@ -1174,6 +1174,7 @@ export function materialize(plan, destination, name) {
     "eslint.config.mjs",
     "eslint-rules",
     "tsconfig.json",
+    "vitest.config.ts",
     "package.json",
     "package-lock.json",
     "docker-compose.yml",
