@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 11 checkout).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves the Sprint 10 module graph. This checkout also generates Customer Management.
+**Current implementation (Sprint 12 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves the Sprint 10 module graph. This checkout also generates Customer Management and the website foundation.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
@@ -14,7 +14,7 @@ The generator resolves a module graph, then materializes only the resolved modul
 | service-management | Services, durations and authorized catalog edits | authentication |
 | appointment-management | Booking, availability, lifecycle, ownership and schedule queries | authentication, worker-management, service-management |
 
-Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references and declared conflicts. `src/core/manifest/registry.mjs` discovers manifests and reuses that validator. ESLint derives the module list from the same manifests. `rails.config.json` records requested and resolved modules, profile, generator version, source commit, `published: false` and the migration history.
+Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. Manifests may also declare UI routes and navigation. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references, declared conflicts and UI collisions. `composeUi` builds the website contribution set from the resolved manifests. `src/core/manifest/registry.mjs` discovers manifests and reuses that validator. ESLint derives the module list from the same manifests. `rails.config.json` records requested and resolved modules, profile, generator version, source commit, `published: false` and the migration history.
 
 Authentication resolves `{ id, role }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone. Customer Management stores profiles keyed by identity id and does not duplicate credentials or appointment ownership.
 
@@ -22,35 +22,35 @@ Authentication resolves `{ id, role }`. Composition loads staff assignments from
 
 1. `app/api/appointments/route.ts` reads the Bearer token and JSON, resolves the controller and maps results to HTTP 201, 400, 401, 403 or 409.
 2. The identity controller resolves the caller. The booking controller validates the timestamp, service and worker with Zod, converts the start to epoch milliseconds and presents the saved appointment as UTC strings.
-3. The use case checks that the server-resolved principal may book that worker, loads the service and worker through `BookingCatalog`, asks the domain for an interval of that service duration, rejects a time outside the worker's weekly hours and calls the application's repository interface. A customer booking stores that customer's identifier as owner. A rejected reservation becomes a slot conflict.
+3. The use case checks that the server-resolved principal may book that worker, loads the service and worker through `BookingCatalog`, asks the domain for an interval of that service duration, rejects a time outside the worker's weekly hours, rejects a start that is already past according to the injected clock, and calls the application's repository interface. A customer booking stores that customer's identifier as owner. A rejected reservation becomes a slot conflict.
 4. The memory adapter checks the domain overlap predicate for that worker and inserts synchronously in one process. The PostgreSQL adapter serializes writes per worker in a transaction and relies on an exclusion constraint for the same half-open rule. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist. Two workers may hold the same start.
 5. `src/composition/container.ts` selects the memory adapters unless `DATABASE_URL` is set. Composition binds the repositories, clock and function factories. Tests can supply replacement repositories or a frozen clock.
 
 ## Authentication and authorization
 
-Protected routes require `Authorization: Bearer <token>`. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The two-hour cutoff applies to every role.
+Protected routes require `Authorization: Bearer <token>`. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The configured change cutoff applies to every role and defaults to 0 minutes.
 
 Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds }` for a valid token.
 
 ## Availability
 
-1. `app/api/availability/route.ts` reads `serviceId`, `workerId` and local `date`, then maps invalid queries to HTTP 400.
-2. The use case loads the service duration, worker hours, business time zone and that worker's booked appointments.
-3. The domain converts the business time zone, walks a 15-minute grid and keeps slots that fit the duration, weekly hours and existing bookings. Adjacent slots remain available.
+1. `app/api/availability/route.ts` reads `serviceId`, `workerId` and local `date`, then maps invalid queries to HTTP 400. An optional `excludeAppointmentId` is honored only when the Bearer caller is allowed to change that appointment.
+2. The use case loads the service duration, worker hours, business time zone and that worker's booked appointments. When the exclusion is authorized, that appointment is omitted from the conflict check.
+3. The domain converts the business time zone, walks a 15-minute grid and keeps slots that fit the duration, weekly hours and existing bookings, and that have not already started. Adjacent slots remain available.
 
 ## Cancellation and rescheduling
 
 1. `app/api/appointments/[id]/cancel/route.ts` and `app/api/appointments/[id]/route.ts` read the appointment identifier and map unknown, unauthorized, rejected and conflicting changes to HTTP 404, 403 or 409.
-2. The use cases load the appointment, apply the access rule, ask the domain whether the injected clock is still at least two hours before the start, and persist the change. Rescheduling reuses the stored duration and the same working-hours rule as booking.
+2. The use cases load the appointment, apply the access rule, ask the domain whether the injected clock is still within the configured cutoff before the start, and persist the change. Rescheduling reuses the stored duration, the same working-hours rule as booking, and the same future-start rule. After the cutoff the browser hides cancel, reschedule and move actions and explains why.
 3. Cancellation marks the appointment cancelled. Rescheduling updates the interval in one write. A conflict, denial or policy rejection leaves the original row unchanged. Cancelled rows no longer occupy the worker's schedule.
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql` and `drizzle/0005_customers.sql`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql` and `drizzle/0008_cutoff_default.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 
-Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. The sign-in page stores the token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is role-specific, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority.
+Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. Public pages use `app/(site)`. Customer pages use `app/(customer)`. Staff and administrator pages use `app/(staff)`. The sign-in page stores the token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is composed from resolved module manifests, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority. Backend-only generation omits the website shell. See `template/UI.md`.
 
 ## Allowed local imports
 

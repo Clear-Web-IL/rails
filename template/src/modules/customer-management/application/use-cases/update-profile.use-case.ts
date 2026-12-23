@@ -2,14 +2,14 @@ import {
   Forbidden,
   InvalidBooking,
   UnknownCustomer,
-} from "../../../../core/errors";
-import type { Principal } from "../../../authentication/public";
-import { canReadProfile } from "../../entities/access";
-import { namedProfile } from "../../entities/profile";
+} from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
+import { canReadProfile } from "@/src/modules/customer-management/entities/access";
+import { namedProfile } from "@/src/modules/customer-management/entities/profile";
 import type {
   CustomerRepository,
   CustomerUpdate,
-} from "../repositories/customer.repository.interface";
+} from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
 
 export const updateProfile =
   (customers: CustomerRepository) =>

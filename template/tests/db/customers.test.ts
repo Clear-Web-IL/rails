@@ -3,13 +3,13 @@ import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { GET as getOwn, PATCH as updateOwn } from "../../app/api/customers/me/route";
 import { GET as getCustomer } from "../../app/api/customers/[id]/route";
-import { closeApp } from "../../src/composition/container";
-import { seedBarbershop } from "../../src/composition/seed";
+import { closeApp } from "@/src/composition/container";
+import { seedBarbershop } from "@/src/composition/seed";
 import {
   connectDatabase,
   type Database,
-} from "../../src/composition/db/connection";
-import { PostgresCustomers } from "../../src/modules/customer-management/infrastructure/postgres-customer.repository";
+} from "@/src/composition/db/connection";
+import { PostgresCustomers } from "@/src/modules/customer-management/infrastructure/postgres-customer.repository";
 
 const url = process.env.DATABASE_URL;
 const migrationsFolder = join(process.cwd(), "drizzle");

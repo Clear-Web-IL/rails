@@ -1,11 +1,11 @@
 import { createModule } from "@evyweb/ioctopus";
-import { getOwnProfile, getProfile } from "../application/use-cases/get-profile.use-case";
-import { listProfiles } from "../application/use-cases/list-profiles.use-case";
-import { updateProfile } from "../application/use-cases/update-profile.use-case";
-import type { CustomerRepository } from "../application/repositories/customer.repository.interface";
-import { getOwnProfileController, getProfileController } from "../interface-adapters/get-profile.controller";
-import { listProfilesController } from "../interface-adapters/list-profiles.controller";
-import { updateProfileController } from "../interface-adapters/update-profile.controller";
+import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
+import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
+import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
+import { getOwnProfileController, getProfileController } from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
+import { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
+import { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
 
 export type CustomerRegistry = {
   customers: CustomerRepository;

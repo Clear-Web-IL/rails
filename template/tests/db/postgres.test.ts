@@ -12,17 +12,17 @@ import { PATCH as updateService } from "../../app/api/services/[id]/route";
 import { PATCH as updateSettings } from "../../app/api/settings/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
-import { closeApp, setClock } from "../../src/composition/container";
-import { appointmentInterval } from "../../src/modules/appointment-management/entities/appointment";
-import { seedBarbershop } from "../../src/composition/seed";
+import { closeApp, setClock } from "@/src/composition/container";
+import { appointmentInterval } from "@/src/modules/appointment-management/entities/appointment";
+import { seedBarbershop } from "@/src/composition/seed";
 import {
   connectDatabase,
   type Database,
-} from "../../src/composition/db/connection";
-import { PostgresAppointments } from "../../src/modules/appointment-management/infrastructure/postgres-appointments.repository";
-import { PostgresIdentity } from "../../src/modules/authentication/infrastructure/postgres-identity.repository";
-import { PostgresServices } from "../../src/modules/service-management/infrastructure/postgres-service.repository";
-import { PostgresAssignments } from "../../src/modules/worker-management/infrastructure/postgres-assignment.repository";
+} from "@/src/composition/db/connection";
+import { PostgresAppointments } from "@/src/modules/appointment-management/infrastructure/postgres-appointments.repository";
+import { PostgresIdentity } from "@/src/modules/authentication/infrastructure/postgres-identity.repository";
+import { PostgresServices } from "@/src/modules/service-management/infrastructure/postgres-service.repository";
+import { PostgresAssignments } from "@/src/modules/worker-management/infrastructure/postgres-assignment.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -90,8 +90,10 @@ if (!url) {
 
   beforeEach(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
+    await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     setClock(() => Date.parse("2027-01-04T10:00:00Z"));
@@ -99,8 +101,10 @@ if (!url) {
 
   afterAll(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
+    await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     await closeApp();
@@ -350,7 +354,7 @@ if (!url) {
     expect((await post("2027-01-05T10:00:00Z")).status).toBe(201);
 
     const late = await (await post("2027-01-05T11:00:00Z")).json();
-    setClock(() => Date.parse("2027-01-05T09:00:00.001Z"));
+    setClock(() => Date.parse("2027-01-05T11:00:00.001Z"));
     expect(
       (
         await cancel(
@@ -619,7 +623,7 @@ if (!url) {
           bookingEnabled: true,
           cancellationEnabled: true,
           rescheduleEnabled: true,
-          changeCutoffMinutes: 120,
+          changeCutoffMinutes: 0,
           workerMode: "multiple",
         }),
       }),

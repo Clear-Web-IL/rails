@@ -1,4 +1,22 @@
 {
   "id": "authentication",
-  "dependencies": []
+  "dependencies": [],
+  "ui": {
+    "routes": [
+      {
+        "path": "/sign-in",
+        "file": "app/(site)/sign-in/page.tsx",
+        "area": "public"
+      }
+    ],
+    "nav": [
+      {
+        "href": "/sign-in",
+        "label": "signIn",
+        "area": "public",
+        "roles": ["anonymous"]
+      }
+    ],
+    "assets": []
+  }
 }

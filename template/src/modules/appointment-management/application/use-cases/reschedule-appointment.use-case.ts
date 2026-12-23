@@ -1,24 +1,25 @@
 import {
   appointmentInterval,
   type Interval,
-} from "../../entities/appointment";
+} from "@/src/modules/appointment-management/entities/appointment";
 import {
   ChangeRejected,
   Forbidden,
   InvalidBooking,
+  PastStart,
   SlotTaken,
   UnknownAppointment,
-} from "../../../../core/errors";
-import { appointmentAccess } from "../../entities/access";
-import { fitsWorkingHours } from "../../entities/calendar";
-import { canChange } from "../../entities/lifecycle";
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+} from "@/src/core/errors";
+import { appointmentAccess } from "@/src/modules/appointment-management/entities/access";
+import { fitsWorkingHours, startsInFuture } from "@/src/modules/appointment-management/entities/calendar";
+import { canChange } from "@/src/modules/appointment-management/entities/lifecycle";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../../../../core/config";
+} from "@/src/core/config";
 
 type Clock = () => number;
 
@@ -64,6 +65,9 @@ export const rescheduleAppointment =
     const timeZone = await catalog.timeZone();
     if (!fitsWorkingHours(moved, worker.hours, timeZone)) {
       throw new InvalidBooking();
+    }
+    if (!startsInFuture(moved.start, clock())) {
+      throw new PastStart();
     }
     const updated = await repository.reschedule(id, moved);
     if (!updated) throw new SlotTaken();

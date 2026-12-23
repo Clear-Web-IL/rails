@@ -1,4 +1,4 @@
-import type { Hours } from "../../../worker-management/public";
+import type { Hours } from "@/src/modules/worker-management/public";
 
 export type BookableService = Readonly<{
   id: string;

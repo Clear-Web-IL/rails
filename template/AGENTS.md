@@ -6,7 +6,7 @@ This directory is a standalone booking application. Read [ARCHITECTURE.md](ARCHI
 
 Use Node.js 24 and npm. Dependencies are installed during generation. From this directory run `npm run check` to type-check, test, lint and build. Run `npm run dev` for development or `npm start` for the built application. If `node_modules` is missing, run `npm ci` first. Print a future working example with `node scripts/example-slot.mjs`. Frozen-clock tests may keep fixed January 2027 fixtures.
 
-Before handing off changes, run `npm run check` again. For UI changes also run `npm run test:browser`. Follow the booking request in [README.md](README.md) when you need to exercise the API. Keep the default app runnable without Docker. When `DATABASE_URL` is set, run `npm run db:migrate` and `npm run test:db` as well.
+Before handing off changes, run `npm run check`. For UI changes also run `npm run test:browser`. When persistence, schema or migrations change, run `npm run db:migrate` and `npm run test:db`. Follow the booking request in [README.md](README.md) when you need to exercise the API. Keep the default app runnable without Docker. This application does not run generator pack checks. After the matching checks pass, stop. Keep presentation free of business rules. Compose routes and navigation from module manifests. See [UI.md](UI.md).
 
 ## Booking flow
 

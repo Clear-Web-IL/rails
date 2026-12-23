@@ -1,5 +1,5 @@
-import { Unauthenticated } from "../../../../core/errors";
-import type { IdentityRepository } from "../repositories/identity.repository.interface";
+import { Unauthenticated } from "@/src/core/errors";
+import type { IdentityRepository } from "@/src/modules/authentication/application/repositories/identity.repository.interface";
 
 export const identifyCaller =
   (identities: IdentityRepository) => async (token: string | null) => {

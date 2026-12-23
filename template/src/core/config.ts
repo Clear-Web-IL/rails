@@ -12,7 +12,7 @@ export const defaultSettings: CapabilitySettings = {
   bookingEnabled: true,
   cancellationEnabled: true,
   rescheduleEnabled: true,
-  changeCutoffMinutes: 120,
+  changeCutoffMinutes: 0,
   workerMode: "multiple",
 };
 

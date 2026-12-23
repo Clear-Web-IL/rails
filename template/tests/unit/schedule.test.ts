@@ -1,19 +1,20 @@
 import { expect, it } from "vitest";
-import { appointmentInterval, overlaps } from "../../src/modules/appointment-management/entities/appointment";
+import { appointmentInterval, overlaps } from "@/src/modules/appointment-management/entities/appointment";
 import {
   assertLocalDate,
   availableSlots,
   fitsWorkingHours,
+  startsInFuture,
   localDayBounds,
   localMinuteToUtc,
   zonedClock,
-} from "../../src/modules/appointment-management/entities/calendar";
-import { namedService, serviceDuration } from "../../src/modules/service-management/entities/service";
+} from "@/src/modules/appointment-management/entities/calendar";
+import { namedService, serviceDuration } from "@/src/modules/service-management/entities/service";
 import {
   assertHours,
   namedWorker,
   weeklyHours,
-} from "../../src/modules/worker-management/entities/hours";
+} from "@/src/modules/worker-management/entities/hours";
 
 const zone = "Asia/Jerusalem";
 const tuesday = "2027-01-05";
@@ -105,6 +106,70 @@ it("rejects duplicate weekdays and builds inclusive local day bounds", () => {
   expect(() => localDayBounds("2027-01-06", "2027-01-05", zone)).toThrow(
     RangeError,
   );
+});
+
+it("keeps a start that is exactly now and drops earlier starts", () => {
+  const noon = localMinuteToUtc(tuesday, 12 * 60, zone);
+  expect(startsInFuture(noon, noon)).toBe(true);
+  expect(startsInFuture(noon - 1, noon)).toBe(false);
+  const slots = availableSlots({
+    date: tuesday,
+    durationMinutes: 30,
+    hours: noaHours,
+    timeZone: zone,
+    booked: [],
+    now: noon,
+  });
+  const starts = slots.map((slot) => slot.start);
+  expect(starts).not.toContain(localMinuteToUtc(tuesday, 9 * 60, zone));
+  expect(starts).toContain(noon);
+  expect(
+    availableSlots({
+      date: "2027-01-04",
+      durationMinutes: 30,
+      hours: [{ weekday: 1, startMinute: 9 * 60, endMinute: 17 * 60 }],
+      timeZone: zone,
+      booked: [],
+      now: noon,
+    }),
+  ).toEqual([]);
+});
+
+it("keeps local slot times across midnight and daylight-saving transitions", () => {
+  const spring = "2026-03-27";
+  const beforeGap = localMinuteToUtc(spring, 1 * 60 + 30, zone);
+  const afterGap = localMinuteToUtc(spring, 3 * 60 + 30, zone);
+  expect(zonedClock(beforeGap, zone)).toMatchObject({
+    date: spring,
+    hour: 1,
+    clockMinute: 30,
+  });
+  expect(zonedClock(afterGap, zone)).toMatchObject({
+    date: spring,
+    hour: 3,
+    clockMinute: 30,
+  });
+  expect(afterGap - beforeGap).toBe(60 * 60_000);
+
+  const autumn = "2026-10-25";
+  const firstOne = localMinuteToUtc(autumn, 1 * 60, zone);
+  expect(zonedClock(firstOne, zone).hour).toBe(1);
+
+  const midnight = localMinuteToUtc("2027-01-06", 0, zone);
+  expect(zonedClock(midnight, zone)).toMatchObject({
+    date: "2027-01-06",
+    hour: 0,
+    minute: 0,
+  });
+  const previousEvening = availableSlots({
+    date: tuesday,
+    durationMinutes: 30,
+    hours: noaHours,
+    timeZone: zone,
+    booked: [],
+    now: midnight,
+  });
+  expect(previousEvening).toEqual([]);
 });
 
 it("rejects impossible local dates", () => {

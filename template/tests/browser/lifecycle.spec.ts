@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { chooseSlot, dayLabel, futureSlot, signIn, signOut } from "./helpers";
+import {
+  chooseSlot,
+  confirmCancel,
+  dayLabel,
+  dismissCancel,
+  futureSlot,
+  signIn,
+  signOut,
+} from "./helpers";
 
 const slot = futureSlot({ weekday: 3 });
 
@@ -12,11 +20,11 @@ test("cancels and reschedules a customer appointment and hides it from another c
   await page.getByTestId("confirm-booking").click();
   await expect(page.getByTestId("booking-confirmed")).toBeVisible();
 
-  await page.getByRole("link", { name: "My appointments" }).click();
+  await page.getByRole("link", { name: /My appointments|התורים שלי/ }).click();
   const card = page.locator("article[data-testid^='appointment-']").filter({
     hasText: dayLabel(slot.start),
   }).first();
-  await expect(card).toContainText("booked");
+  await expect(card).toContainText("Booked");
   await expect(card).toContainText(slot.localStart);
   const testId = await card.getAttribute("data-testid");
   const id = testId?.replace("appointment-", "") ?? "";
@@ -60,10 +68,14 @@ test("cancels and reschedules a customer appointment and hides it from another c
 
   await signOut(page);
   await signIn(page, "local-dana");
-  await page.getByRole("link", { name: "My appointments" }).click();
-  await page.getByTestId("cancel-" + id).click();
+  await page.getByRole("link", { name: /My appointments|התורים שלי/ }).click();
+  await dismissCancel(page, "cancel-" + id);
   await expect(page.getByTestId("appointment-status-" + id)).toContainText(
-    "cancelled",
+    "Booked",
+  );
+  await confirmCancel(page, "cancel-" + id);
+  await expect(page.getByTestId("appointment-status-" + id)).toContainText(
+    "Cancelled",
   );
 
   const freed = await page.request.get(
@@ -78,6 +90,13 @@ test("rejects a late cancellation and keeps the original appointment", async ({
 }) => {
   const weekday = jerusalemWeekday(new Date());
   const soon = soonSlot();
+  await page.request.patch("/api/settings", {
+    headers: {
+      Authorization: "Bearer local-admin",
+      "Content-Type": "application/json",
+    },
+    data: { changeCutoffMinutes: 120 },
+  });
   await page.request.put("/api/workers/noa/hours", {
     headers: {
       Authorization: "Bearer local-admin",
@@ -102,27 +121,47 @@ test("rejects a late cancellation and keeps the original appointment", async ({
   expect(created.status()).toBe(201);
   const appointment = await created.json();
 
-  await signIn(page, "local-dana");
-  await page.goto("/appointments");
-  await page.getByTestId("cancel-" + appointment.id).click();
-  await expect(page.getByTestId("appointments-error")).toBeVisible();
-  await expect(
-    page.getByTestId("appointment-status-" + appointment.id),
-  ).toContainText("booked");
-
-  await page.request.put("/api/workers/noa/hours", {
-    headers: {
-      Authorization: "Bearer local-admin",
-      "Content-Type": "application/json",
-    },
-    data: {
-      hours: [2, 3, 4, 5, 6].map((day) => ({
-        weekday: day,
-        startMinute: 540,
-        endMinute: 1020,
-      })),
-    },
-  });
+  try {
+    await signIn(page, "local-dana");
+    await page.goto("/appointments");
+    await expect(page.getByTestId("cancel-" + appointment.id)).toHaveCount(0);
+    await expect(
+      page.getByTestId("change-closed-" + appointment.id),
+    ).toBeVisible();
+    const rejected = await page.request.post(
+      "/api/appointments/" + appointment.id + "/cancel",
+      { headers: { Authorization: "Bearer local-dana" } },
+    );
+    expect(rejected.status()).toBe(409);
+    await expect(
+      page.getByTestId("appointment-status-" + appointment.id),
+    ).toContainText("Booked");
+  } finally {
+    await page.request.patch("/api/settings", {
+      headers: {
+        Authorization: "Bearer local-admin",
+        "Content-Type": "application/json",
+      },
+      data: { changeCutoffMinutes: 0 },
+    });
+    await page.request.post(
+      "/api/appointments/" + appointment.id + "/cancel",
+      { headers: { Authorization: "Bearer local-admin" } },
+    );
+    await page.request.put("/api/workers/noa/hours", {
+      headers: {
+        Authorization: "Bearer local-admin",
+        "Content-Type": "application/json",
+      },
+      data: {
+        hours: [2, 3, 4, 5, 6].map((day) => ({
+          weekday: day,
+          startMinute: 540,
+          endMinute: 1020,
+        })),
+      },
+    });
+  }
 });
 
 function jerusalemWeekday(now: Date) {

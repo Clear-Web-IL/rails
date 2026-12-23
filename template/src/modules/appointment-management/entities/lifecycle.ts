@@ -1,6 +1,6 @@
-import type { Appointment } from "./appointment";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
 
-export const changeCutoffMs = 2 * 60 * 60 * 1000;
+export const changeCutoffMs = 0;
 
 export function canChange(
   appointment: Appointment,

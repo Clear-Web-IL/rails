@@ -164,7 +164,7 @@ export default [
         {
           patterns: [
             {
-              regex: "^[^.]",
+              regex: "^(?!\\.|@/src/)",
               message:
                 "Core code imports only local domain and application files.",
             },

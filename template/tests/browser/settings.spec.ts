@@ -5,7 +5,7 @@ const defaults = {
   bookingEnabled: true,
   cancellationEnabled: true,
   rescheduleEnabled: true,
-  changeCutoffMinutes: 120,
+  changeCutoffMinutes: 0,
   workerMode: "multiple",
 };
 
@@ -54,7 +54,7 @@ test("lets an administrator disable booking and hides cancel when cancellation i
     await page.goto("/appointments");
     await expect(
       page.getByTestId("appointment-status-" + appointment.id),
-    ).toContainText("booked");
+    ).toContainText("Booked");
     await expect(page.getByTestId("cancel-" + appointment.id)).toHaveCount(0);
     await expect(page.getByTestId("reschedule-" + appointment.id)).toBeVisible();
   } finally {

@@ -1,18 +1,23 @@
-import { InvalidBooking } from "../../../../core/errors";
-import type { Interval } from "../../entities/appointment";
-import { availableSlots } from "../../entities/calendar";
-import type { Hours } from "../../../worker-management/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../repositories/booking-catalog.interface";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Interval } from "@/src/modules/appointment-management/entities/appointment";
+import { appointmentAccess } from "@/src/modules/appointment-management/entities/access";
+import { availableSlots } from "@/src/modules/appointment-management/entities/calendar";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { Hours } from "@/src/modules/worker-management/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../../../../core/config";
+} from "@/src/core/config";
+
+type Clock = () => number;
 
 export type AvailabilityRequest = {
   serviceId: string;
   workerId: string;
   date: string;
+  excludeAppointmentId?: string;
 };
 
 type SlotFinder = (input: {
@@ -21,6 +26,7 @@ type SlotFinder = (input: {
   hours: readonly Hours[];
   timeZone: string;
   booked: readonly Interval[];
+  now?: number;
 }) => Interval[];
 
 export const listAvailability =
@@ -29,8 +35,9 @@ export const listAvailability =
     catalog: BookingCatalog,
     slots: SlotFinder = availableSlots,
     config?: BusinessConfig,
+    clock?: Clock,
   ) =>
-  async (request: AvailabilityRequest) => {
+  async (request: AvailabilityRequest, principal?: Principal | null) => {
     const settings = config ? await config.settings() : defaultSettings;
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
@@ -43,12 +50,23 @@ export const listAvailability =
     }
     try {
       const booked = await repository.list(worker.id);
+      const excluded =
+        request.excludeAppointmentId && principal
+          ? booked.find((item) => item.id === request.excludeAppointmentId)
+          : undefined;
+      const visible =
+        principal &&
+        excluded &&
+        appointmentAccess(principal, excluded) === "allow"
+          ? booked.filter((item) => item.id !== excluded.id)
+          : booked;
       return slots({
         date: request.date,
         durationMinutes: service.durationMinutes,
         hours: worker.hours,
         timeZone: await catalog.timeZone(),
-        booked,
+        booked: visible,
+        ...(clock ? { now: clock() } : {}),
       });
     } catch (error) {
       if (error instanceof RangeError) throw new InvalidBooking();

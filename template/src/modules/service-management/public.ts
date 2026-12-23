@@ -1,5 +1,5 @@
-export type { Service } from "./entities/service";
+export type { Service, ServiceNames } from "@/src/modules/service-management/entities/service";
 export type {
   ServiceRepository,
   ServiceUpdate,
-} from "./application/repositories/service.repository.interface";
+} from "@/src/modules/service-management/application/repositories/service.repository.interface";

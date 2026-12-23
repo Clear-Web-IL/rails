@@ -2,12 +2,13 @@ import {
   ChangeRejected,
   Forbidden,
   InvalidBooking,
+  PastStart,
   SlotTaken,
   Unauthenticated,
   UnknownAppointment,
   UnknownCatalog,
   UnknownCustomer,
-} from "../../src/core/errors";
+} from "@/src/core/errors";
 
 export function errorResponse(
   error: unknown,
@@ -18,6 +19,11 @@ export function errorResponse(
     return Response.json({ error: "Unauthenticated" }, { status: 401 });
   if (error instanceof Forbidden)
     return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (error instanceof PastStart)
+    return Response.json(
+      { error: "That time has already passed." },
+      { status: 400 },
+    );
   if (error instanceof InvalidBooking)
     return Response.json({ error: invalidMessage }, { status: 400 });
   if (error instanceof UnknownAppointment)

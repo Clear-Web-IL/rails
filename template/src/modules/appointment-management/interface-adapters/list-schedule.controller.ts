@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { ListSchedule } from "../application/use-cases/list-schedule.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Appointment } from "../entities/appointment";
-import type { Principal } from "../../authentication/public";
+import type { ListSchedule } from "@/src/modules/appointment-management/application/use-cases/list-schedule.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const input = z.object({
   workerId: z.string().min(1),

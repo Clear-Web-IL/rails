@@ -16,6 +16,7 @@ test("books a customer appointment and shows it on the staff schedule", async ({
   await expect(page.getByTestId("booking-confirmed")).toContainText(
     slot.localStart,
   );
+  await expect(page.getByTestId("booking-confirmed")).toContainText("Noa");
 
   await signOut(page);
   await signIn(page, "local-noa");
@@ -23,7 +24,7 @@ test("books a customer appointment and shows it on the staff schedule", async ({
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("staff-schedule")).toContainText("Cut");
   await expect(page.getByTestId("staff-schedule")).toContainText(slot.localStart);
-  await expect(page.getByTestId("staff-schedule")).toContainText("dana");
+  await expect(page.getByTestId("staff-schedule")).toContainText("Dana");
 });
 
 test("recovers when a slot is taken during checkout", async ({ page }) => {

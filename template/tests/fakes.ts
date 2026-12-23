@@ -1,13 +1,14 @@
-import type { AppointmentsRepository } from "../src/modules/appointment-management/application/repositories/appointments.repository.interface";
-import type { BookingCatalog } from "../src/modules/appointment-management/application/repositories/booking-catalog.interface";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
+import type { BookingCatalog } from "@/src/modules/appointment-management/application/repositories/booking-catalog.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../src/core/config";
-import type { Principal } from "../src/modules/authentication/public";
-import type { ServiceRepository } from "../src/modules/service-management/public";
-import { namedWorker } from "../src/modules/worker-management/entities/hours";
-import type { WorkerRepository } from "../src/modules/worker-management/public";
+} from "@/src/core/config";
+import type { Principal } from "@/src/modules/authentication/public";
+import { namedService } from "@/src/modules/service-management/entities/service";
+import type { ServiceRepository } from "@/src/modules/service-management/public";
+import { namedWorker } from "@/src/modules/worker-management/entities/hours";
+import type { WorkerRepository } from "@/src/modules/worker-management/public";
 
 export const dana: Principal = { id: "dana", role: "customer", workerIds: [] };
 export const yael: Principal = { id: "yael", role: "customer", workerIds: [] };
@@ -49,10 +50,10 @@ export function services(
 ): ServiceRepository {
   return {
     listServices: async () => [
-      { id: "cut", name: "Cut", durationMinutes: 30 },
+      namedService("cut", "Cut", 30, { he: "תספורת" }),
     ],
     getService: async (id) =>
-      id === "cut" ? { id: "cut", name: "Cut", durationMinutes: 30 } : null,
+      id === "cut" ? namedService("cut", "Cut", 30, { he: "תספורת" }) : null,
     updateService: async () => null,
     updateServiceDuration: async () => null,
     ...overrides,
@@ -66,6 +67,7 @@ export function workers(
     listWorkers: async () => [namedWorker("noa", "Noa", hours)],
     getWorker: async (id) =>
       id === "noa" ? namedWorker("noa", "Noa", hours) : null,
+    updateWorker: async () => null,
     replaceWorkerHours: async () => null,
     ...overrides,
   };

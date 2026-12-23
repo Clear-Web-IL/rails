@@ -1,11 +1,11 @@
-export type { CustomerProfile } from "./entities/profile";
-export { namedProfile } from "./entities/profile";
+export type { CustomerProfile } from "@/src/modules/customer-management/entities/profile";
+export { namedProfile } from "@/src/modules/customer-management/entities/profile";
 export {
   canListProfiles,
   canReadOwnProfile,
   canReadProfile,
-} from "./entities/access";
+} from "@/src/modules/customer-management/entities/access";
 export type {
   CustomerRepository,
   CustomerUpdate,
-} from "./application/repositories/customer.repository.interface";
+} from "@/src/modules/customer-management/application/repositories/customer.repository.interface";

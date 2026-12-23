@@ -1,7 +1,8 @@
-import type { Service } from "../../entities/service";
+import type { Service, ServiceNames } from "@/src/modules/service-management/entities/service";
 
 export type ServiceUpdate = {
   readonly name?: string;
+  readonly names?: Partial<ServiceNames>;
   readonly durationMinutes?: number;
 };
 

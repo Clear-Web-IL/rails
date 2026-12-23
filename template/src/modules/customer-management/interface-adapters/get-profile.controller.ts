@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { InvalidBooking } from "../../../core/errors";
-import type { Principal } from "../../authentication/public";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
 import type {
   GetOwnProfile,
   GetProfile,
-} from "../application/use-cases/get-profile.use-case";
+} from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 
 export const getOwnProfileController =
   (getOwn: GetOwnProfile) => async (principal: Principal) => getOwn(principal);

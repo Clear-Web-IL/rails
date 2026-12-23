@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { ReplaceWorkerHours } from "../application/use-cases/replace-worker-hours.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Principal } from "../../authentication/public";
+import type { ReplaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const hours = z.object({
   weekday: z.union([

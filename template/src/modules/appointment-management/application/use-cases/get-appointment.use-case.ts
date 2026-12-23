@@ -1,10 +1,10 @@
 import {
   Forbidden,
   UnknownAppointment,
-} from "../../../../core/errors";
-import { appointmentAccess } from "../../entities/access";
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
+} from "@/src/core/errors";
+import { appointmentAccess } from "@/src/modules/appointment-management/entities/access";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
 
 export const getAppointment =
   (repository: AppointmentsRepository) =>

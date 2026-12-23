@@ -1,5 +1,5 @@
-import type { Principal } from "../../authentication/public";
-import type { Appointment } from "./appointment";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
 
 export function bookingOwner(principal: Principal): string | null {
   return principal.role === "customer" ? principal.id : null;

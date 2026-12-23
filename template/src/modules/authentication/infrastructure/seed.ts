@@ -1,4 +1,4 @@
-import type { Identity } from "../entities/principal";
+import type { Identity } from "@/src/modules/authentication/entities/principal";
 
 export const localTokens = {
   dana: "local-dana",

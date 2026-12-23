@@ -12,7 +12,7 @@ Authentication resolves `{ id, role }`. Composition loads assignments and builds
 
 1. `app/api/appointments/route.ts` reads the Bearer token and JSON, resolves the caller, then maps results to HTTP 201, 400, 401, 403 or 409.
 2. `src/modules/authentication/interface-adapters/identify-caller.controller.ts` asks the identify use case for an identity. Composition adds worker assignments. `src/modules/appointment-management/interface-adapters/book-appointment.controller.ts` validates the timestamp, service and worker with Zod, converts the start to epoch milliseconds and presents the saved appointment as UTC strings.
-3. `src/modules/appointment-management/application/use-cases/book-appointment.use-case.ts` checks that the principal may book that worker, loads the service duration and worker hours through `BookingCatalog`, asks the domain for the interval, rejects a time outside those hours and calls the application's repository interface. Customer bookings store the authenticated customer as `ownerId`. Staff bookings stay ownerless. A rejected reservation becomes a slot conflict.
+3. `src/modules/appointment-management/application/use-cases/book-appointment.use-case.ts` checks that the principal may book that worker, loads the service duration and worker hours through `BookingCatalog`, asks the domain for the interval, rejects a time outside those hours, rejects a start that has already passed, and calls the application's repository interface. Customer bookings store the authenticated customer as `ownerId`. Staff bookings stay ownerless. A rejected reservation becomes a slot conflict.
 4. `src/modules/appointment-management/entities/appointment.ts` builds the half-open interval from the service duration and decides whether two intervals overlap. `src/modules/worker-management/entities/hours.ts` validates weekly hours. `src/modules/appointment-management/entities/calendar.ts` converts the business time zone, checks weekly hours and lists available slots. `src/modules/appointment-management/entities/lifecycle.ts` decides whether a booked appointment can still change. `src/modules/appointment-management/entities/access.ts` decides booking, ownership and schedule rights. `src/modules/authentication/entities/principal.ts` decides administration rights. `src/core/errors.ts` defines invalid-booking, slot-taken, unknown-appointment, change-rejected, unauthenticated, forbidden and unknown-catalog errors.
 5. `src/modules/appointment-management/infrastructure/memory-appointments.repository.ts` checks the domain overlap predicate for one worker and inserts synchronously in one process. `src/modules/appointment-management/infrastructure/postgres-appointments.repository.ts` inserts inside a transaction and treats an exclusion-constraint conflict as a taken slot. Intervals include their start and exclude their end, so 10:00 and 10:30 can coexist. Two workers may hold the same start.
 6. `src/composition/container.ts` uses the memory adapters unless `DATABASE_URL` is set. Composition binds the repositories, clock and function factories. Tests can supply replacement repositories or a frozen clock.
@@ -25,10 +25,10 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Availability
 
-1. `app/api/availability/route.ts` reads `serviceId`, `workerId` and local `date`.
+1. `app/api/availability/route.ts` reads `serviceId`, `workerId` and local `date`. An optional `excludeAppointmentId` is honored only when the Bearer caller is allowed to change that appointment.
 2. `src/modules/appointment-management/interface-adapters/list-availability.controller.ts` validates the query.
-3. `src/modules/appointment-management/application/use-cases/list-availability.use-case.ts` loads the catalog, that worker's bookings and asks the domain for slots.
-4. The domain returns only intervals that fit the service duration, weekly hours and existing bookings.
+3. `src/modules/appointment-management/application/use-cases/list-availability.use-case.ts` loads the catalog, that worker's bookings and asks the domain for slots. An authorized exclusion omits the appointment being moved from the conflict check.
+4. The domain returns only intervals that fit the service duration, weekly hours and existing bookings, and that start at or after the current time.
 
 ## Appointment queries and staff schedules
 
@@ -40,7 +40,7 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 1. `app/api/appointments/[id]/cancel/route.ts` cancels by identifier. `app/api/appointments/[id]/route.ts` moves a booked appointment to a new start.
 2. The controllers validate the identifier and, for a move, the timestamp.
-3. The use cases load the appointment, apply the access rule, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking. The two-hour cutoff applies to every role.
+3. The use cases load the appointment, apply the access rule, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours and future-start rules as booking. The configured change cutoff applies to every role and defaults to 0 minutes. After the cutoff the browser hides cancel, reschedule and move actions and explains why. The browser asks for confirmation before every cancellation.
 4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected, unauthorized or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
 
 ## Customer profiles
@@ -51,13 +51,13 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Administration
 
-1. `PATCH /api/services/:id` updates a service name, duration or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
+1. `PATCH /api/services/:id` updates a service name, Hebrew name, duration or a combination of those fields. `PATCH /api/workers/:id` updates a worker name, Hebrew name or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
 2. Only an administrator may change catalog, hours or capability settings. Invalid names, durations, hours or settings return 400 and leave stored state unchanged.
 3. Existing appointment intervals stay as stored. Hour edits change which future slots availability returns. They do not cancel bookings that now sit outside the new hours. Disabling a capability hides the corresponding UI actions and rejects those writes.
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql` and `drizzle/0005_customers.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql` and `drizzle/0008_cutoff_default.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 
@@ -72,7 +72,7 @@ Modules own their logical tables and adapters. Composition owns the shared conne
 | module entities | same-module entities, declared public contracts, core |
 | module infrastructure | same-module infrastructure, ports and entities, core |
 
-ESLint Boundaries and the module-import rule check local imports during `npm run build`. Domain and application modules use relative imports and stay independent of frameworks. Controllers must not import Next.js or React. Domain and application code must not mention HTTP `Request` or `Response`, including through `globalThis`. Literal dynamic imports of those frameworks are rejected. The tests include valid and forbidden cases.
+ESLint Boundaries and the module-import rule check local imports during `npm run build`. Domain and application modules import `@/src/...` and stay independent of frameworks. Controllers must not import Next.js or React. Domain and application code must not mention HTTP `Request` or `Response`, including through `globalThis`. Literal dynamic imports of those frameworks are rejected. The tests include valid and forbidden cases.
 
 Unsupported cases that still need review: a dynamic import whose module name is computed at runtime, access through `eval`, and HTTP types copied into local aliases before use.
 
@@ -106,6 +106,6 @@ Pass the server-resolved principal into every protected use case. Enforce access
 
 ## Web application
 
-Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. The sign-in page stores the token in `sessionStorage`. Navigation is role-specific. Customers use `/book`, `/appointments` and `/profile`. Workers and administrators use `/schedule`. Administrators also use `/customers` and `/admin`. Times are formatted in the business time zone. UI checks hide controls; every read and mutation still goes through the authorized routes.
+Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. API routes import composition as `@/src/...` and local helpers as `@/api/...`. Shared presentation lives in `app/_ui` and is imported as `@/ui/...`. Branding and copy live in `app/_content` and are imported as `@/content/...`. Browser helpers live in `app/_utils` and are imported as `@/utils/...`. Public pages are `/`, `/about`, `/services`, `/contact`, `/privacy-policy`, `/accessibility-statement` and `/terms-of-use`. Sign-in is `/sign-in` and stores the token in `sessionStorage`. Customers use `/book`, `/appointments` and `/profile`. Workers and administrators use `/schedule`. Administrators also use `/customers` and `/admin`. Navigation is composed from resolved module manifests. Times are formatted in the business time zone. UI checks hide controls; every read and mutation still goes through the authorized routes. See [UI.md](UI.md).
 
 A public deployment needs persistent storage, host secrets and verified authentication. The in-memory process stays local.

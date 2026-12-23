@@ -1,8 +1,15 @@
 import { eq } from "drizzle-orm";
-import type { Database } from "../../../core/database";
-import type { WorkerRepository } from "../application/repositories/worker.repository.interface";
-import { namedWorker, type Hours } from "../entities/hours";
-import { workerHours, workers } from "./schema";
+import type { Database } from "@/src/core/database";
+import type {
+  WorkerRepository,
+  WorkerUpdate,
+} from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
+import {
+  applyWorkerUpdate,
+  namedWorker,
+  type Hours,
+} from "@/src/modules/worker-management/entities/hours";
+import { workerHours, workers } from "@/src/modules/worker-management/infrastructure/schema";
 
 export class PostgresWorkers implements WorkerRepository {
   constructor(private readonly database: Database) {}
@@ -35,13 +42,28 @@ export class PostgresWorkers implements WorkerRepository {
         startMinute: entry.startMinute,
         endMinute: entry.endMinute,
       })),
+      { en: row.name, he: row.nameHe ?? "" },
     );
+  }
+
+  async updateWorker(id: string, update: WorkerUpdate) {
+    const current = await this.getWorker(id);
+    if (!current) return null;
+    const updated = applyWorkerUpdate(current, update);
+    await this.database.db
+      .update(workers)
+      .set({
+        name: updated.name,
+        nameHe: updated.names.he,
+      })
+      .where(eq(workers.id, id));
+    return this.getWorker(id);
   }
 
   async replaceWorkerHours(id: string, hours: readonly Hours[]) {
     const current = await this.getWorker(id);
     if (!current) return null;
-    const updated = namedWorker(current.id, current.name, hours);
+    const updated = namedWorker(current.id, current.name, hours, current.names);
     await this.database.db.transaction(async (tx) => {
       await tx.delete(workerHours).where(eq(workerHours.workerId, id));
       if (updated.hours.length === 0) return;

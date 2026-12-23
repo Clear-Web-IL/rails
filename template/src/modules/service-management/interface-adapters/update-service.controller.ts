@@ -1,15 +1,24 @@
 import { z } from "zod";
-import type { UpdateService } from "../application/use-cases/update-service.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Principal } from "../../authentication/public";
+import type { UpdateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const input = z
   .object({
     name: z.string().min(1).optional(),
+    names: z
+      .object({
+        en: z.string().min(1).optional(),
+        he: z.string().optional(),
+      })
+      .optional(),
     durationMinutes: z.number().int().positive().optional(),
   })
   .refine(
-    (value) => value.name !== undefined || value.durationMinutes !== undefined,
+    (value) =>
+      value.name !== undefined ||
+      value.names !== undefined ||
+      value.durationMinutes !== undefined,
   );
 
 export const updateServiceController =

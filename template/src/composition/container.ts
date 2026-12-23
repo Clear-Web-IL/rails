@@ -1,25 +1,25 @@
 import { createContainer } from "@evyweb/ioctopus";
-import { connectDatabase, type Database } from "./db/connection";
-import { MemoryAppointments } from "../modules/appointment-management/infrastructure/memory-appointments.repository";
-import { PostgresAppointments } from "../modules/appointment-management/infrastructure/postgres-appointments.repository";
-import { MemoryCustomers } from "../modules/customer-management/infrastructure/memory-customer.repository";
-import { PostgresCustomers } from "../modules/customer-management/infrastructure/postgres-customer.repository";
-import { MemoryIdentity } from "../modules/authentication/infrastructure/memory-identity.repository";
-import { PostgresIdentity } from "../modules/authentication/infrastructure/postgres-identity.repository";
-import { MemoryServices } from "../modules/service-management/infrastructure/memory-service.repository";
-import { PostgresServices } from "../modules/service-management/infrastructure/postgres-service.repository";
-import { MemoryAssignments } from "../modules/worker-management/infrastructure/memory-assignment.repository";
-import { MemoryWorkers } from "../modules/worker-management/infrastructure/memory-worker.repository";
-import { PostgresAssignments } from "../modules/worker-management/infrastructure/postgres-assignment.repository";
-import { PostgresWorkers } from "../modules/worker-management/infrastructure/postgres-worker.repository";
-import { appointmentsModule } from "./appointments.module";
-import { barbershop } from "./barbershop";
+import { connectDatabase, type Database } from "@/src/composition/db/connection";
+import { MemoryAppointments } from "@/src/modules/appointment-management/infrastructure/memory-appointments.repository";
+import { PostgresAppointments } from "@/src/modules/appointment-management/infrastructure/postgres-appointments.repository";
+import { MemoryCustomers } from "@/src/modules/customer-management/infrastructure/memory-customer.repository";
+import { PostgresCustomers } from "@/src/modules/customer-management/infrastructure/postgres-customer.repository";
+import { MemoryIdentity } from "@/src/modules/authentication/infrastructure/memory-identity.repository";
+import { PostgresIdentity } from "@/src/modules/authentication/infrastructure/postgres-identity.repository";
+import { MemoryServices } from "@/src/modules/service-management/infrastructure/memory-service.repository";
+import { PostgresServices } from "@/src/modules/service-management/infrastructure/postgres-service.repository";
+import { MemoryAssignments } from "@/src/modules/worker-management/infrastructure/memory-assignment.repository";
+import { MemoryWorkers } from "@/src/modules/worker-management/infrastructure/memory-worker.repository";
+import { PostgresAssignments } from "@/src/modules/worker-management/infrastructure/postgres-assignment.repository";
+import { PostgresWorkers } from "@/src/modules/worker-management/infrastructure/postgres-worker.repository";
+import { appointmentsModule } from "@/src/composition/appointments.module";
+import { barbershop } from "@/src/composition/barbershop";
 import {
   MemoryBusinessConfig,
   PostgresBusinessConfig,
-} from "./business-config";
-import { ComposedBookingCatalog } from "./booking-catalog";
-import type { Registry } from "./types";
+} from "@/src/composition/business-config";
+import { ComposedBookingCatalog } from "@/src/composition/booking-catalog";
+import type { Registry } from "@/src/composition/types";
 
 let database: Database | undefined;
 let app: ReturnType<typeof compose> | undefined;

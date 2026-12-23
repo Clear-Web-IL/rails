@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { CancelAppointment } from "../application/use-cases/cancel-appointment.use-case";
-import { InvalidBooking } from "../../../core/errors";
-import type { Appointment } from "../entities/appointment";
-import type { Principal } from "../../authentication/public";
+import type { CancelAppointment } from "@/src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { InvalidBooking } from "@/src/core/errors";
+import type { Appointment } from "@/src/modules/appointment-management/entities/appointment";
+import type { Principal } from "@/src/modules/authentication/public";
 
 const idInput = z.uuid();
 

@@ -1,4 +1,33 @@
 {
   "id": "customer-management",
-  "dependencies": ["authentication"]
+  "dependencies": ["authentication"],
+  "ui": {
+    "routes": [
+      {
+        "path": "/profile",
+        "file": "app/(customer)/profile/page.tsx",
+        "area": "customer"
+      },
+      {
+        "path": "/customers",
+        "file": "app/(staff)/customers/page.tsx",
+        "area": "staff"
+      }
+    ],
+    "nav": [
+      {
+        "href": "/profile",
+        "label": "profile",
+        "area": "customer",
+        "roles": ["customer"]
+      },
+      {
+        "href": "/customers",
+        "label": "customers",
+        "area": "staff",
+        "roles": ["administrator"]
+      }
+    ],
+    "assets": []
+  }
 }

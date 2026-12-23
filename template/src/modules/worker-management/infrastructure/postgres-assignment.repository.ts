@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import type { Database } from "../../../core/database";
-import type { AssignmentRepository } from "../application/repositories/assignment.repository.interface";
-import { staffAssignments } from "./schema";
+import type { Database } from "@/src/core/database";
+import type { AssignmentRepository } from "@/src/modules/worker-management/application/repositories/assignment.repository.interface";
+import { staffAssignments } from "@/src/modules/worker-management/infrastructure/schema";
 
 export class PostgresAssignments implements AssignmentRepository {
   constructor(private readonly database: Database) {}

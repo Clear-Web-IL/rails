@@ -1,7 +1,7 @@
-import { Forbidden, UnknownCustomer } from "../../../../core/errors";
-import type { Principal } from "../../../authentication/public";
-import { canReadOwnProfile, canReadProfile } from "../../entities/access";
-import type { CustomerRepository } from "../repositories/customer.repository.interface";
+import { Forbidden, UnknownCustomer } from "@/src/core/errors";
+import type { Principal } from "@/src/modules/authentication/public";
+import { canReadOwnProfile, canReadProfile } from "@/src/modules/customer-management/entities/access";
+import type { CustomerRepository } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";
 
 export const getOwnProfile =
   (customers: CustomerRepository) => async (principal: Principal) => {

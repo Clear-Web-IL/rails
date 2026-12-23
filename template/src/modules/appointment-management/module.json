@@ -1,4 +1,55 @@
 {
   "id": "appointment-management",
-  "dependencies": ["authentication", "worker-management", "service-management"]
+  "dependencies": ["authentication", "worker-management", "service-management"],
+  "ui": {
+    "routes": [
+      {
+        "path": "/book",
+        "file": "app/(customer)/book/page.tsx",
+        "area": "customer"
+      },
+      {
+        "path": "/appointments",
+        "file": "app/(customer)/appointments/page.tsx",
+        "area": "customer"
+      },
+      {
+        "path": "/appointments/[id]",
+        "file": "app/(customer)/appointments/[id]/page.tsx",
+        "area": "customer"
+      },
+      {
+        "path": "/schedule",
+        "file": "app/(staff)/schedule/page.tsx",
+        "area": "staff"
+      }
+    ],
+    "nav": [
+      {
+        "href": "/book",
+        "label": "book",
+        "area": "customer",
+        "roles": ["customer"]
+      },
+      {
+        "href": "/appointments",
+        "label": "appointments",
+        "area": "customer",
+        "roles": ["customer"]
+      },
+      {
+        "href": "/schedule",
+        "label": "schedule",
+        "area": "staff",
+        "roles": ["worker"]
+      },
+      {
+        "href": "/schedule",
+        "label": "schedules",
+        "area": "staff",
+        "roles": ["administrator"]
+      }
+    ],
+    "assets": []
+  }
 }

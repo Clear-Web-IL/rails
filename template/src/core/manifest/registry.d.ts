@@ -1,4 +1,4 @@
-import type { GraphResult, Manifest } from "./graph";
+import type { GraphResult, Manifest } from "@/src/core/manifest/graph";
 
 export type DiscoverResult = GraphResult & {
   manifests: Manifest[];

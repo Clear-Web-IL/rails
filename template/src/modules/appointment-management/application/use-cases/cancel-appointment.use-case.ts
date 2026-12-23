@@ -2,15 +2,15 @@ import {
   ChangeRejected,
   Forbidden,
   UnknownAppointment,
-} from "../../../../core/errors";
-import { appointmentAccess } from "../../entities/access";
-import { canChange } from "../../entities/lifecycle";
-import type { Principal } from "../../../authentication/public";
-import type { AppointmentsRepository } from "../repositories/appointments.repository.interface";
+} from "@/src/core/errors";
+import { appointmentAccess } from "@/src/modules/appointment-management/entities/access";
+import { canChange } from "@/src/modules/appointment-management/entities/lifecycle";
+import type { Principal } from "@/src/modules/authentication/public";
+import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../../../../core/config";
+} from "@/src/core/config";
 
 export type Clock = () => number;
 

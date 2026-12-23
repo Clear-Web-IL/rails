@@ -1,5 +1,5 @@
-import { getInjection } from "../../../src/composition/container";
-import { errorResponse } from "../errors";
+import { getInjection } from "@/src/composition/container";
+import { errorResponse } from "@/api/errors";
 
 export async function GET() {
   try {

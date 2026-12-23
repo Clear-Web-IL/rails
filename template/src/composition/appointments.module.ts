@@ -1,39 +1,41 @@
 import { createModule } from "@evyweb/ioctopus";
-import { bookAppointment } from "../modules/appointment-management/application/use-cases/book-appointment.use-case";
-import { cancelAppointment } from "../modules/appointment-management/application/use-cases/cancel-appointment.use-case";
-import { getAppointment } from "../modules/appointment-management/application/use-cases/get-appointment.use-case";
-import { listAppointments } from "../modules/appointment-management/application/use-cases/list-appointments.use-case";
-import { listAvailability } from "../modules/appointment-management/application/use-cases/list-availability.use-case";
-import { listSchedule } from "../modules/appointment-management/application/use-cases/list-schedule.use-case";
-import { rescheduleAppointment } from "../modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
-import { listServices } from "../modules/service-management/application/use-cases/list-services.use-case";
-import { listWorkers } from "../modules/worker-management/application/use-cases/list-workers.use-case";
-import { replaceWorkerHours } from "../modules/worker-management/application/use-cases/replace-worker-hours.use-case";
-import { updateService } from "../modules/service-management/application/use-cases/update-service.use-case";
-import { identifyCaller } from "../modules/authentication/application/use-cases/identify-caller.use-case";
-import { getOwnProfile, getProfile } from "../modules/customer-management/application/use-cases/get-profile.use-case";
-import { listProfiles } from "../modules/customer-management/application/use-cases/list-profiles.use-case";
-import { updateProfile } from "../modules/customer-management/application/use-cases/update-profile.use-case";
+import { bookAppointment } from "@/src/modules/appointment-management/application/use-cases/book-appointment.use-case";
+import { cancelAppointment } from "@/src/modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import { getAppointment } from "@/src/modules/appointment-management/application/use-cases/get-appointment.use-case";
+import { listAppointments } from "@/src/modules/appointment-management/application/use-cases/list-appointments.use-case";
+import { listAvailability } from "@/src/modules/appointment-management/application/use-cases/list-availability.use-case";
+import { listSchedule } from "@/src/modules/appointment-management/application/use-cases/list-schedule.use-case";
+import { rescheduleAppointment } from "@/src/modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import { listServices } from "@/src/modules/service-management/application/use-cases/list-services.use-case";
+import { listWorkers } from "@/src/modules/worker-management/application/use-cases/list-workers.use-case";
+import { replaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
+import { updateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
+import { updateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
+import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
+import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
+import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
 import {
   getOwnProfileController,
   getProfileController,
-} from "../modules/customer-management/interface-adapters/get-profile.controller";
-import { listProfilesController } from "../modules/customer-management/interface-adapters/list-profiles.controller";
-import { updateProfileController } from "../modules/customer-management/interface-adapters/update-profile.controller";
-import { bookAppointmentController } from "../modules/appointment-management/interface-adapters/book-appointment.controller";
-import { cancelAppointmentController } from "../modules/appointment-management/interface-adapters/cancel-appointment.controller";
-import { getAppointmentController } from "../modules/appointment-management/interface-adapters/get-appointment.controller";
-import { listAppointmentsController } from "../modules/appointment-management/interface-adapters/list-appointments.controller";
-import { listAvailabilityController } from "../modules/appointment-management/interface-adapters/list-availability.controller";
-import { listScheduleController } from "../modules/appointment-management/interface-adapters/list-schedule.controller";
-import { rescheduleAppointmentController } from "../modules/appointment-management/interface-adapters/reschedule-appointment.controller";
-import { listServicesController } from "../modules/service-management/interface-adapters/list-services.controller";
-import { listWorkersController } from "../modules/worker-management/interface-adapters/list-workers.controller";
-import { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
-import { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
-import { identifyPrincipal } from "./identify";
-import { updateSettings } from "./update-settings";
-import type { Registry } from "./types";
+} from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
+import { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
+import { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
+import { bookAppointmentController } from "@/src/modules/appointment-management/interface-adapters/book-appointment.controller";
+import { cancelAppointmentController } from "@/src/modules/appointment-management/interface-adapters/cancel-appointment.controller";
+import { getAppointmentController } from "@/src/modules/appointment-management/interface-adapters/get-appointment.controller";
+import { listAppointmentsController } from "@/src/modules/appointment-management/interface-adapters/list-appointments.controller";
+import { listAvailabilityController } from "@/src/modules/appointment-management/interface-adapters/list-availability.controller";
+import { listScheduleController } from "@/src/modules/appointment-management/interface-adapters/list-schedule.controller";
+import { rescheduleAppointmentController } from "@/src/modules/appointment-management/interface-adapters/reschedule-appointment.controller";
+import { listServicesController } from "@/src/modules/service-management/interface-adapters/list-services.controller";
+import { listWorkersController } from "@/src/modules/worker-management/interface-adapters/list-workers.controller";
+import { replaceWorkerHoursController } from "@/src/modules/worker-management/interface-adapters/replace-worker-hours.controller";
+import { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
+import { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import { identifyPrincipal } from "@/src/composition/identify";
+import { updateSettings } from "@/src/composition/update-settings";
+import type { Registry } from "@/src/composition/types";
 
 export function appointmentsModule(
   adapters: Pick<
@@ -66,8 +68,9 @@ export function appointmentsModule(
         repository: Registry["repository"],
         catalog: Registry["catalog"],
         config: Registry["config"],
-      ) => bookAppointment(repository, catalog, undefined, config),
-      ["repository", "catalog", "config"],
+        clock: Registry["clock"],
+      ) => bookAppointment(repository, catalog, undefined, config, clock),
+      ["repository", "catalog", "config", "clock"],
     );
   module
     .bind("availability")
@@ -76,8 +79,9 @@ export function appointmentsModule(
         repository: Registry["repository"],
         catalog: Registry["catalog"],
         config: Registry["config"],
-      ) => listAvailability(repository, catalog, undefined, config),
-      ["repository", "catalog", "config"],
+        clock: Registry["clock"],
+      ) => listAvailability(repository, catalog, undefined, config, clock),
+      ["repository", "catalog", "config", "clock"],
     );
   module
     .bind("cancel")
@@ -134,6 +138,9 @@ export function appointmentsModule(
     .bind("replaceWorkerHours")
     .toHigherOrderFunction(replaceWorkerHours, ["workers"]);
   module
+    .bind("updateWorker")
+    .toHigherOrderFunction(updateWorker, ["workers"]);
+  module
     .bind("identifyIdentity")
     .toHigherOrderFunction(identifyCaller, ["identity"]);
   module
@@ -175,6 +182,9 @@ export function appointmentsModule(
   module
     .bind("replaceWorkerHoursController")
     .toHigherOrderFunction(replaceWorkerHoursController, ["replaceWorkerHours"]);
+  module
+    .bind("updateWorkerController")
+    .toHigherOrderFunction(updateWorkerController, ["updateWorker"]);
   module
     .bind("getOwnProfile")
     .toHigherOrderFunction(getOwnProfile, ["customers"]);

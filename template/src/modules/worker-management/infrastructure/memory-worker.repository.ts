@@ -1,49 +1,51 @@
-import type { WorkerRepository } from "../application/repositories/worker.repository.interface";
-import { namedWorker, type Hours, type Worker } from "../entities/hours";
-import { seededWorkers } from "./seed";
+import type {
+  WorkerRepository,
+  WorkerUpdate,
+} from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
+import {
+  applyWorkerUpdate,
+  namedWorker,
+  type Hours,
+  type Worker,
+} from "@/src/modules/worker-management/entities/hours";
+import { seededWorkers } from "@/src/modules/worker-management/infrastructure/seed";
+
+function copy(worker: Worker): Worker {
+  return namedWorker(
+    worker.id,
+    worker.name,
+    worker.hours.map((hours) => ({ ...hours })),
+    worker.names,
+  );
+}
 
 export class MemoryWorkers implements WorkerRepository {
   private readonly workers = new Map<string, Worker>(
-    seededWorkers.map((worker) => [
-      worker.id,
-      namedWorker(
-        worker.id,
-        worker.name,
-        worker.hours.map((hours) => ({ ...hours })),
-      ),
-    ]),
+    seededWorkers.map((worker) => [worker.id, copy(worker)]),
   );
 
   async listWorkers() {
-    return [...this.workers.values()].map((worker) =>
-      namedWorker(
-        worker.id,
-        worker.name,
-        worker.hours.map((hours) => ({ ...hours })),
-      ),
-    );
+    return [...this.workers.values()].map(copy);
   }
 
   async getWorker(id: string) {
     const worker = this.workers.get(id);
-    return worker
-      ? namedWorker(
-          worker.id,
-          worker.name,
-          worker.hours.map((hours) => ({ ...hours })),
-        )
-      : null;
+    return worker ? copy(worker) : null;
+  }
+
+  async updateWorker(id: string, update: WorkerUpdate) {
+    const current = this.workers.get(id);
+    if (!current) return null;
+    const updated = applyWorkerUpdate(current, update);
+    this.workers.set(id, updated);
+    return copy(updated);
   }
 
   async replaceWorkerHours(id: string, hours: readonly Hours[]) {
     const current = this.workers.get(id);
     if (!current) return null;
-    const updated = namedWorker(current.id, current.name, hours);
+    const updated = namedWorker(current.id, current.name, hours, current.names);
     this.workers.set(id, updated);
-    return namedWorker(
-      updated.id,
-      updated.name,
-      updated.hours.map((entry) => ({ ...entry })),
-    );
+    return copy(updated);
   }
 }

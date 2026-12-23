@@ -3,9 +3,9 @@ import {
   defaultSettings,
   type BusinessConfig,
   type CapabilitySettings,
-} from "../core/config";
-import type { Database } from "../core/database";
-import { business } from "./db/schema";
+} from "@/src/core/config";
+import type { Database } from "@/src/core/database";
+import { business } from "@/src/composition/db/schema";
 
 function normalize(patch: Partial<CapabilitySettings>, current: CapabilitySettings) {
   const next = { ...current, ...patch };

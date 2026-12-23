@@ -14,9 +14,13 @@ function moduleFromPath(filePath) {
 }
 
 function targetFromImport(filePath, specifier) {
-  if (!specifier.startsWith(".")) return null;
-  const resolved = join(dirname(filePath), specifier).replaceAll("\\", "/");
-  const match = resolved.match(/\/src\/modules\/([^/]+)\/(.+)$/);
+  const resolved = specifier.startsWith("@/src/")
+    ? `src/${specifier.slice("@/src/".length)}`
+    : specifier.startsWith(".")
+      ? join(dirname(filePath), specifier).replaceAll("\\", "/")
+      : null;
+  if (!resolved) return null;
+  const match = resolved.replaceAll("\\", "/").match(/(?:^|\/)src\/modules\/([^/]+)\/(.+)$/);
   if (!match) return null;
   return { id: match[1], rest: match[2].replace(/\.ts$/, "") };
 }

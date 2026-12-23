@@ -1,4 +1,4 @@
-import { namedWorker, type Hours } from "../entities/hours";
+import { namedWorker, type Hours } from "@/src/modules/worker-management/entities/hours";
 
 const tueToSat = (startHour: number, endHour: number): Hours[] =>
   ([2, 3, 4, 5, 6] as const).map((weekday) => ({
@@ -8,8 +8,8 @@ const tueToSat = (startHour: number, endHour: number): Hours[] =>
   }));
 
 export const seededWorkers = [
-  namedWorker("noa", "Noa", tueToSat(9, 17)),
-  namedWorker("omar", "Omar", tueToSat(11, 19)),
+  namedWorker("noa", "Noa", tueToSat(9, 17), { he: "נועה" }),
+  namedWorker("omar", "Omar", tueToSat(11, 19), { he: "עומר" }),
 ];
 
 export const seededAssignments: Readonly<Record<string, readonly string[]>> = {

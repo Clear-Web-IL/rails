@@ -1,8 +1,8 @@
-import type { WorkerRepository } from "../repositories/worker.repository.interface";
+import type { WorkerRepository } from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
 import {
   defaultSettings,
   type BusinessConfig,
-} from "../../../../core/config";
+} from "@/src/core/config";
 
 export const listWorkers =
   (workers: WorkerRepository, config?: BusinessConfig) => async () => {
