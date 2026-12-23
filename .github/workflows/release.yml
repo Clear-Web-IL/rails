@@ -12,7 +12,12 @@ on:
 permissions:
   contents: read
 jobs:
+  verify:
+    uses: ./.github/workflows/check.yml
+    with:
+      full_pack: true
   release:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +41,6 @@ jobs:
         run: npm run release:check
       - name: Test release provenance rules
         run: npm run release:test
-      - name: Verify the packed generator
-        run: npm run pack:check
       - name: Dry-run publication
         run: npm publish --dry-run --tag alpha
       - name: Detect an existing npm version
