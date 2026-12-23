@@ -11,6 +11,7 @@ const lintSource = async (filePath: string, source: string) => {
 const appointment = existsSync("src/modules/appointment-management");
 const authentication = existsSync("src/modules/authentication");
 const workers = existsSync("src/modules/worker-management");
+const customers = existsSync("src/modules/customer-management");
 
 it.each(
   [
@@ -69,6 +70,28 @@ it.skipIf(!appointment || !workers)(
     const report = await lintSource(
       "src/modules/appointment-management/application/use-cases/probe.ts",
       'await import("../../../worker-management/infrastructure/memory-worker.repository");',
+    );
+    expect(report.errorCount).toBeGreaterThan(0);
+  },
+);
+
+it.skipIf(!customers || !authentication)(
+  "rejects a private authentication import from customer management",
+  async () => {
+    const report = await lintSource(
+      "src/modules/customer-management/application/use-cases/probe.ts",
+      'import { MemoryIdentity } from "../../../authentication/infrastructure/memory-identity.repository";',
+    );
+    expect(report.errorCount).toBeGreaterThan(0);
+  },
+);
+
+it.skipIf(!customers || !appointment)(
+  "rejects a private appointment import from customer management",
+  async () => {
+    const report = await lintSource(
+      "src/modules/customer-management/application/use-cases/probe.ts",
+      'import type { Appointment } from "../../../appointment-management/entities/appointment";',
     );
     expect(report.errorCount).toBeGreaterThan(0);
   },
@@ -179,6 +202,14 @@ it.each(
     "src/modules/appointment-management/infrastructure/postgres-appointments.repository.ts",
     "src/modules/service-management/infrastructure/postgres-service.repository.ts",
     "src/modules/authentication/infrastructure/postgres-identity.repository.ts",
+    "app/api/customers/route.ts",
+    "app/api/customers/me/route.ts",
+    "app/api/customers/[id]/route.ts",
+    "src/modules/customer-management/interface-adapters/get-profile.controller.ts",
+    "src/modules/customer-management/application/use-cases/get-profile.use-case.ts",
+    "src/modules/customer-management/entities/profile.ts",
+    "src/modules/customer-management/entities/access.ts",
+    "src/modules/customer-management/infrastructure/postgres-customer.repository.ts",
   ].filter((filePath) => existsSync(filePath)),
 )("allows the shipped %s", async (filePath) => {
   const report = await lintSource(filePath, readFileSync(filePath, "utf8"));

@@ -4,7 +4,7 @@ This project is a self-contained Next.js booking application. Paths below are re
 
 ## Modules
 
-The application is a modular monolith. `authentication` owns identity and credentials. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history.
+The application is a modular monolith. `authentication` owns identity and credentials. `customer-management` owns customer profiles. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history. Customer profiles are keyed by identity id and stay distinct from login credentials and appointment ownership.
 
 Authentication resolves `{ id, role }`. Composition loads assignments and builds `{ id, role, workerIds }`.
 
@@ -43,6 +43,12 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 3. The use cases load the appointment, apply the access rule, apply the domain cutoff with the injected clock, and persist the change. A move keeps the stored duration and uses the same working-hours rule as booking. The two-hour cutoff applies to every role.
 4. Cancellation marks the row cancelled. Rescheduling updates the interval atomically. A rejected, unauthorized or conflicting change leaves the original appointment in place. Cancelled appointments no longer occupy availability.
 
+## Customer profiles
+
+1. `GET /api/customers/me` and `PATCH /api/customers/me` read and update the signed-in customer's profile. `GET /api/customers` lists profiles for an administrator. `GET /api/customers/:id` and `PATCH /api/customers/:id` read or update one profile after the access check.
+2. Customer Management owns `CustomerProfile` `{ id, displayName, phone }`. The identifier matches the authenticated identity id. It does not store tokens, roles or appointment ownership.
+3. A customer may read or update only their own profile. Another customer receives 404. A worker receives 403. An administrator may list and update any profile. An invalid name or phone returns 400 and leaves the stored profile unchanged.
+
 ## Administration
 
 1. `PATCH /api/services/:id` updates a service name, duration or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
@@ -51,7 +57,7 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql` and `drizzle/0005_customers.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 
@@ -100,6 +106,6 @@ Pass the server-resolved principal into every protected use case. Enforce access
 
 ## Web application
 
-Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. The sign-in page stores the token in `sessionStorage`. Navigation is role-specific. Customers use `/book` and `/appointments`. Workers and administrators use `/schedule`. Administrators also use `/admin`. Times are formatted in the business time zone. UI checks hide controls; every read and mutation still goes through the authorized routes.
+Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. The sign-in page stores the token in `sessionStorage`. Navigation is role-specific. Customers use `/book`, `/appointments` and `/profile`. Workers and administrators use `/schedule`. Administrators also use `/customers` and `/admin`. Times are formatted in the business time zone. UI checks hide controls; every read and mutation still goes through the authorized routes.
 
 A public deployment needs persistent storage, host secrets and verified authentication. The in-memory process stays local.

@@ -1,0 +1,40 @@
+import {
+  Forbidden,
+  InvalidBooking,
+  UnknownCustomer,
+} from "../../../../core/errors";
+import type { Principal } from "../../../authentication/public";
+import { canReadProfile } from "../../entities/access";
+import { namedProfile } from "../../entities/profile";
+import type {
+  CustomerRepository,
+  CustomerUpdate,
+} from "../repositories/customer.repository.interface";
+
+export const updateProfile =
+  (customers: CustomerRepository) =>
+  async (principal: Principal, id: string, update: CustomerUpdate) => {
+    if (!canReadProfile(principal, id)) {
+      if (principal.role === "customer") throw new UnknownCustomer();
+      throw new Forbidden();
+    }
+    if (update.displayName === undefined && update.phone === undefined) {
+      throw new InvalidBooking();
+    }
+    const current = await customers.getProfile(id);
+    if (!current) throw new UnknownCustomer();
+    let next;
+    try {
+      next = namedProfile(
+        current.id,
+        update.displayName ?? current.displayName,
+        update.phone ?? current.phone,
+      );
+    } catch (error) {
+      if (error instanceof RangeError) throw new InvalidBooking();
+      throw error;
+    }
+    return customers.saveProfile(next);
+  };
+
+export type UpdateProfile = ReturnType<typeof updateProfile>;

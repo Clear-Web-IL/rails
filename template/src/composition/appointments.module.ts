@@ -11,6 +11,15 @@ import { listWorkers } from "../modules/worker-management/application/use-cases/
 import { replaceWorkerHours } from "../modules/worker-management/application/use-cases/replace-worker-hours.use-case";
 import { updateService } from "../modules/service-management/application/use-cases/update-service.use-case";
 import { identifyCaller } from "../modules/authentication/application/use-cases/identify-caller.use-case";
+import { getOwnProfile, getProfile } from "../modules/customer-management/application/use-cases/get-profile.use-case";
+import { listProfiles } from "../modules/customer-management/application/use-cases/list-profiles.use-case";
+import { updateProfile } from "../modules/customer-management/application/use-cases/update-profile.use-case";
+import {
+  getOwnProfileController,
+  getProfileController,
+} from "../modules/customer-management/interface-adapters/get-profile.controller";
+import { listProfilesController } from "../modules/customer-management/interface-adapters/list-profiles.controller";
+import { updateProfileController } from "../modules/customer-management/interface-adapters/update-profile.controller";
 import { bookAppointmentController } from "../modules/appointment-management/interface-adapters/book-appointment.controller";
 import { cancelAppointmentController } from "../modules/appointment-management/interface-adapters/cancel-appointment.controller";
 import { getAppointmentController } from "../modules/appointment-management/interface-adapters/get-appointment.controller";
@@ -35,6 +44,7 @@ export function appointmentsModule(
     | "workers"
     | "assignments"
     | "identity"
+    | "customers"
     | "config"
     | "clock"
   >,
@@ -46,6 +56,7 @@ export function appointmentsModule(
   module.bind("workers").toValue(adapters.workers);
   module.bind("assignments").toValue(adapters.assignments);
   module.bind("identity").toValue(adapters.identity);
+  module.bind("customers").toValue(adapters.customers);
   module.bind("config").toValue(adapters.config);
   module.bind("clock").toValue(adapters.clock);
   module
@@ -164,6 +175,28 @@ export function appointmentsModule(
   module
     .bind("replaceWorkerHoursController")
     .toHigherOrderFunction(replaceWorkerHoursController, ["replaceWorkerHours"]);
+  module
+    .bind("getOwnProfile")
+    .toHigherOrderFunction(getOwnProfile, ["customers"]);
+  module.bind("getProfile").toHigherOrderFunction(getProfile, ["customers"]);
+  module
+    .bind("listProfiles")
+    .toHigherOrderFunction(listProfiles, ["customers"]);
+  module
+    .bind("updateProfile")
+    .toHigherOrderFunction(updateProfile, ["customers"]);
+  module
+    .bind("getOwnProfileController")
+    .toHigherOrderFunction(getOwnProfileController, ["getOwnProfile"]);
+  module
+    .bind("getProfileController")
+    .toHigherOrderFunction(getProfileController, ["getProfile"]);
+  module
+    .bind("listProfilesController")
+    .toHigherOrderFunction(listProfilesController, ["listProfiles"]);
+  module
+    .bind("updateProfileController")
+    .toHigherOrderFunction(updateProfileController, ["updateProfile"]);
   module
     .bind("identifyController")
     .toHigherOrderFunction(

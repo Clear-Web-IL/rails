@@ -215,6 +215,7 @@ try {
     ["minimal", ["--modules", "none"]],
     ["authonly", ["--modules", "authentication"]],
     ["appoint", ["--modules", "appointment-management"]],
+    ["customers", ["--modules", "customer-management"]],
     ["backend", ["--profile", "backend"]],
   ];
   for (const [name, flags] of smoke ? [] : variants) {

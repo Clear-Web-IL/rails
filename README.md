@@ -30,7 +30,7 @@ npm run check
 npm start
 ```
 
-The default command still generates the full-stack application. The generator also accepts `--modules authentication`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Invalid graphs fail before a destination is created.
+The default command still generates the full-stack application. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.4` package does not include Customer Management.
 
 Open `http://localhost:3000`, sign in with a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
 

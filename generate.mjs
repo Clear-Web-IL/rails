@@ -21,6 +21,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const templateRoot = join(root, "template");
 const ALL_MODULES = [
   "authentication",
+  "customer-management",
   "worker-management",
   "service-management",
   "appointment-management",
@@ -279,6 +280,9 @@ function writeFreshMigrations(destination, plan) {
   if (has(plan, "authentication")) {
     files.push(["0001_authentication", "0001_authentication.sql"]);
   }
+  if (has(plan, "customer-management")) {
+    files.push(["0005_customer-management", "0005_customer-management.sql"]);
+  }
   if (has(plan, "service-management")) {
     files.push(["0002_service-management", "0002_service-management.sql"]);
   }
@@ -317,6 +321,11 @@ function pruneApp(destination, plan) {
     "app/api/bearer.ts",
   ]);
   if (has(plan, "authentication")) keep.add("app/api/session/route.ts");
+  if (has(plan, "customer-management")) {
+    keep.add("app/api/customers/route.ts");
+    keep.add("app/api/customers/me/route.ts");
+    keep.add("app/api/customers/[id]/route.ts");
+  }
   if (has(plan, "service-management")) {
     keep.add("app/api/services/route.ts");
     keep.add("app/api/services/[id]/route.ts");
@@ -344,6 +353,10 @@ function pruneApp(destination, plan) {
       keep.add("app/appointments/page.tsx");
       keep.add("app/appointments/[id]/page.tsx");
       keep.add("app/schedule/page.tsx");
+    }
+    if (has(plan, "customer-management")) {
+      keep.add("app/profile/page.tsx");
+      keep.add("app/customers/page.tsx");
     }
     if (has(plan, "service-management") && has(plan, "worker-management")) {
       keep.add("app/admin/page.tsx");
@@ -533,6 +546,15 @@ function pruneTests(destination, plan) {
     "tests/unit/boundaries.test.ts",
   ]);
   if (has(plan, "authentication")) keep.add("tests/unit/identity.test.ts");
+  if (has(plan, "customer-management")) {
+    keep.add("tests/unit/customers.test.ts");
+    keep.add("tests/integration/customers.test.ts");
+    keep.add("tests/db/customers.test.ts");
+    if (plan.profile === "full-stack") {
+      keep.add("tests/browser/customers.spec.ts");
+      keep.add("tests/browser/helpers.ts");
+    }
+  }
   if (has(plan, "appointment-management")) {
     keep.add("tests/unit/catalog-use-case.test.ts");
     keep.add("tests/unit/admin-use-case.test.ts");
@@ -583,11 +605,16 @@ function emitComposition(destination, plan) {
   const workers = has(plan, "worker-management");
   const services = has(plan, "service-management");
   const appointments = has(plan, "appointment-management");
+  const customers = has(plan, "customer-management");
 
   writeFileSync(
     join(composition, "db/schema.ts"),
     `import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 ${auth ? 'export { identities } from "../../modules/authentication/infrastructure/schema";\n' : ""}${
+      customers
+        ? 'export { customers } from "../../modules/customer-management/infrastructure/schema";\n'
+        : ""
+    }${
       workers
         ? `export {
   staffAssignments,
@@ -653,23 +680,29 @@ export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
   if (!plan.fullDefault) {
     writeFileSync(
       join(composition, "types.ts"),
-      emitTypes({ auth, workers, services, appointments }),
+      emitTypes({ auth, workers, services, appointments, customers }),
     );
     writeFileSync(
       join(composition, "appointments.module.ts"),
-      emitModule({ auth, workers, services, appointments }),
+      emitModule({ auth, workers, services, appointments, customers }),
     );
     writeFileSync(
       join(composition, "container.ts"),
-      emitContainer({ auth, workers, services, appointments }),
+      emitContainer({ auth, workers, services, appointments, customers }),
     );
     writeFileSync(
       join(composition, "seed.ts"),
-      emitSeed({ auth, workers, services }),
+      emitSeed({ auth, workers, services, customers }),
     );
     writeFileSync(
       join(composition, "barbershop.ts"),
-      emitBarbershop({ auth, workers, services, timeZone: plan.timeZone }),
+      emitBarbershop({
+        auth,
+        workers,
+        services,
+        customers,
+        timeZone: plan.timeZone,
+      }),
     );
     if (!appointments) {
       prune(join(composition, "booking-catalog.ts"));
@@ -680,29 +713,84 @@ export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
 
 function emitTypes(flags) {
   return `import type { BusinessConfig } from "../core/config";
-${flags.auth ? 'import type { IdentityRepository } from "../modules/authentication/public";\nimport type { IdentifyCaller } from "../modules/authentication/public";\n' : ""}${
+${
+    flags.auth
+      ? 'import type { IdentityRepository } from "../modules/authentication/public";\nimport type { IdentifyCaller } from "../modules/authentication/public";\nimport type { IdentifyPrincipal } from "./identify";\n'
+      : ""
+  }${
+    flags.customers
+      ? `import type { CustomerRepository } from "../modules/customer-management/public";
+import type { GetOwnProfile, GetProfile } from "../modules/customer-management/application/use-cases/get-profile.use-case";
+import type { ListProfiles } from "../modules/customer-management/application/use-cases/list-profiles.use-case";
+import type { UpdateProfile } from "../modules/customer-management/application/use-cases/update-profile.use-case";
+import type { getOwnProfileController, getProfileController } from "../modules/customer-management/interface-adapters/get-profile.controller";
+import type { listProfilesController } from "../modules/customer-management/interface-adapters/list-profiles.controller";
+import type { updateProfileController } from "../modules/customer-management/interface-adapters/update-profile.controller";
+`
+      : ""
+  }${
     flags.appointments
-      ? 'import type { AppointmentsRepository } from "../modules/appointment-management/public";\nimport type { BookingCatalog } from "../modules/appointment-management/public";\n'
+      ? `import type { AppointmentsRepository } from "../modules/appointment-management/public";
+import type { BookingCatalog } from "../modules/appointment-management/public";
+import type { BookAppointment } from "../modules/appointment-management/application/use-cases/book-appointment.use-case";
+import type { CancelAppointment, Clock } from "../modules/appointment-management/application/use-cases/cancel-appointment.use-case";
+import type { GetAppointment } from "../modules/appointment-management/application/use-cases/get-appointment.use-case";
+import type { ListAppointments } from "../modules/appointment-management/application/use-cases/list-appointments.use-case";
+import type { ListAvailability } from "../modules/appointment-management/application/use-cases/list-availability.use-case";
+import type { ListSchedule } from "../modules/appointment-management/application/use-cases/list-schedule.use-case";
+import type { RescheduleAppointment } from "../modules/appointment-management/application/use-cases/reschedule-appointment.use-case";
+import type { bookAppointmentController } from "../modules/appointment-management/interface-adapters/book-appointment.controller";
+import type { cancelAppointmentController } from "../modules/appointment-management/interface-adapters/cancel-appointment.controller";
+import type { getAppointmentController } from "../modules/appointment-management/interface-adapters/get-appointment.controller";
+import type { listAppointmentsController } from "../modules/appointment-management/interface-adapters/list-appointments.controller";
+import type { listAvailabilityController } from "../modules/appointment-management/interface-adapters/list-availability.controller";
+import type { listScheduleController } from "../modules/appointment-management/interface-adapters/list-schedule.controller";
+import type { rescheduleAppointmentController } from "../modules/appointment-management/interface-adapters/reschedule-appointment.controller";
+import type { UpdateSettings } from "./update-settings";
+import type { CapabilitySettings } from "../core/config";
+`
       : ""
-  }${flags.services ? 'import type { ServiceRepository } from "../modules/service-management/public";\n' : ""}${
+  }${
+    flags.services
+      ? `import type { ServiceRepository } from "../modules/service-management/public";
+import type { ListServices } from "../modules/service-management/application/use-cases/list-services.use-case";
+import type { UpdateService } from "../modules/service-management/application/use-cases/update-service.use-case";
+import type { listServicesController } from "../modules/service-management/interface-adapters/list-services.controller";
+import type { updateServiceController } from "../modules/service-management/interface-adapters/update-service.controller";
+`
+      : ""
+  }${
     flags.workers
-      ? 'import type { AssignmentRepository, WorkerRepository } from "../modules/worker-management/public";\n'
+      ? `import type { AssignmentRepository, WorkerRepository } from "../modules/worker-management/public";
+import type { ListWorkers } from "../modules/worker-management/application/use-cases/list-workers.use-case";
+import type { ReplaceWorkerHours } from "../modules/worker-management/application/use-cases/replace-worker-hours.use-case";
+import type { listWorkersController } from "../modules/worker-management/interface-adapters/list-workers.controller";
+import type { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
+`
       : ""
-  }${flags.auth ? 'import type { IdentifyPrincipal } from "./identify";\n' : ""}
+  }
 export type Registry = {
   config: BusinessConfig;
-  clock: () => number;
-${flags.auth ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n" : ""}${
+  clock: ${flags.appointments ? "Clock" : "() => number"};
+${
+    flags.auth
+      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n"
+      : ""
+  }${
+    flags.customers
+      ? "  customers: CustomerRepository;\n  getOwnProfile: GetOwnProfile;\n  getProfile: GetProfile;\n  listProfiles: ListProfiles;\n  updateProfile: UpdateProfile;\n  getOwnProfileController: ReturnType<typeof getOwnProfileController>;\n  getProfileController: ReturnType<typeof getProfileController>;\n  listProfilesController: ReturnType<typeof listProfilesController>;\n  updateProfileController: ReturnType<typeof updateProfileController>;\n"
+      : ""
+  }${
     flags.services
-      ? "  services: ServiceRepository;\n  listServices: (...args: never[]) => unknown;\n  updateService: (...args: never[]) => unknown;\n  listServicesController: () => Promise<unknown>;\n  updateServiceController: (...args: never[]) => unknown;\n"
+      ? "  services: ServiceRepository;\n  listServices: ListServices;\n  updateService: UpdateService;\n  listServicesController: ReturnType<typeof listServicesController>;\n  updateServiceController: ReturnType<typeof updateServiceController>;\n"
       : ""
   }${
     flags.workers
-      ? "  workers: WorkerRepository;\n  assignments: AssignmentRepository;\n  listWorkers: () => Promise<unknown>;\n  replaceWorkerHours: (...args: never[]) => unknown;\n  listWorkersController: () => Promise<unknown>;\n  replaceWorkerHoursController: (...args: never[]) => unknown;\n"
+      ? "  workers: WorkerRepository;\n  assignments: AssignmentRepository;\n  listWorkers: ListWorkers;\n  replaceWorkerHours: ReplaceWorkerHours;\n  listWorkersController: ReturnType<typeof listWorkersController>;\n  replaceWorkerHoursController: ReturnType<typeof replaceWorkerHoursController>;\n"
       : ""
   }${
     flags.appointments
-      ? "  repository: AppointmentsRepository;\n  catalog: BookingCatalog;\n  book: (...args: never[]) => unknown;\n  availability: (...args: never[]) => unknown;\n  cancel: (...args: never[]) => unknown;\n  reschedule: (...args: never[]) => unknown;\n  getAppointment: (...args: never[]) => unknown;\n  listAppointments: (...args: never[]) => unknown;\n  listSchedule: (...args: never[]) => unknown;\n  controller: (...args: never[]) => unknown;\n  availabilityController: (...args: never[]) => unknown;\n  cancelController: (...args: never[]) => unknown;\n  rescheduleController: (...args: never[]) => unknown;\n  getAppointmentController: (...args: never[]) => unknown;\n  listAppointmentsController: (...args: never[]) => unknown;\n  listScheduleController: (...args: never[]) => unknown;\n"
+      ? "  repository: AppointmentsRepository;\n  catalog: BookingCatalog;\n  book: BookAppointment;\n  availability: ListAvailability;\n  cancel: CancelAppointment;\n  reschedule: RescheduleAppointment;\n  getAppointment: GetAppointment;\n  listAppointments: ListAppointments;\n  listSchedule: ListSchedule;\n  controller: ReturnType<typeof bookAppointmentController>;\n  availabilityController: ReturnType<typeof listAvailabilityController>;\n  cancelController: ReturnType<typeof cancelAppointmentController>;\n  rescheduleController: ReturnType<typeof rescheduleAppointmentController>;\n  getAppointmentController: ReturnType<typeof getAppointmentController>;\n  listAppointmentsController: ReturnType<typeof listAppointmentsController>;\n  listScheduleController: ReturnType<typeof listScheduleController>;\n  updateSettings: UpdateSettings;\n  readSettings: () => Promise<CapabilitySettings>;\n"
       : ""
   }};
 `;
@@ -734,6 +822,13 @@ import { listWorkersController } from "../modules/worker-management/interface-ad
 import { replaceWorkerHoursController } from "../modules/worker-management/interface-adapters/replace-worker-hours.controller";
 ` : ""}${flags.auth ? `import { identifyCaller } from "../modules/authentication/application/use-cases/identify-caller.use-case";
 import { identifyPrincipal } from "./identify";
+` : ""}${flags.appointments ? `import { updateSettings } from "./update-settings";
+` : ""}${flags.customers ? `import { getOwnProfile, getProfile } from "../modules/customer-management/application/use-cases/get-profile.use-case";
+import { listProfiles } from "../modules/customer-management/application/use-cases/list-profiles.use-case";
+import { updateProfile } from "../modules/customer-management/application/use-cases/update-profile.use-case";
+import { getOwnProfileController, getProfileController } from "../modules/customer-management/interface-adapters/get-profile.controller";
+import { listProfilesController } from "../modules/customer-management/interface-adapters/list-profiles.controller";
+import { updateProfileController } from "../modules/customer-management/interface-adapters/update-profile.controller";
 ` : ""}import type { Registry } from "./types";
 
 export function appointmentsModule(adapters: Partial<Registry> & Pick<Registry, "config" | "clock">) {
@@ -744,6 +839,15 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("identifyIdentity").toHigherOrderFunction(identifyCaller, ["identity"]);
   module.bind("identify").toHigherOrderFunction(identifyPrincipal, [${flags.workers ? '"identifyIdentity", "assignments"' : '"identifyIdentity"'}]);
   module.bind("identifyController").toHigherOrderFunction((identify: Registry["identify"]) => identify, ["identify"]);
+` : ""}${flags.customers ? `  module.bind("customers").toValue(adapters.customers!);
+  module.bind("getOwnProfile").toHigherOrderFunction(getOwnProfile, ["customers"]);
+  module.bind("getProfile").toHigherOrderFunction(getProfile, ["customers"]);
+  module.bind("listProfiles").toHigherOrderFunction(listProfiles, ["customers"]);
+  module.bind("updateProfile").toHigherOrderFunction(updateProfile, ["customers"]);
+  module.bind("getOwnProfileController").toHigherOrderFunction(getOwnProfileController, ["getOwnProfile"]);
+  module.bind("getProfileController").toHigherOrderFunction(getProfileController, ["getProfile"]);
+  module.bind("listProfilesController").toHigherOrderFunction(listProfilesController, ["listProfiles"]);
+  module.bind("updateProfileController").toHigherOrderFunction(updateProfileController, ["updateProfile"]);
 ` : ""}${flags.services ? `  module.bind("services").toValue(adapters.services!);
   module.bind("listServices").toHigherOrderFunction(listServices, ["services", "config"]);
   module.bind("updateService").toHigherOrderFunction(updateService, ["services"]);
@@ -771,6 +875,8 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("getAppointmentController").toHigherOrderFunction(getAppointmentController, ["getAppointment"]);
   module.bind("listAppointmentsController").toHigherOrderFunction(listAppointmentsController, ["listAppointments"]);
   module.bind("listScheduleController").toHigherOrderFunction(listScheduleController, ["listSchedule"]);
+  module.bind("updateSettings").toHigherOrderFunction(updateSettings, ["config"]);
+  module.bind("readSettings").toHigherOrderFunction((config: Registry["config"]) => () => config.settings(), ["config"]);
 ` : ""}  return module;
 }
 `;
@@ -784,6 +890,8 @@ import { PostgresAppointments } from "../modules/appointment-management/infrastr
 import { ComposedBookingCatalog } from "./booking-catalog";
 ` : ""}${flags.auth ? `import { MemoryIdentity } from "../modules/authentication/infrastructure/memory-identity.repository";
 import { PostgresIdentity } from "../modules/authentication/infrastructure/postgres-identity.repository";
+` : ""}${flags.customers ? `import { MemoryCustomers } from "../modules/customer-management/infrastructure/memory-customer.repository";
+import { PostgresCustomers } from "../modules/customer-management/infrastructure/postgres-customer.repository";
 ` : ""}${flags.services ? `import { MemoryServices } from "../modules/service-management/infrastructure/memory-service.repository";
 import { PostgresServices } from "../modules/service-management/infrastructure/postgres-service.repository";
 ` : ""}${flags.workers ? `import { MemoryAssignments } from "../modules/worker-management/infrastructure/memory-assignment.repository";
@@ -800,33 +908,33 @@ let app: ReturnType<typeof compose> | undefined;
 let currentClock: Registry["clock"] = Date.now;
 const clock: Registry["clock"] = () => currentClock();
 
-export type ComposeOptions = Partial<Registry>;
+export type ComposeOptions = Partial<Registry>${
+    flags.appointments ? ' & { appointments?: Registry["repository"] }' : ""
+  };
 
 function defaultAdapters() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     return {
       config: new MemoryBusinessConfig(barbershop.timeZone),
-${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity(),\n" : ""}    };
+${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity(),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
   }
   database = connectDatabase(url);
   return {
     config: new PostgresBusinessConfig(database),
-${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database),\n" : ""}  };
+${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
 }
 
 export function compose(options: ComposeOptions = {}) {
   const defaults = defaultAdapters();
   const config = options.config ?? defaults.config;
-  const container = createContainer<Registry>();
+${flags.services ? "  const services = options.services ?? defaults.services;\n" : ""}${flags.workers ? "  const workers = options.workers ?? defaults.workers;\n" : ""}  const container = createContainer<Registry>();
   container.load(
     "appointments",
     appointmentsModule({
-      ...defaults,
-      ...options,
       config,
       clock: options.clock ?? clock,
-    }),
+${flags.auth ? "      identity: options.identity ?? defaults.identity,\n" : ""}${flags.customers ? "      customers: options.customers ?? defaults.customers,\n" : ""}${flags.services ? "      services,\n" : ""}${flags.workers ? "      workers,\n      assignments: options.assignments ?? defaults.assignments,\n" : ""}${flags.appointments ? "      repository: options.appointments ?? options.repository ?? defaults.appointments,\n      catalog: options.catalog ?? new ComposedBookingCatalog(services, workers, config),\n" : ""}    }),
   );
   return container;
 }
@@ -874,6 +982,13 @@ ${flags.services ? `  for (const service of barbershop.services) {
     await client\`
       insert into workers (id, name)
       values (\${worker.id}, \${worker.name})
+      on conflict (id) do nothing
+    \`;
+  }
+` : ""}${flags.customers ? `  for (const profile of barbershop.profiles) {
+    await client\`
+      insert into customers (id, display_name, phone)
+      values (\${profile.id}, \${profile.displayName}, \${profile.phone})
       on conflict (id) do nothing
     \`;
   }
@@ -925,6 +1040,10 @@ ${
     ? "Sign in with a local demo token when the UI is present. Tokens are demo credentials, not production secrets.\n"
     : "This selection has no authentication module.\n"
 }${
+  has(plan, "customer-management")
+    ? "Customers read and update their own profile. Administrators list and edit customer profiles. Profiles stay distinct from login identity.\n"
+    : ""
+}${
   has(plan, "appointment-management")
     ? "Customers book, cancel and reschedule through the appointment APIs. Administrators change capability settings at runtime without dropping stored rows.\n"
     : ""
@@ -958,6 +1077,10 @@ This project is a self-contained Next.js application generated from a resolved m
 \`rails.config.json\` records requested and resolved modules, generator version, source commit and \`published: false\`. Composition wires only the installed modules. ESLint derives the module list from discovered manifests.
 
 ${
+  has(plan, "customer-management")
+    ? "Customer Management owns customer profiles and authorized profile reads and writes. It depends on Authentication and does not require Appointment Management.\n"
+    : ""
+}${
   has(plan, "appointment-management")
     ? "Booking, availability, cancellation and rescheduling stay installed with Appointment Management. Capability settings are authorized runtime configuration.\n"
     : "This selection omits Appointment Management, so booking routes and appointment tables are absent.\n"
@@ -971,14 +1094,20 @@ function writeShell(destination, plan) {
   if (plan.profile !== "full-stack" || plan.fullDefault || !has(plan, "authentication")) {
     return;
   }
-  const customer = has(plan, "appointment-management")
-    ? `[["/book", "Book"], ["/appointments", "My appointments"]] as [string, string][]`
-    : "[] as [string, string][]";
+  const customerLinks = [
+    has(plan, "appointment-management") ? `["/book", "Book"]` : null,
+    has(plan, "appointment-management")
+      ? `["/appointments", "My appointments"]`
+      : null,
+    has(plan, "customer-management") ? `["/profile", "Profile"]` : null,
+  ].filter(Boolean);
+  const customer = "[" + customerLinks.join(", ") + "] as [string, string][]";
   const worker = has(plan, "appointment-management")
     ? `[["/schedule", "Schedule"]] as [string, string][]`
     : "[] as [string, string][]";
   const adminItems = [
     has(plan, "appointment-management") ? `["/schedule", "Schedules"]` : null,
+    has(plan, "customer-management") ? `["/customers", "Customers"]` : null,
     has(plan, "service-management") && has(plan, "worker-management")
       ? `["/admin", "Settings"]`
       : null,
@@ -1059,11 +1188,16 @@ function emitBarbershop(flags) {
     flags.workers
       ? 'import { seededWorkers } from "../modules/worker-management/infrastructure/seed";\n'
       : ""
+  }${
+    flags.customers
+      ? 'import { seededProfiles } from "../modules/customer-management/infrastructure/seed";\n'
+      : ""
   }
 export const barbershop = {
   timeZone: ${JSON.stringify(flags.timeZone ?? "Asia/Jerusalem")},
   services: ${flags.services ? "seededServices" : "[]"},
   workers: ${flags.workers ? "seededWorkers" : "[]"},
+  profiles: ${flags.customers ? "seededProfiles" : "[]"},
   identities: ${
     flags.auth
       ? `seededIdentities.map((entry) => ({

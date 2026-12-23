@@ -34,6 +34,13 @@ export async function seedBarbershop(client: Sql) {
       `;
     }
   }
+  for (const profile of barbershop.profiles) {
+    await client`
+      insert into customers (id, display_name, phone)
+      values (${profile.id}, ${profile.displayName}, ${profile.phone})
+      on conflict (id) do nothing
+    `;
+  }
   for (const identity of barbershop.identities) {
     await client`
       insert into identities (id, role, token_hash)

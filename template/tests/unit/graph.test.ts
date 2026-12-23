@@ -14,6 +14,36 @@ describe("manifest graph", () => {
     expect(result.order).toEqual(discoverModules("src/modules").order);
   });
 
+  it("resolves customer management to authentication only", () => {
+    if (!shipped.some((module) => module.id === "customer-management")) {
+      return;
+    }
+    const result = resolveSelection(shipped, ["customer-management"]);
+    expect(result.ok).toBe(true);
+    expect(result.order).toEqual(["authentication", "customer-management"]);
+  });
+
+  it("resolves customer management alongside appointments", () => {
+    if (
+      !shipped.some((module) => module.id === "customer-management") ||
+      !shipped.some((module) => module.id === "appointment-management")
+    ) {
+      return;
+    }
+    const result = resolveSelection(shipped, [
+      "customer-management",
+      "appointment-management",
+    ]);
+    expect(result.ok).toBe(true);
+    expect(result.order).toEqual([
+      "authentication",
+      "customer-management",
+      "service-management",
+      "worker-management",
+      "appointment-management",
+    ]);
+  });
+
   it("resolves appointment management to its declared closure", () => {
     if (!shipped.some((module) => module.id === "appointment-management")) {
       return;
