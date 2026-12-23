@@ -40,6 +40,6 @@ A first booking should take about five minutes on a machine that already has Nod
 
 See the [roadmap](ROADMAP.md) for release status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Staging for the published `0.1.0-alpha.6` generator is at `https://rails-sprint13-staging.vercel.app`. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The published package is `0.1.0-alpha.6`.
 
-[Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Customization](CUSTOMIZE.md) · [Contributing](CONTRIBUTING.md)
 
 Licensed under [Apache 2.0](LICENSE).

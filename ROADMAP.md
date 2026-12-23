@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 14:** Sprint 13 is complete. `@clearweb/create-rails@0.1.0-alpha.6` is the verified production-ready modular alpha, published from `982ca8c`, checked with a clean registry install, and smoked in staging at `https://rails-sprint13-staging.vercel.app`. Next: business-specific customization of the shared website foundation, then pilot validation in Sprint 15.
+**Current focus — Sprint 14:** Sprint 13 is complete. This checkout generates two synthetic branded websites from JSON profiles without forking the shared UI. `@clearweb/create-rails@0.1.0-alpha.6` remains the verified published generator. A later release is required before claiming branded generation from a published package. Next after that evidence: pilot validation in Sprint 15.
 
 ## Goal
 

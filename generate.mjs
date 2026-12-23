@@ -14,6 +14,10 @@ import { stdin, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 import { composeUi } from "./template/src/core/manifest/graph.mjs";
 import {
+  defaultSite,
+  validateSite,
+} from "./template/app/_content/site-config.mjs";
+import {
   discoverModules,
   resolveDiscoveredSelection,
 } from "./template/src/core/manifest/registry.mjs";
@@ -141,8 +145,16 @@ export async function resolvePlan(options) {
   ];
   let profile = options.profile ?? fileConfig.profile ?? "full-stack";
   let database = options.database ?? fileConfig.database ?? "memory";
-  let language = options.language ?? fileConfig.language ?? "en";
-  let timeZone = options.timeZone ?? fileConfig.timeZone ?? "Asia/Jerusalem";
+  let site;
+  try {
+    site = validateSite(fileConfig.site ?? defaultSite);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+  let language =
+    options.language ?? fileConfig.language ?? site.locale.language ?? "en";
+  let timeZone =
+    options.timeZone ?? fileConfig.timeZone ?? site.locale.timeZone ?? "Asia/Jerusalem";
 
   const discovered = discoverModules(join(templateRoot, "src/modules"));
   if (!discovered.ok) {
@@ -229,6 +241,10 @@ export async function resolvePlan(options) {
     database,
     language,
     timeZone,
+    site: {
+      ...site,
+      locale: { language, timeZone },
+    },
     migrationHistory: allModules ? "legacy" : "fresh",
     fullDefault,
     allModules,
@@ -1196,6 +1212,16 @@ function writeLanguage(destination, plan) {
   );
 }
 
+function writeSite(destination, plan) {
+  if (plan.profile !== "full-stack") return;
+  const path = join(destination, "app/_content/site.ts");
+  if (!existsSync(path)) return;
+  writeFileSync(
+    path,
+    `import { validateSite } from "./site-config.mjs";\n\nexport const site = validateSite(${JSON.stringify(plan.site, null, 2)});\n\nexport type SiteLanguage = keyof typeof site.copy;\nexport type SiteConfig = typeof site;\n`,
+  );
+}
+
 function emitBarbershop(flags) {
   return `${flags.auth ? 'import { seededIdentities } from "@/src/modules/authentication/infrastructure/seed";\n' : ""}${
     flags.services
@@ -1276,6 +1302,7 @@ export function materialize(plan, destination, name) {
   applyTimeZone(destination, plan.timeZone);
   writeGeneratedDocs(destination, plan);
   writeLanguage(destination, plan);
+  writeSite(destination, plan);
 
   writeJson(join(destination, "rails.config.json"), railsConfig(plan));
   for (const entry of ["package.json", "package-lock.json"]) {
