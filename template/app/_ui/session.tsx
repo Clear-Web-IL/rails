@@ -62,6 +62,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return next;
       },
       signOut: () => {
+        const token = readToken();
+        if (token) {
+          void api("/api/auth/sign-out", { method: "POST", token }).catch(
+            () => undefined,
+          );
+        }
         writeToken(null);
         setPrincipal(null);
       },

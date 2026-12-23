@@ -12,6 +12,22 @@ import { replaceWorkerHours } from "@/src/modules/worker-management/application/
 import { updateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
 import { updateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
 import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
+import { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
+import { signInWithPassword } from "@/src/modules/authentication/application/use-cases/sign-in.use-case";
+import { signOut } from "@/src/modules/authentication/application/use-cases/sign-out.use-case";
+import { recoverAccount } from "@/src/modules/authentication/application/use-cases/recover-account.use-case";
+import { resetPassword } from "@/src/modules/authentication/application/use-cases/reset-password.use-case";
+import { createAccount } from "@/src/modules/authentication/application/use-cases/create-account.use-case";
+import {
+  createAccountController,
+  recoverAccountController,
+  registerAccountController,
+  resetPasswordController,
+  signInController,
+  signOutController,
+} from "@/src/modules/authentication/interface-adapters/account.controller";
+import { registerCustomer } from "@/src/composition/register-customer";
+import { createStaffAccount } from "@/src/composition/create-staff-account";
 import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
@@ -222,5 +238,46 @@ export function appointmentsModule(
       (config: Registry["config"]) => () => config.settings(),
       ["config"],
     );
+  module
+    .bind("registerAccount")
+    .toHigherOrderFunction(registerAccount, ["identity", "clock"]);
+  module
+    .bind("registerCustomer")
+    .toHigherOrderFunction(registerCustomer, ["registerAccount", "customers"]);
+  module
+    .bind("signInWithPassword")
+    .toHigherOrderFunction(signInWithPassword, ["identity", "clock"]);
+  module.bind("signOut").toHigherOrderFunction(signOut, ["identity"]);
+  module
+    .bind("recoverAccount")
+    .toHigherOrderFunction(recoverAccount, ["identity", "clock"]);
+  module
+    .bind("resetPassword")
+    .toHigherOrderFunction(resetPassword, ["identity", "clock"]);
+  module
+    .bind("createStaffAccount")
+    .toHigherOrderFunction(
+      (identity: Registry["identity"], assignments: Registry["assignments"]) =>
+        createStaffAccount(createAccount(identity), assignments),
+      ["identity", "assignments"],
+    );
+  module
+    .bind("registerAccountController")
+    .toHigherOrderFunction(registerAccountController, ["registerCustomer"]);
+  module
+    .bind("signInController")
+    .toHigherOrderFunction(signInController, ["signInWithPassword"]);
+  module
+    .bind("signOutController")
+    .toHigherOrderFunction(signOutController, ["signOut"]);
+  module
+    .bind("recoverAccountController")
+    .toHigherOrderFunction(recoverAccountController, ["recoverAccount"]);
+  module
+    .bind("resetPasswordController")
+    .toHigherOrderFunction(resetPasswordController, ["resetPassword"]);
+  module
+    .bind("createAccountController")
+    .toHigherOrderFunction(createAccountController, ["createStaffAccount"]);
   return module;
 }

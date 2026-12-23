@@ -17,6 +17,7 @@ export function dayLabel(iso: string, timeZone = "Asia/Jerusalem") {
 
 export async function signIn(page: Page, token: string) {
   await page.goto("/sign-in");
+  await page.getByTestId("sign-in-token").waitFor();
   await page.getByTestId("sign-in-token").fill(token);
   await page.getByTestId("sign-in-submit").click();
   await expect(page.getByRole("button", { name: /Sign out|יציאה/ })).toBeVisible();

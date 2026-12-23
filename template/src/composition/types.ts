@@ -44,7 +44,22 @@ import type { listProfilesController } from "@/src/modules/customer-management/i
 import type { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
 import type { IdentifyPrincipal } from "@/src/composition/identify";
 import type { UpdateSettings } from "@/src/composition/update-settings";
+import type { RegisterCustomer } from "@/src/composition/register-customer";
+import type { CreateStaffAccount } from "@/src/composition/create-staff-account";
 import type { CapabilitySettings } from "@/src/core/config";
+import type { SignInWithPassword } from "@/src/modules/authentication/public";
+import type { SignOut } from "@/src/modules/authentication/application/use-cases/sign-out.use-case";
+import type { RecoverAccount } from "@/src/modules/authentication/application/use-cases/recover-account.use-case";
+import type { ResetPassword } from "@/src/modules/authentication/application/use-cases/reset-password.use-case";
+import type { RegisterAccount } from "@/src/modules/authentication/public";
+import type {
+  createAccountController,
+  recoverAccountController,
+  registerAccountController,
+  resetPasswordController,
+  signInController,
+  signOutController,
+} from "@/src/modules/authentication/interface-adapters/account.controller";
 
 export type Registry = {
   repository: AppointmentsRepository;
@@ -93,4 +108,17 @@ export type Registry = {
   identifyController: IdentifyPrincipal;
   updateSettings: UpdateSettings;
   readSettings: () => Promise<CapabilitySettings>;
+  registerAccount: RegisterAccount;
+  registerCustomer: RegisterCustomer;
+  signInWithPassword: SignInWithPassword;
+  signOut: SignOut;
+  recoverAccount: RecoverAccount;
+  resetPassword: ResetPassword;
+  createStaffAccount: CreateStaffAccount;
+  registerAccountController: ReturnType<typeof registerAccountController>;
+  signInController: ReturnType<typeof signInController>;
+  signOutController: ReturnType<typeof signOutController>;
+  recoverAccountController: ReturnType<typeof recoverAccountController>;
+  resetPasswordController: ReturnType<typeof resetPasswordController>;
+  createAccountController: ReturnType<typeof createAccountController>;
 };

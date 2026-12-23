@@ -7,3 +7,5 @@ export class Unauthenticated extends Error {}
 export class Forbidden extends Error {}
 export class UnknownCatalog extends Error {}
 export class UnknownCustomer extends Error {}
+export class InvalidAccount extends Error {}
+export class AccountExists extends Error {}

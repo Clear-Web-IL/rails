@@ -1,10 +1,10 @@
 # Rails by Clear Web · Product specification
 
-**Authenticated scheduling API and web application, published as modular `0.1.0-alpha.4` and verified from a clean registry install, with a persistent pilot that still uses demo credentials**
+**Authenticated scheduling API and web application, published as modular `0.1.0-alpha.4` and verified from a clean registry install, with checkout production identity, deployment checks and operational runbooks**
 
 ## Product
 
-Rails generates standalone source using Clean Architecture that developers and AI coding agents can extend directly. Its target product is a complete business website with integrated, selectable management modules, or a backend-only application. Appointment-based businesses are the initial domain. The generated application authenticates local demo identities, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
+Rails generates standalone source using Clean Architecture that developers and AI coding agents can extend directly. Its target product is a complete business website with integrated, selectable management modules, or a backend-only application. Appointment-based businesses are the initial domain. The generated application authenticates email-and-password accounts and sessions, keeps local demo tokens only when demo authentication is enabled, enforces customer, worker and administrator access, and provides a browser UI for booking and schedule management. A persistent authenticated pilot was verified from this checkout. Planned functionality is not a claim about a published release. The [roadmap](ROADMAP.md) defines delivery stages and the GitHub sprint epics track acceptance.
 
 ## Architectural product direction
 
@@ -14,7 +14,7 @@ This checkout extracts the authenticated template into a modular monolith: Authe
 
 1. From the intended parent directory the developer runs a verified published version of `npx @clearweb/create-rails@<version> studio` with a new project name. The published alpha.4 generator accepts `--modules`, `--without`, `--profile`, `--database`, `--language`, `--time-zone`, `--config` and `--interactive`. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
-3. The developer follows the generated README to run tests, start the application locally, and send an example request. The authenticated checkout also signs in with a demo token.
+3. The developer follows the generated README to run tests, start the application locally, and send an example request. The authenticated checkout signs in with email and password, and with a demo token when demo authentication is enabled.
 
 The project contains its own domain rules, use case, HTTP adapter, storage adapter, tests and UI. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 
@@ -32,7 +32,7 @@ The Next.js App Router serves the public home, about, services, contact, privacy
 
 Send `Authorization: Bearer local-dana` with a future Tuesday start at 12:00 `Asia/Jerusalem`, `serviceId` `cut` and `workerId` `noa`. Print that slot with `node scripts/example-slot.mjs` in a generated checkout. The response contains `id`, `workerId`, `serviceId`, `ownerId`, `status`, `start` and `end`. Times are normalized to UTC. Query availability with `serviceId`, `workerId` and a local `date`. An authorized caller may add `excludeAppointmentId` to ignore the appointment being moved. Cancel by appointment identifier. Reschedule with `{"start":"..."}`. The controller validates input with Zod. Ioctopus wires TypeScript factories to in-memory adapters unless `DATABASE_URL` selects the PostgreSQL adapters. An injectable clock supplies the current time for cutoff checks and for rejecting past starts. Vitest, Playwright, ESLint Boundaries and the module-import rule verify behavior, layers and declared module contracts. See [Architecture](ARCHITECTURE.md).
 
-Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `local-omar` (workers assigned to those schedules) and `local-admin` (administrator). The server hashes the token and resolves the principal. Missing or invalid credentials return 401.
+Customers can register with email and password. Sign-in issues a hashed session token that expires after 12 hours. Recovery always returns the same message whether or not the email exists. Local tokens are `local-dana` and `local-yael` (customers), `local-noa` and `local-omar` (workers assigned to those schedules) and `local-admin` (administrator). Those demo tokens work outside production, or when `DEMO_AUTH=1`. Production requires `DATABASE_URL` and rejects demo tokens. The server hashes the token and resolves the principal. Missing or invalid credentials return 401. `GET /api/health` and `GET /api/ready` report liveness and readiness.
 
 ## Clean Architecture
 
@@ -98,4 +98,4 @@ A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs thi
 
 ## Deferred
 
-This checkout has the Sprint 9 module extraction, Sprint 10 selective generation with runtime capability settings, Sprint 11 Customer Management and the Sprint 12 website foundation. The published generator remains `0.1.0-alpha.4` until a later release is verified. Sprint 13 covers production authentication, deployment and operational readiness; Sprint 14 covers business-specific customization of the shared website foundation; Sprint 15 covers real-world pilot validation of complete websites. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.4 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
+This checkout has the Sprint 9 module extraction, Sprint 10 selective generation with runtime capability settings, Sprint 11 Customer Management, the Sprint 12 website foundation and Sprint 13 production identity, deployment checks and operational runbooks. The published generator remains `0.1.0-alpha.4` until a later release is verified. Sprint 14 covers business-specific customization of the shared website foundation; Sprint 15 covers real-world pilot validation of complete websites. A published production-ready release and staging smoke from that release remain unverified. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.4 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.

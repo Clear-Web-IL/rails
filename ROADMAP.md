@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 12:** Sprint 11 Customer Management is merged in this checkout. This checkout implements the complete website foundation and UI architecture, including stored English and Hebrew service and worker names, a default change cutoff of 0 minutes, a confirmation prompt before every cancellation, cleared results when a date is emptied, adjacent reschedule slots for the appointment being moved, a staff Move date picker, hidden change actions after the cutoff, placeholder privacy, accessibility and terms pages in a four-column footer, and browser helpers in `app/_utils` imported as `@/utils/...`, with `@/ui`, `@/content`, `@/src` and `@/api` aliases for presentation, copy, server code and API helpers. The published generator remains `0.1.0-alpha.4`. Next after Sprint 12 evidence: production readiness, customization and pilot validation in Sprints 13–15.
+**Current focus — Sprint 13:** Sprint 12 is merged. This checkout implements production identity and account lifecycle, validated production configuration, health and readiness checks, structured logs, backup and restore scripts, and operational runbooks. Demo tokens remain available outside production and when `DEMO_AUTH=1`. The published generator remains `0.1.0-alpha.4`. A clean registry install of a production-ready published release and staging smoke from that release are not yet verified. Next after that evidence: customization and pilot validation in Sprints 14–15.
 
 ## Goal
 
@@ -34,7 +34,7 @@ Sprint 9–10 compatibility: generated apps are independent source snapshots. Sp
 
 ## Later direction (not scheduled)
 
-Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–11 are complete in this checkout. This checkout implements Sprint 12 website foundation; it is not a new published release. Sprints 13–15 remain planned in sequence; production readiness must be verified before handling real customer data. Sprint 10 registry publication and the durable pilot database are verified.
+Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–12 are complete in this checkout. This checkout implements Sprint 13 production identity, deployment checks and operational runbooks; it is not a new published release. Sprints 14–15 remain planned in sequence; production readiness must be verified from a published release before handling real customer data. Sprint 10 registry publication and the durable pilot database are verified.
 
 ## Delivery target
 

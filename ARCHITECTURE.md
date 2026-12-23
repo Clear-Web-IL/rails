@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 12 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves the Sprint 10 module graph. This checkout also generates Customer Management and the website foundation.
+**Current implementation (Sprint 13 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves the Sprint 10 module graph. This checkout also generates Customer Management and the website foundation.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
@@ -28,9 +28,9 @@ Authentication resolves `{ id, role }`. Composition loads staff assignments from
 
 ## Authentication and authorization
 
-Protected routes require `Authorization: Bearer <token>`. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The configured change cutoff applies to every role and defaults to 0 minutes.
+Protected routes require `Authorization: Bearer <token>`. Passwords are hashed with scrypt. Session tokens are random, stored hashed and expire after 12 hours according to the injected clock. Recovery tokens expire after 1 hour and do not reveal whether an email exists. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The configured change cutoff applies to every role and defaults to 0 minutes.
 
-Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds }` for a valid token.
+Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production disables those tokens and requires `DATABASE_URL`. Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds }` for a valid token. `GET /api/health` is liveness. `GET /api/ready` checks production configuration and PostgreSQL when `DATABASE_URL` is set.
 
 ## Availability
 
@@ -46,11 +46,11 @@ Public catalog and availability routes reveal no appointment rows. `GET /api/ses
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql` and `drizzle/0008_cutoff_default.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql` and `drizzle/0009_accounts.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 
-Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. Public pages use `app/(site)`. Customer pages use `app/(customer)`. Staff and administrator pages use `app/(staff)`. The sign-in page stores the token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is composed from resolved module manifests, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority. Backend-only generation omits the website shell. See `template/UI.md`.
+Browser pages live in `app/` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. Public pages use `app/(site)`. Customer pages use `app/(customer)`. Staff and administrator pages use `app/(staff)`. The sign-in page accepts email and password, shows demo tokens only when demo authentication is enabled, and stores the session token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is composed from resolved module manifests, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority. Backend-only generation omits the website shell. See `template/UI.md`.
 
 ## Allowed local imports
 

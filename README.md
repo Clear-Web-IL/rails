@@ -1,6 +1,6 @@
 # Rails by Clear Web
 
-Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until the configured change cutoff, which defaults to the start time. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
+Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until the configured change cutoff, which defaults to the start time. The current source authenticates email-and-password accounts, keeps local demo tokens for development, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
 This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. The generator resolves module selection and records runtime capability settings.
 
@@ -30,9 +30,9 @@ npm run check
 npm start
 ```
 
-The default command still generates the full-stack website. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en|he`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.4` package does not include Customer Management or the Sprint 12 website.
+The default command still generates the full-stack website. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en|he`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.4` package does not include Customer Management, the Sprint 12 website or Sprint 13 production identity.
 
-Open `http://localhost:3000` for the public website, sign in with a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
+Open `http://localhost:3000` for the public website, sign in with email and password or a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
 
 A first booking should take about five minutes on a machine that already has Node.js 24. Most of that time is the dependency install.
 
