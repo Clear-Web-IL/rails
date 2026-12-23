@@ -2,21 +2,21 @@
 
 Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until two hours before its start. The current source authenticates local demo identities, scopes customer, worker and administrator access, and includes a browser UI for those roles.
 
-This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. The checkout generator resolves module selection and records runtime capability settings. The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha and still copies one full-stack template.
+This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. The generator resolves module selection and records runtime capability settings.
 
 ## Published package
 
-Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.3`, the authenticated full-stack alpha. From an empty directory:
+Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.4`, the first modular alpha. From an empty directory:
 
 ```sh
-npx @clearweb/create-rails@0.1.0-alpha.3 my-booking-app
+npx @clearweb/create-rails@0.1.0-alpha.4 my-booking-app
 cd my-booking-app
 npm start
 ```
 
 Open `http://localhost:3000`, sign in with a local demo token, and follow the generated README. Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. Demo tokens are not production credentials. Do not expose the in-memory process to public traffic.
 
-`@clearweb/create-rails@0.1.0-alpha.3` was published from `789cdf7` and verified with a clean registry install. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
+`@clearweb/create-rails@0.1.0-alpha.4` was published from `3ff4aca` and verified with a clean registry install of the default full-stack app plus `--modules none`, `--modules authentication`, `--modules appointment-management` and `--profile backend`. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.3` package remains the Sprint 8.5 layered full-stack alpha. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
 
 ## Authenticated checkout
 
@@ -30,7 +30,7 @@ npm run check
 npm start
 ```
 
-The default command still generates the full-stack application. This checkout also accepts `--modules authentication`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Invalid graphs fail before a destination is created.
+The default command still generates the full-stack application. The generator also accepts `--modules authentication`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Invalid graphs fail before a destination is created.
 
 Open `http://localhost:3000`, sign in with a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
 
@@ -38,7 +38,7 @@ A first booking should take about five minutes on a machine that already has Nod
 
 ## Development
 
-See the [roadmap](ROADMAP.md) for Sprint 10 checkout status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published authenticated generator. The published package remains `0.1.0-alpha.3`.
+See the [roadmap](ROADMAP.md) for Sprint 10 release status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The pilot is not a substitute for the published generator. The published package is `0.1.0-alpha.4`.
 
 [Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 

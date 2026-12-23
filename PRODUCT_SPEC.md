@@ -1,6 +1,6 @@
 # Rails by Clear Web · Product specification
 
-**Authenticated scheduling API and web application, published as `0.1.0-alpha.3` and verified from a clean registry install, with a persistent pilot that still uses demo credentials**
+**Authenticated scheduling API and web application, published as modular `0.1.0-alpha.4` and verified from a clean registry install, with a persistent pilot that still uses demo credentials**
 
 ## Product
 
@@ -8,17 +8,17 @@ Rails generates standalone source using Clean Architecture that developers and A
 
 ## Architectural product direction
 
-This checkout extracts the authenticated template into a modular monolith: Authentication, Worker Management, Service Management and Appointment Management, each preserving Clean Architecture, with explicit public contracts and required dependencies. The checkout generator resolves module selection recursively. Selecting Appointment Management automatically includes Authentication, Worker Management and Service Management; invalid or circular combinations are rejected before files are written. Installed modules include their complete implemented capabilities and schema; enabling a capability is authorized runtime configuration, not structural code or database selection. See [the target module architecture and migration plan](MODULE_ARCHITECTURE.md). The published `0.1.0-alpha.3` package remains the Sprint 8.5 layered alpha and still copies one full-stack template.
+This checkout extracts the authenticated template into a modular monolith: Authentication, Worker Management, Service Management and Appointment Management, each preserving Clean Architecture, with explicit public contracts and required dependencies. The checkout generator resolves module selection recursively. Selecting Appointment Management automatically includes Authentication, Worker Management and Service Management; invalid or circular combinations are rejected before files are written. Installed modules include their complete implemented capabilities and schema; enabling a capability is authorized runtime configuration, not structural code or database selection. See [the target module architecture and migration plan](MODULE_ARCHITECTURE.md). The published `0.1.0-alpha.4` package is the first modular alpha and generates the resolved module graph.
 
 ## Generation
 
-1. From the intended parent directory the developer runs a verified published version of `npx @clearweb/create-rails@<version> studio` with a new project name. The published alpha.3 generator copies one full-stack template. This checkout also accepts `--modules`, `--without`, `--profile`, `--database`, `--language`, `--time-zone`, `--config` and `--interactive`. Contributors can also run `node /path/to/rails/create.mjs studio`.
+1. From the intended parent directory the developer runs a verified published version of `npx @clearweb/create-rails@<version> studio` with a new project name. The published alpha.4 generator accepts `--modules`, `--without`, `--profile`, `--database`, `--language`, `--time-zone`, `--config` and `--interactive`. Contributors can also run `node /path/to/rails/create.mjs studio`.
 2. The generator writes a self-contained project into a new directory and installs dependencies from the generated lockfile. If the destination already exists, it stops without modifying it.
 3. The developer follows the generated README to run tests, start the application locally, and send an example request. The authenticated checkout also signs in with a demo token.
 
 The project contains its own domain rules, use case, HTTP adapter, storage adapter, tests and UI. It must run without the Rails repository, a linked workspace, a separately installed Rails library or a hosted service.
 
-The published `0.1.0-alpha.3` package is the authenticated full-stack alpha. A clean registry install generated a standalone app whose README covers sign-in, booking, staff schedules and administration. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend.
+The published `0.1.0-alpha.4` package is the first modular alpha. A clean registry install generated standalone minimal, authentication-only, appointment auto-resolution, backend-only and full-stack apps. The default full-stack README covers sign-in, booking, staff schedules and administration. The previous `0.1.0-alpha.3` package remains the Sprint 8.5 layered full-stack alpha. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend.
 
 ## Smallest working example
 
@@ -93,8 +93,8 @@ Administrator service and hour edits change future availability. They do not rew
 
 Deploy a single-business demo only with persistent PostgreSQL, migrations, production secrets/configuration, and authentication enabled. Do not expose the unauthenticated local backend or the published alpha.2 package publicly.
 
-A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 12:30 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The temporary claimable database was replaced with a durable Neon database. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. The published generator is `0.1.0-alpha.3`.
+A verification pilot is at `https://rails-sprint8-pilot.vercel.app`. It runs this checkout with `DATABASE_URL` set, migrations applied twice, and authentication enabled. An unauthenticated booking returns 401. Dana booked Cut with Noa; the staff schedule showed 12:00 and 12:30 Asia/Jerusalem; Yael received 404 for Dana's appointment; the same rows remained after a production redeploy. The temporary claimable database was replaced with a durable Neon database. The seeded local tokens remain demo credentials, not production identity. Do not store real customer data there. The published generator is `0.1.0-alpha.4`.
 
 ## Deferred
 
-This checkout has the Sprint 9 module extraction and Sprint 10 selective generation with runtime capability settings. Sprint 11 will validate extensibility with Customer Management. Sprint 12 covers the complete website foundation and UI architecture; Sprint 13 covers production authentication, deployment and operational readiness; Sprint 14 covers business-specific customization of the shared website foundation; Sprint 15 covers real-world pilot validation of complete websites. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.3 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated. Do not describe Sprint 10 as a published release until a clean registry install of a new version is verified.
+This checkout has the Sprint 9 module extraction and Sprint 10 selective generation with runtime capability settings. Sprint 11 will validate extensibility with Customer Management. Sprint 12 covers the complete website foundation and UI architecture; Sprint 13 covers production authentication, deployment and operational readiness; Sprint 14 covers business-specific customization of the shared website foundation; Sprint 15 covers real-world pilot validation of complete websites. See [the roadmap](ROADMAP.md). Separately published shared Rails packages and wider business domains remain deferred. The Sprint 8.5 release preserves the full-stack baseline before the refactor. The published alpha.4 package remains a local demo with seeded tokens; it makes no production-readiness guarantee. The older alpha.2 backend remains unauthenticated.
