@@ -8,11 +8,15 @@ Keep changes focused. Cover domain decisions without a server and exercise HTTP 
 
 Open a pull request linked to the issue with the behavior change, checks run and any remaining limitations.
 
+## CI package verification
+
+Every PR retains generated-app checks, architecture, unit/integration, browser and PostgreSQL tests, plus a packed-generator smoke test on Linux and Windows (`npm run pack:check -- --smoke`). Smoke mode installs the actual tarball, generates the default app, verifies booking and duplicate rejection, overwrite protection and invalid module graphs, but skips the four extra variant installs/builds. Generator-critical changes (CLI/materialization, package metadata or lockfiles, manifests, migration and generator scripts or workflows) run full `npm run pack:check` on both platforms. Manual CI runs also use full verification. The scheduled macOS test stays unchanged.
+
 ## Releases
 
 Keep a `v*` git tag for every published `@clearweb/create-rails` version. Point the tag at the commit that was packed and published. The tag name must be `v` plus the `package.json` version. The tag must be annotated.
 
-Bump the version, merge that commit to `main`, then create and push the annotated tag. The Release generator workflow checks metadata and provenance, packs the generator, dry-runs publication, and publishes only from that matching annotated tag on reviewed `main`. A branch dispatch may dry-run but must not publish. An existing npm version is an idempotent skip only when its `gitHead` matches the peeled release commit. Missing provenance, a mismatch or a registry error fails the workflow. After publish, confirm the exact version, `alpha` dist-tag and `gitHead`. Verify a clean registry install before recording the release in the README.
+Bump the version, merge that commit to `main`, then create and push the annotated tag. The Release generator workflow first calls the full CI suite, including exhaustive packed-generation checks on Linux and Windows; any required failure blocks the publication job. It then checks metadata and provenance, dry-runs publication, and publishes only from that matching annotated tag on reviewed `main`. A branch dispatch may dry-run but must not publish. An existing npm version is an idempotent skip only when its `gitHead` matches the peeled release commit. Missing provenance, a mismatch or a registry error fails the workflow. After publish, confirm the exact version, `alpha` dist-tag and `gitHead`. Verify a clean registry install before recording the release in the README.
 
 Do not tag current `main` while `package.json` still names a version that is already published. Do not retag or republish `0.1.0-alpha.2` or `0.1.0-alpha.3`. `v0.1.0-alpha.3` belongs on `789cdf7`, the commit npm recorded for that package. `v0.1.0-alpha.2` belongs on `5eae156`, the commit npm recorded for that package. `v0.1.0-alpha.1` belongs on `d1326de`, the Sprint 3 generator commit; npm recorded an earlier unrelated `gitHead` for that first publish.
 
