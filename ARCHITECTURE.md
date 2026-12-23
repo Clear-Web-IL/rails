@@ -1,8 +1,8 @@
 # Application architecture
 
-**Current implementation (Sprint 10 checkout).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.3` generator still copies the full-stack template.
+**Current implementation (Sprint 10).** The template is a modular monolith. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.4` generator resolves a module graph and materializes only the resolved modules.
 
-The checkout generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
+The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
 ## Modules
 
