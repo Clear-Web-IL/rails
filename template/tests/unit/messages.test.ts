@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { messages, fill } from "@/frontend/i18n/config";
 
@@ -24,9 +24,11 @@ it("keeps namespace dictionaries in English and Hebrew parity", () => {
   const roots = [
     "src/frontend/i18n/messages",
     "src/frontend/website/messages",
-    ...readdirSync("src/frontend/features").map(
-      (id) => `src/frontend/features/${id}/messages`,
-    ),
+    ...(existsSync("src/frontend/features")
+      ? readdirSync("src/frontend/features").map(
+          (id) => `src/frontend/features/${id}/messages`,
+        )
+      : []),
   ];
   for (const root of roots) {
     const en = JSON.parse(readFileSync(join(root, "en.json"), "utf8"));
