@@ -99,6 +99,27 @@ const remove = (path) => {
     retryDelay: 100,
   });
 };
+const assertGuestBrowserPrune = (appDir, customers) => {
+  const guestSpec = join(appDir, "tests", "browser", "guest.spec.ts");
+  const guestProfile = join(appDir, "tests", "browser", "guest-profile.spec.ts");
+  if (!existsSync(guestSpec)) {
+    throw new Error("Appointment generation omitted guest booking browser coverage.");
+  }
+  if (readFileSync(guestSpec, "utf8").includes("/profile")) {
+    throw new Error(
+      "Guest booking browser coverage must not require the customer profile page.",
+    );
+  }
+  if (customers) {
+    if (!existsSync(guestProfile)) {
+      throw new Error("Full generation omitted guest profile denial coverage.");
+    }
+  } else if (existsSync(guestProfile)) {
+    throw new Error(
+      "Appointment-only generation kept customer profile browser coverage.",
+    );
+  }
+};
 
 try {
   runNpm(["install", packed], work);
@@ -153,6 +174,7 @@ try {
   if (existsSync(join(app, "template"))) {
     throw new Error("Generated app must not nest the template directory.");
   }
+  assertGuestBrowserPrune(app, true);
 
   const before = readdirSync(app).sort().join("\n");
   const overwrite = spawnSync(process.execPath, [generator, "studio"], {
@@ -230,6 +252,15 @@ try {
     runNpm(["run", "check"], join(work, name));
     console.timeEnd(`Pack variant ${name}`);
   }
+  const appointDir = join(work, smoke ? "appoint-smoke" : "appoint");
+  if (smoke) {
+    run(
+      process.execPath,
+      [generator, "appoint-smoke", "--modules", "appointment-management"],
+      work,
+    );
+  }
+  assertGuestBrowserPrune(appointDir, false);
 
   const invalidDest = join(work, "invalid-graph");
   const invalidGraph = spawnSync(
