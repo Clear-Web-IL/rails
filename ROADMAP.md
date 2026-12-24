@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 15:** Sprint 14 is complete. `@clearweb/create-rails@0.1.0-alpha.9` generates two synthetic branded websites from published profiles. Next: pilot validation with consenting businesses.
+**Current focus — Sprint 14.5:** Sprint 14 is complete. `@clearweb/create-rails@0.1.0-alpha.9` generates two synthetic branded websites from published profiles. Next: frontend architecture and pilot readiness, followed by pilot validation with consenting businesses after the Sprint 14.5 release gate.
 
 ## Goal
 
@@ -26,6 +26,7 @@ Give developers one reusable template for quickly building and deploying complet
 | Website foundation | [12 — Complete website foundation and UI architecture](https://github.com/Clear-Web-IL/rails/issues/121) | Public pages, responsive accessible design system, SEO and localization; integrated booking, separate customer/admin areas and manifest-driven UI composition; preserve backend-only generation. |
 | Production | [13 — Production readiness](https://github.com/Clear-Web-IL/rails/issues/117) | Real authentication and authorization; repeatable deployment, migrations, monitoring, backup/restore and staging smoke tests. |
 | Customization | [14 — Business customization](https://github.com/Clear-Web-IL/rails/issues/118) | Brand and configure two distinct complete websites using the shared website foundation without forking the core. |
+| Architecture and readiness | [14.5 — Frontend architecture and pilot readiness](https://github.com/Clear-Web-IL/rails/issues/155) | Modular frontend ownership, thin routes, reusable components, localization, enforced boundaries, production contact/content, independent agent extension and a verified published release with synthetic staging. |
 | Pilot | [15 — Real-world validation](https://github.com/Clear-Web-IL/rails/issues/119) | Validate complete websites for two consenting businesses from a verified release; measure setup and customization, test operational and agent workflows, and record findings. |
 
 Sprints 1–14, the Sprint 6.5 backend alpha and Sprint 8.5 are complete. `@clearweb/create-rails@0.1.0-alpha.9` is the verified Sprint 14 branded generator, published from `c898d0a` and checked with a clean registry install of `examples/barbershop.json` and `examples/clinic.json`. `@clearweb/create-rails@0.1.0-alpha.6` remains the verified Sprint 13 production-ready modular alpha, published from `982ca8c`. `@clearweb/create-rails@0.1.0-alpha.4` remains the verified Sprint 10 modular alpha, published from `3ff4aca`. `@clearweb/create-rails@0.1.0-alpha.3` remains the verified Sprint 8.5 full-stack alpha, published from `789cdf7`. Sprint 9 is checkout architecture merged in `3e92c78`. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published generator. Demo tokens are not production credentials.
@@ -34,7 +35,7 @@ Sprint 9–10 compatibility: generated apps are independent source snapshots. Sp
 
 ## Later direction (not scheduled)
 
-Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–14 are complete. Sprint 15 remains planned. Production readiness is verified from `@clearweb/create-rails@0.1.0-alpha.6`; branded generation is verified from `@clearweb/create-rails@0.1.0-alpha.9`. Keep real customer data out of staging. Sprint 10 registry publication and the durable pilot database remain verified.
+Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–14 are complete. Sprint 14.5 is planned next and blocks Sprint 15. Sprint 15 requires the verified Sprint 14.5 release and staging evidence; Sprint 16 is a proposed follow-up for pilot findings, scoped after real-world validation. Production readiness is verified from `@clearweb/create-rails@0.1.0-alpha.6`; branded generation is verified from `@clearweb/create-rails@0.1.0-alpha.9`. Keep real customer data out of staging. Sprint 10 registry publication and the durable pilot database remain verified.
 
 ## Delivery target
 
