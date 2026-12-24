@@ -8,6 +8,12 @@ Read PRODUCT_SPEC.md, ARCHITECTURE.md, MODULE_ARCHITECTURE.md and ROADMAP.md bef
 - Report which checks ran and any unverified behavior, then stop. Authentication, the browser UI and a verified authenticated pilot live in this repository. Do not expose the unauthenticated baseline publicly. Implement identity resolution in an adapter, authorization in application/domain rules, and UI through HTTP adapters that call controllers/use cases; retain the dependency checks and add negative permission tests.
 - For each issue, record the evidence for its acceptance criteria before closing it. Update the product spec, root and generated documentation and roadmap when a delivered capability changes. Do not claim a release until a clean install of the published version is verified.
 
+## Mandatory frontend architecture (Sprint 14.5 onward)
+
+- Before any frontend or UI-generation change, read and follow [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md). Its directory structure, view/section/feature ownership, allowed dependency matrix, localization and selective-generation rules are mandatory. Do not invent alternate folder conventions or a second module graph.
+- Sprint 14.5 must migrate existing UI to the specification and align generated FRONTEND_ARCHITECTURE.md, AGENTS.md, ARCHITECTURE.md and UI.md. Every generated full-stack app must carry the specification and require compliance; backend-only apps omit frontend-specific guidance.
+- Enforce the specification through ESLint, static architecture tests with negative fixtures, CI and generated-profile checks. Do not close #164 or release #165 until actual compliance and clean generated-app evidence are recorded.
+
 ## Module migration work (Sprints 9–14)
 
 - Follow [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Preserve the full Sprint 8 behavior and existing layer checks. Sprint 9 extraction is complete. Sprint 10 selective generation was published as `@clearweb/create-rails@0.1.0-alpha.4`. The current verified release is `@clearweb/create-rails@0.1.0-alpha.9`, which includes Sprint 11 Customer Management, the Sprint 12 website foundation, Sprint 13 production identity and Sprint 14 branded profiles. The previous verified release is `@clearweb/create-rails@0.1.0-alpha.6`. Compose UI from resolved manifests with `composeUi`. Do not claim a later modular release until a clean registry install of that version is verified.
