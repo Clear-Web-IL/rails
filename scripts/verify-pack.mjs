@@ -5,6 +5,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -102,15 +103,19 @@ const remove = (path) => {
 try {
   runNpm(["install", packed], work);
 
-  const generator = join(
-    work,
-    "node_modules",
-    "@clearweb",
-    "create-rails",
-    "create.mjs",
-  );
+  const packedRoot = join(work, "node_modules", "@clearweb", "create-rails");
+  const generator = join(packedRoot, "create.mjs");
   if (!existsSync(generator)) {
     throw new Error("Packed install did not include the generator executable.");
+  }
+  for (const entry of [
+    "CUSTOMIZE.md",
+    "examples/barbershop.json",
+    "examples/clinic.json",
+  ]) {
+    if (!existsSync(join(packedRoot, entry))) {
+      throw new Error("Packed install is missing " + entry);
+    }
   }
 
   const invalid = spawnSync(process.execPath, [generator, "Studio"], {
@@ -237,6 +242,39 @@ try {
   }
   if (existsSync(invalidDest)) {
     throw new Error("Invalid module graphs must not write files.");
+  }
+
+  const clinicConfig = join(packedRoot, "examples", "clinic.json");
+  run(process.execPath, [generator, "clinic", "--config", clinicConfig], work);
+  const clinic = join(work, "clinic");
+  const clinicSite = readFileSync(join(clinic, "app", "_content", "site.ts"), "utf8");
+  if (!clinicSite.includes("Neighbourhood Clinic") || !clinicSite.includes("#1f4f6b")) {
+    throw new Error("Packed clinic profile did not write the clinic branding.");
+  }
+  const clinicPkg = JSON.parse(readFileSync(join(clinic, "rails.config.json"), "utf8"));
+  if (clinicPkg.language !== "he") {
+    throw new Error("Packed clinic profile did not keep the Hebrew default language.");
+  }
+  if (!smoke) {
+    runNpm(["run", "check"], clinic);
+  }
+
+  const invalidSite = join(work, "invalid-site.json");
+  writeFileSync(
+    invalidSite,
+    JSON.stringify({ site: { name: "Broken", brand: { accent: "blue" } } }),
+  );
+  const invalidSiteDest = join(work, "invalid-site");
+  const invalidSiteRun = spawnSync(
+    process.execPath,
+    [generator, "invalid-site", "--config", invalidSite],
+    { cwd: work, encoding: "utf8" },
+  );
+  if (invalidSiteRun.status === 0) {
+    throw new Error("Invalid site configuration must fail.");
+  }
+  if (existsSync(invalidSiteDest)) {
+    throw new Error("Invalid site configuration must not write files.");
   }
 
   console.log(`Packed generator ${smoke ? "smoke" : "full"} verification passed in ${work}`);
