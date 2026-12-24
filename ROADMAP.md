@@ -1,6 +1,6 @@
 # Rails by Clear Web — Roadmap
 
-**Current focus — Sprint 14.5:** Sprint 14 is complete. `@clearweb/create-rails@0.1.0-alpha.9` generates two synthetic branded websites from published profiles. Next: frontend architecture and pilot readiness, followed by pilot validation with consenting businesses after the Sprint 14.5 release gate.
+**Current focus — Sprint 14.5:** Sprint 14 is complete. `@clearweb/create-rails@0.1.0-alpha.9` generates two synthetic branded websites from published profiles. Next: frontend architecture and pilot readiness, then guest booking and identity management (Sprint 14.6), followed by pilot validation with consenting businesses after both release gates.
 
 ## Goal
 
@@ -27,15 +27,24 @@ Give developers one reusable template for quickly building and deploying complet
 | Production | [13 — Production readiness](https://github.com/Clear-Web-IL/rails/issues/117) | Real authentication and authorization; repeatable deployment, migrations, monitoring, backup/restore and staging smoke tests. |
 | Customization | [14 — Business customization](https://github.com/Clear-Web-IL/rails/issues/118) | Brand and configure two distinct complete websites using the shared website foundation without forking the core. |
 | Architecture and readiness | [14.5 — Frontend architecture and pilot readiness](https://github.com/Clear-Web-IL/rails/issues/155) | Modular frontend ownership, thin routes, reusable components, localization, enforced boundaries, production contact/content, independent agent extension and a verified published release with synthetic staging. |
+| Identity and booking | [14.6 — Guest booking and identity management](https://github.com/Clear-Web-IL/rails/issues/167) | Email/SMS OTP guest access, password-based registered authentication via verified phone or email, upcoming appointment ownership, retention and abuse controls, modular UI and verified generator/staging release. |
 | Pilot | [15 — Real-world validation](https://github.com/Clear-Web-IL/rails/issues/119) | Validate complete websites for two consenting businesses from a verified release; measure setup and customization, test operational and agent workflows, and record findings. |
 
 Sprints 1–14, the Sprint 6.5 backend alpha and Sprint 8.5 are complete. `@clearweb/create-rails@0.1.0-alpha.9` is the verified Sprint 14 branded generator, published from `c898d0a` and checked with a clean registry install of `examples/barbershop.json` and `examples/clinic.json`. `@clearweb/create-rails@0.1.0-alpha.6` remains the verified Sprint 13 production-ready modular alpha, published from `982ca8c`. `@clearweb/create-rails@0.1.0-alpha.4` remains the verified Sprint 10 modular alpha, published from `3ff4aca`. `@clearweb/create-rails@0.1.0-alpha.3` remains the verified Sprint 8.5 full-stack alpha, published from `789cdf7`. Sprint 9 is checkout architecture merged in `3e92c78`. The previous `0.1.0-alpha.2` backend remains unauthenticated. Do not equate a closed issue with an independently verified release. The verification pilot is `https://rails-sprint8-pilot.vercel.app` and is not a substitute for the published generator. Demo tokens are not production credentials.
 
 Sprint 9–10 compatibility: generated apps are independent source snapshots. Sprint 9 preserves the authenticated baseline migration history and populated data with append-only migrations, and implements one reusable manifest/graph validator. Sprint 10 reuses that validator and may use a separate fresh-install history for selective generation. No destructive resets, automatic upgrades or in-place module add/remove.
 
+## Sprint 14.6 scope and gate
+
+- Guests can book without an account after verifying a phone number via SMS OTP or an email address via email OTP. A verified guest session can manage only its own upcoming appointments, subject to existing lifecycle rules. No guest history is exposed.
+- Registered accounts require a password and either verified phone or email; independently verify any additional login identifier. OTP is for guests and contact verification, not registered sign-in. Internal IDs are immutable; contact identifiers are not identity keys.
+- Never associate historical guest appointments with a registered account. Only eligible upcoming bookings may be transferred after explicit ownership verification; never merge by matching contact details alone.
+- Authentication owns identity and verification contracts; Appointment Management owns bookings and lifecycle. Guest booking is an installed runtime capability, not a separate module. Keep Customer Management optional.
+- Define configurable retention/anonymization, provider adapters, abuse prevention, accessible localized UI, append-only migrations, negative and boundary tests; verify a fresh registry install and synthetic staging before pilot use. Retention duration and OTP/session limits are to be decided before implementation.
+
 ## Later direction (not scheduled)
 
-Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–14 are complete. Sprint 14.5 is planned next and blocks Sprint 15. Sprint 15 requires the verified Sprint 14.5 release and staging evidence; Sprint 16 is a proposed follow-up for pilot findings, scoped after real-world validation. Production readiness is verified from `@clearweb/create-rails@0.1.0-alpha.6`; branded generation is verified from `@clearweb/create-rails@0.1.0-alpha.9`. Keep real customer data out of staging. Sprint 10 registry publication and the durable pilot database remain verified.
+Wider business domains and additional module families remain unscheduled. The module-first design and migration gates are defined in [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Sprints 9–14 are complete. Sprint 14.5 precedes Sprint 14.6; both block Sprint 15. Sprint 15 requires the verified Sprint 14.6 release and staging evidence; Sprint 16 is a proposed follow-up for pilot findings, scoped after real-world validation. Production readiness is verified from `@clearweb/create-rails@0.1.0-alpha.6`; branded generation is verified from `@clearweb/create-rails@0.1.0-alpha.9`. Keep real customer data out of staging. Sprint 10 registry publication and the durable pilot database remain verified.
 
 ## Delivery target
 
