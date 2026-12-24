@@ -247,7 +247,7 @@ try {
   const clinicConfig = join(packedRoot, "examples", "clinic.json");
   run(process.execPath, [generator, "clinic", "--config", clinicConfig], work);
   const clinic = join(work, "clinic");
-  const clinicSite = readFileSync(join(clinic, "app", "_content", "site.ts"), "utf8");
+  const clinicSite = readFileSync(join(clinic, "src", "frontend", "config", "site.ts"), "utf8");
   if (!clinicSite.includes("Neighbourhood Clinic") || !clinicSite.includes("#1f4f6b")) {
     throw new Error("Packed clinic profile did not write the clinic branding.");
   }
@@ -265,8 +265,9 @@ try {
   }
   const minimal = join(work, selective);
   for (const entry of [
-    "app/_content/site-config.mjs",
-    "app/_content/site-config.d.mts",
+    "src/frontend/config/site-config.mjs",
+    "src/frontend/config/site-config.d.mts",
+    "FRONTEND_ARCHITECTURE.md",
   ]) {
     if (!existsSync(join(minimal, entry))) {
       throw new Error("Selective generation pruned " + entry);

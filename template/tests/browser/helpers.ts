@@ -35,11 +35,11 @@ export async function chooseSlot(page: Page, start: string) {
 }
 
 export async function confirmCancel(page: Page, testId: string) {
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByTestId(testId).click();
+  await page.getByTestId("confirm-dialog-accept").click();
 }
 
 export async function dismissCancel(page: Page, testId: string) {
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByTestId(testId).click();
+  await page.getByTestId("confirm-dialog-cancel").click();
 }

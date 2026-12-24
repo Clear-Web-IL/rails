@@ -20,7 +20,8 @@ function stringList(value, field, id) {
 }
 
 const UI_PATH = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+|\/\[[a-z0-9-]+\])*)?$/;
-const UI_FILE = /^app\/.+\.(tsx|ts)$/;
+const UI_FILE = /^(app|src\/frontend)\/.+\.(tsx|ts|json|css|mjs)$/;
+const UI_ASSET = /^(app|src\/frontend|public)\/.+\.(css|svg|png|jpg|jpeg|webp|ico)$/;
 const UI_AREAS = new Set(["public", "customer", "staff"]);
 const UI_ROLES = new Set(["anonymous", "customer", "worker", "administrator"]);
 
@@ -48,7 +49,7 @@ function parseUiList(value, field, id, parseItem) {
 
 function parseUi(item) {
   if (item.ui === undefined) {
-    return { ok: true, ui: { routes: [], nav: [], assets: [] } };
+    return { ok: true, ui: { routes: [], nav: [], assets: [], files: [], messages: [] } };
   }
   if (!isRecord(item.ui)) {
     return {
@@ -116,15 +117,47 @@ function parseUi(item) {
       error: error("malformed", `Manifest ${item.id} has a malformed ui.assets list.`),
     };
   }
-  if (assets.values.some((asset) => !UI_FILE.test(asset) && !/^app\/.+\.(css|svg|png|ico)$/.test(asset))) {
+  if (assets.values.some((asset) => !UI_FILE.test(asset) && !UI_ASSET.test(asset))) {
     return {
       ok: false,
       error: error("malformed", `Manifest ${item.id} has a malformed ui.assets list.`),
     };
   }
+  const files = stringList(item.ui.files, "files", item.id);
+  if (!files.ok) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.files list.`),
+    };
+  }
+  if (files.values.some((file) => !UI_FILE.test(file) && !UI_ASSET.test(file))) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.files list.`),
+    };
+  }
+  const messages = stringList(item.ui.messages, "messages", item.id);
+  if (!messages.ok) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.messages list.`),
+    };
+  }
+  if (messages.values.some((file) => !/^src\/frontend\/.+\.json$/.test(file))) {
+    return {
+      ok: false,
+      error: error("malformed", `Manifest ${item.id} has a malformed ui.messages list.`),
+    };
+  }
   return {
     ok: true,
-    ui: { routes: routes.values, nav: nav.values, assets: assets.values },
+    ui: {
+      routes: routes.values,
+      nav: nav.values,
+      assets: assets.values,
+      files: files.values,
+      messages: messages.values,
+    },
   };
 }
 
@@ -156,31 +189,69 @@ const WEBSITE_SHELL = {
     "app/(site)/terms-of-use/page.tsx",
     "app/(customer)/layout.tsx",
     "app/(staff)/layout.tsx",
-    "app/_utils/types.ts",
-    "app/_utils/format.ts",
-    "app/_utils/errors.ts",
-    "app/_utils/names.ts",
-    "app/_ui/session.tsx",
-    "app/_utils/api.ts",
-    "app/_ui/locale.tsx",
-    "app/_utils/contributions.ts",
-    "app/_ui/primitives.tsx",
-    "app/_ui/public-shell.tsx",
-    "app/_ui/app-shell.tsx",
-    "app/_ui/app-header.tsx",
-    "app/_ui/app-nav.tsx",
-    "app/_ui/app-main.tsx",
-    "app/_ui/brand.tsx",
-    "app/_ui/language-switch.tsx",
-    "app/_ui/session-actions.tsx",
-    "app/_ui/site-footer.tsx",
-    "app/_ui/legal-page.tsx",
-    "app/_utils/cutoff.ts",
-    "app/_content/site.ts",
-    "app/_content/site-config.mjs",
-    "app/_content/site-config.d.mts",
-    "app/_content/messages.ts",
-    "app/_content/defaults.ts",
+    "app/api/contact/route.ts",
+    "src/core/contact.ts",
+    "src/frontend/components/feedback/ConfirmDialog.tsx",
+    "src/frontend/components/feedback/Status.tsx",
+    "src/frontend/components/forms/Field.tsx",
+    "src/frontend/components/forms/TextInput.tsx",
+    "src/frontend/components/layout/AppHeader.tsx",
+    "src/frontend/components/layout/AppMain.tsx",
+    "src/frontend/components/layout/AppNav.tsx",
+    "src/frontend/components/layout/AppShell.tsx",
+    "src/frontend/components/layout/Brand.tsx",
+    "src/frontend/components/layout/LanguageSwitch.tsx",
+    "src/frontend/components/layout/SessionActions.tsx",
+    "src/frontend/components/ui/Button.tsx",
+    "src/frontend/components/ui/Card.tsx",
+    "src/frontend/components/ui/SkipLink.tsx",
+    "src/frontend/components/ui/index.ts",
+    "src/frontend/composition/AdminView.tsx",
+    "src/frontend/composition/AuthViews.tsx",
+    "src/frontend/composition/ServicesView.tsx",
+    "src/frontend/composition/contributions.ts",
+    "src/frontend/composition/public.ts",
+    "src/frontend/composition/messages.ts",
+    "src/frontend/lib/ui.ts",
+    "src/frontend/config/defaults.ts",
+    "src/frontend/hooks/useNow.ts",
+    "src/frontend/i18n/config.ts",
+    "src/frontend/i18n/messages/en.json",
+    "src/frontend/i18n/messages/he.json",
+    "src/frontend/lib/api.ts",
+    "src/frontend/lib/cutoff.ts",
+    "src/frontend/lib/errors.ts",
+    "src/frontend/lib/format.ts",
+    "src/frontend/lib/names.ts",
+    "src/frontend/lib/types.ts",
+    "src/frontend/providers/LocaleProvider.tsx",
+    "src/frontend/providers/SessionProvider.tsx",
+    "src/frontend/styles/components.css",
+    "src/frontend/styles/tokens.css",
+    "src/frontend/website/api/contact.api.ts",
+    "src/frontend/website/components/LegalPage.tsx",
+    "src/frontend/website/components/PublicShell.tsx",
+    "src/frontend/website/components/SiteFooter.tsx",
+    "src/frontend/config/site-config.d.mts",
+    "src/frontend/config/site-config.mjs",
+    "src/frontend/config/site.ts",
+    "src/frontend/website/content/site.ts",
+    "src/frontend/website/messages/en.json",
+    "src/frontend/website/messages/he.json",
+    "src/frontend/website/sections/AboutHero.tsx",
+    "src/frontend/website/sections/AboutStory.tsx",
+    "src/frontend/website/sections/ContactCTA.tsx",
+    "src/frontend/website/sections/HomeHero.tsx",
+    "src/frontend/website/sections/OurStory.tsx",
+    "src/frontend/website/sections/OurValues.tsx",
+    "src/frontend/website/views/AboutView.tsx",
+    "src/frontend/website/views/AccessibilityStatementView.tsx",
+    "src/frontend/website/views/ContactView.tsx",
+    "src/frontend/website/views/HomeView.tsx",
+    "src/frontend/website/views/PrivacyPolicyView.tsx",
+    "src/frontend/website/views/TermsOfUseView.tsx",
+    "public/brand/barbershop.svg",
+    "public/brand/clinic.svg",
   ],
 };
 
@@ -190,9 +261,9 @@ function installed(requires, resolved) {
 
 export function composeUi(manifests, resolved, profile) {
   const graph = validateManifests(manifests);
-  if (!graph.ok) return { ...graph, routes: [], nav: [], files: [], assets: [] };
+  if (!graph.ok) return { ...graph, routes: [], nav: [], files: [], assets: [], messages: [] };
   if (profile !== "full-stack") {
-    return { ok: true, routes: [], nav: [], files: [], assets: [], errors: [] };
+    return { ok: true, routes: [], nav: [], files: [], assets: [], messages: [], errors: [] };
   }
   if (!Array.isArray(resolved) || resolved.some((id) => typeof id !== "string")) {
     return {
@@ -201,6 +272,7 @@ export function composeUi(manifests, resolved, profile) {
       nav: [],
       files: [],
       assets: [],
+      messages: [],
       errors: [error("malformed", "Resolved modules must be an array of ids.")],
     };
   }
@@ -209,7 +281,13 @@ export function composeUi(manifests, resolved, profile) {
   const routes = WEBSITE_SHELL.routes.map((route) => ({ ...route }));
   const nav = WEBSITE_SHELL.nav.map((item) => ({ ...item }));
   const files = new Set(WEBSITE_SHELL.files);
-  const assets = new Set();
+  const assets = new Set(["public/brand/barbershop.svg", "public/brand/clinic.svg"]);
+  const messages = new Set([
+    "src/frontend/i18n/messages/en.json",
+    "src/frontend/i18n/messages/he.json",
+    "src/frontend/website/messages/en.json",
+    "src/frontend/website/messages/he.json",
+  ]);
   const errors = [];
   const claimed = new Map(routes.map((route) => [route.path, "website"]));
 
@@ -243,10 +321,15 @@ export function composeUi(manifests, resolved, profile) {
       assets.add(asset);
       files.add(asset);
     }
+    for (const file of module.ui.files) files.add(file);
+    for (const file of module.ui.messages) {
+      messages.add(file);
+      files.add(file);
+    }
   }
 
   if (errors.length) {
-    return { ok: false, routes: [], nav: [], files: [], assets: [], errors };
+    return { ok: false, routes: [], nav: [], files: [], assets: [], messages: [], errors };
   }
   return {
     ok: true,
@@ -254,6 +337,7 @@ export function composeUi(manifests, resolved, profile) {
     nav,
     files: [...files],
     assets: [...assets],
+    messages: [...messages],
     errors: [],
   };
 }

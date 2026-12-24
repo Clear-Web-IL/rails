@@ -1,5 +1,5 @@
-import { LegalPage } from "@/ui/legal-page";
+import { TermsOfUseView } from "@/frontend/website/views/TermsOfUseView";
 
 export default function TermsOfUsePage() {
-  return <LegalPage title="termsOfUse" body="termsOfUsePlaceholder" />;
+  return <TermsOfUseView />;
 }

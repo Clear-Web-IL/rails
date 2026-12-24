@@ -1,0 +1,14 @@
+{
+  "profileTitle": "My profile",
+  "profileLead": "This profile is separate from your sign-in token.",
+  "profileDenied": "Only customers can open their profile.",
+  "profileFailed": "Could not load profile.",
+  "profileSaveFailed": "Could not save profile.",
+  "profileSaved": "Profile saved",
+  "saveProfile": "Save profile",
+  "customersDenied": "Only an administrator can manage customer profiles.",
+  "customersFailed": "Could not load customers.",
+  "customerSaveFailed": "Could not save customer.",
+  "customerSaved": "Customer saved",
+  "saveCustomer": "Save customer"
+}

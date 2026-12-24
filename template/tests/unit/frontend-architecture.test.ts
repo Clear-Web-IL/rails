@@ -1,0 +1,42 @@
+import { existsSync, readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+
+it("keeps the about route as a thin adapter to AboutView", () => {
+  const page = readFileSync("app/(site)/about/page.tsx", "utf8");
+  expect(page).toContain('from "@/frontend/website/views/AboutView"');
+  expect(page).not.toMatch(/useState|useEffect|fetch\(/);
+  const view = readFileSync("src/frontend/website/views/AboutView.tsx", "utf8");
+  expect(view).toContain("AboutHero");
+  expect(view).toContain("OurStory");
+  expect(view).toContain("OurValues");
+  expect(view).toContain("ContactCTA");
+});
+
+it("ships the mandatory frontend specification", () => {
+  expect(existsSync("FRONTEND_ARCHITECTURE.md")).toBe(true);
+  expect(readFileSync("AGENTS.md", "utf8")).toContain("FRONTEND_ARCHITECTURE.md");
+});
+
+it("keeps booking UI in the appointment feature public interface", () => {
+  if (!existsSync("src/frontend/features/appointment-management/public.ts")) return;
+  const page = readFileSync("app/(customer)/book/page.tsx", "utf8");
+  expect(page).toContain(
+    'from "@/frontend/features/appointment-management/public"',
+  );
+  expect(
+    existsSync("src/frontend/features/appointment-management/hooks/useBooking.ts"),
+  ).toBe(true);
+  expect(
+    existsSync("src/frontend/features/appointment-management/api/appointments.api.ts"),
+  ).toBe(true);
+  expect(
+    existsSync("src/frontend/features/appointment-management/components/ScheduleTable.tsx"),
+  ).toBe(true);
+});
+
+it("keeps sign-in presentation in the authentication feature", () => {
+  if (!existsSync("src/frontend/features/authentication/public.ts")) return;
+  expect(
+    existsSync("src/frontend/features/authentication/components/SignInForm.tsx"),
+  ).toBe(true);
+});

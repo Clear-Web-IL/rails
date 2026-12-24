@@ -200,6 +200,49 @@ it.each(
 
 it.each(
   [
+    [
+      "src/frontend/components/layout/probe.tsx",
+      "@/frontend/features/appointment-management/views/BookingView",
+    ],
+    [
+      "src/frontend/features/appointment-management/hooks/probe.ts",
+      "@/frontend/features/service-management/api/services.api",
+    ],
+    [
+      "src/frontend/features/customer-management/views/probe.tsx",
+      "@/frontend/features/appointment-management/public",
+    ],
+    [
+      "src/frontend/website/views/probe.tsx",
+      "@/src/composition/container",
+    ],
+    [
+      "src/modules/appointment-management/entities/probe.ts",
+      "@/frontend/features/appointment-management/public",
+    ],
+    [
+      "app/(site)/about/page.tsx",
+      "@/frontend/features/appointment-management/views/BookingView",
+    ],
+  ].filter(([filePath, path]) => {
+    if (filePath.includes("appointment-management") && !appointment) return false;
+    if (path.includes("appointment-management") && !appointment) return false;
+    if (filePath.includes("customer-management") && !customers) return false;
+    if (filePath.includes("service-management") && !existsSync("src/modules/service-management")) {
+      return false;
+    }
+    if (path.includes("service-management") && !existsSync("src/modules/service-management")) {
+      return false;
+    }
+    return existsSync("src/frontend");
+  }),
+)("rejects an invalid frontend dependency in %s", async (filePath, path) => {
+  const report = await lintSource(filePath, 'import "' + path + '";');
+  expect(report.errorCount).toBeGreaterThan(0);
+});
+
+it.each(
+  [
     "app/api/session/route.ts",
     "app/api/appointments/route.ts",
     "app/api/appointments/[id]/route.ts",

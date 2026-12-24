@@ -1,0 +1,8 @@
+{
+  "serviceUpdated": "Service updated. Existing appointment intervals stay as stored. Future availability uses the new duration.",
+  "serviceSaveFailed": "The service could not be updated.",
+  "nameEn": "English name",
+  "nameHe": "Hebrew name",
+  "durationMinutes": "Duration in minutes",
+  "saveService": "Save service"
+}

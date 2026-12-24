@@ -158,12 +158,12 @@ describe("manifest graph", () => {
     expect(result.files).toEqual(
       expect.arrayContaining([
         "app/(site)/page.tsx",
-        "app/_ui/public-shell.tsx",
-        "app/_utils/api.ts",
-        "app/_utils/contributions.ts",
-        "app/_content/site.ts",
-        "app/_content/site-config.mjs",
-        "app/_content/site-config.d.mts",
+        "src/frontend/website/components/PublicShell.tsx",
+        "src/frontend/lib/api.ts",
+        "src/frontend/composition/contributions.ts",
+        "src/frontend/config/site.ts",
+        "src/frontend/config/site-config.mjs",
+        "src/frontend/config/site-config.d.mts",
       ]),
     );
     if (shipped.some((module) => module.id === "authentication")) {
@@ -188,6 +188,12 @@ describe("manifest graph", () => {
     expect(result.routes.map((route) => route.path)).toContain("/profile");
     expect(result.routes.map((route) => route.path)).not.toContain("/book");
     expect(result.files).not.toContain("app/(customer)/book/page.tsx");
+    expect(result.files).not.toContain(
+      "src/frontend/features/appointment-management/public.ts",
+    );
+    expect(result.messages).not.toContain(
+      "src/frontend/features/appointment-management/messages/en.json",
+    );
   });
 
   it("omits the website shell for backend generation", () => {

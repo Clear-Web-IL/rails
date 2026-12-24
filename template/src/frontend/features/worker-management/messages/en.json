@@ -1,0 +1,9 @@
+{
+  "hoursUpdated": "Working hours updated. Existing bookings stay on the schedule even if they now sit outside the new hours.",
+  "hoursSaveFailed": "Working hours could not be updated.",
+  "workerUpdated": "Worker names updated.",
+  "workerSaveFailed": "The worker names could not be updated.",
+  "saveWorker": "Save worker",
+  "hoursSuffix": "hours",
+  "saveHours": "Save hours"
+}

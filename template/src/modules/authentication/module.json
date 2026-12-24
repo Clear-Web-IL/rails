@@ -32,6 +32,19 @@
         "roles": ["anonymous"]
       }
     ],
-    "assets": []
+    "assets": [],
+    "files": [
+      "src/frontend/features/authentication/api/auth.api.ts",
+      "src/frontend/features/authentication/components/SignInForm.tsx",
+      "src/frontend/features/authentication/public.ts",
+      "src/frontend/features/authentication/views/RecoverView.tsx",
+      "src/frontend/features/authentication/views/RegisterView.tsx",
+      "src/frontend/features/authentication/views/ResetView.tsx",
+      "src/frontend/features/authentication/views/SignInView.tsx"
+    ],
+    "messages": [
+      "src/frontend/features/authentication/messages/en.json",
+      "src/frontend/features/authentication/messages/he.json"
+    ]
   }
 }

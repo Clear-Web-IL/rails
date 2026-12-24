@@ -1,5 +1,5 @@
-import { LegalPage } from "@/ui/legal-page";
+import { PrivacyPolicyView } from "@/frontend/website/views/PrivacyPolicyView";
 
 export default function PrivacyPolicyPage() {
-  return <LegalPage title="privacyPolicy" body="privacyPolicyPlaceholder" />;
+  return <PrivacyPolicyView />;
 }

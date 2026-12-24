@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { uiRoutes } from "@/utils/contributions";
+import { uiRoutes } from "@/frontend/composition/public";
 
 export default function robots(): MetadataRoute.Robots {
   const privatePaths = uiRoutes

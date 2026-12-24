@@ -30,6 +30,17 @@
         "requires": ["worker-management"]
       }
     ],
-    "assets": []
+    "assets": [],
+    "files": [
+      "src/frontend/features/service-management/api/services.api.ts",
+      "src/frontend/features/service-management/public.ts",
+      "src/frontend/features/service-management/types/service.ts",
+      "src/frontend/features/service-management/views/ServiceAdminSection.tsx",
+      "src/frontend/features/service-management/views/ServicesView.tsx"
+    ],
+    "messages": [
+      "src/frontend/features/service-management/messages/en.json",
+      "src/frontend/features/service-management/messages/he.json"
+    ]
   }
 }
