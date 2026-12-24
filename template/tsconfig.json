@@ -18,11 +18,8 @@
     "allowJs": false,
     "incremental": true,
     "resolveJsonModule": true,
-    "baseUrl": ".",
     "paths": {
-      "@/ui/*": ["./app/_ui/*"],
-      "@/content/*": ["./app/_content/*"],
-      "@/utils/*": ["./app/_utils/*"],
+      "@/frontend/*": ["./src/frontend/*"],
       "@/src/*": ["./src/*"],
       "@/*": ["./app/*"]
     }

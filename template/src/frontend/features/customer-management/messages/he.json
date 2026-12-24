@@ -1,0 +1,14 @@
+{
+  "profileTitle": "הפרופיל שלי",
+  "profileLead": "הפרופיל נפרד מאסימון הכניסה.",
+  "profileDenied": "רק לקוחות יכולים לפתוח את הפרופיל.",
+  "profileFailed": "לא ניתן לטעון את הפרופיל.",
+  "profileSaveFailed": "לא ניתן לשמור את הפרופיל.",
+  "profileSaved": "הפרופיל נשמר",
+  "saveProfile": "שמירת פרופיל",
+  "customersDenied": "רק מנהל יכול לנהל פרופילי לקוחות.",
+  "customersFailed": "לא ניתן לטעון לקוחות.",
+  "customerSaveFailed": "לא ניתן לשמור לקוח.",
+  "customerSaved": "הלקוח נשמר",
+  "saveCustomer": "שמירת לקוח"
+}

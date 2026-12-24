@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { uiRoutes } from "@/utils/contributions";
+import { uiRoutes } from "@/frontend/composition/public";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";

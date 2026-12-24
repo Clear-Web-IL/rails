@@ -16,7 +16,7 @@ import { composeUi } from "./template/src/core/manifest/graph.mjs";
 import {
   defaultSite,
   validateSite,
-} from "./template/app/_content/site-config.mjs";
+} from "./template/src/frontend/config/site-config.mjs";
 import {
   discoverModules,
   resolveDiscoveredSelection,
@@ -371,6 +371,7 @@ function apiKeep(plan) {
     keep.add("app/api/schedules/[workerId]/appointments/route.ts");
     keep.add("app/api/settings/route.ts");
   }
+  if (plan.profile === "full-stack") keep.add("app/api/contact/route.ts");
   return keep;
 }
 
@@ -385,6 +386,15 @@ function pruneApp(destination, plan) {
   keep.add("app/globals.css");
   if (plan.profile === "full-stack") {
     for (const file of ui.files) keep.add(file);
+    if (!has(plan, "authentication")) {
+      keep.delete("src/frontend/composition/AuthViews.tsx");
+    }
+    if (!has(plan, "service-management")) {
+      keep.delete("src/frontend/composition/ServicesView.tsx");
+    }
+    if (!has(plan, "service-management") || !has(plan, "worker-management")) {
+      keep.delete("src/frontend/composition/AdminView.tsx");
+    }
   } else {
     keep.add("app/page.tsx");
   }
@@ -402,16 +412,48 @@ function pruneApp(destination, plan) {
     }
   };
   walk(join(destination, "app"));
-  const removeEmpty = (dir) => {
+  if (existsSync(join(destination, "src/frontend"))) {
+    const walkFrontend = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walkFrontend(path);
+        else {
+          const relative = path
+            .slice(destination.length + 1)
+            .replaceAll("\\", "/");
+          if (!keep.has(relative)) prune(path);
+        }
+      }
+    };
+    walkFrontend(join(destination, "src/frontend"));
+  }
+  if (existsSync(join(destination, "public"))) {
+    const walkPublic = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walkPublic(path);
+        else {
+          const relative = path
+            .slice(destination.length + 1)
+            .replaceAll("\\", "/");
+          if (plan.profile !== "full-stack" || !keep.has(relative)) prune(path);
+        }
+      }
+    };
+    walkPublic(join(destination, "public"));
+  }
+  const removeEmpty = (dir, root) => {
     if (!existsSync(dir)) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) removeEmpty(join(dir, entry.name));
+      if (entry.isDirectory()) removeEmpty(join(dir, entry.name), root);
     }
-    if (dir !== join(destination, "app") && readdirSync(dir).length === 0) {
+    if (dir !== root && readdirSync(dir).length === 0) {
       prune(dir);
     }
   };
-  removeEmpty(join(destination, "app"));
+  removeEmpty(join(destination, "app"), join(destination, "app"));
+  removeEmpty(join(destination, "src/frontend"), join(destination, "src/frontend"));
+  removeEmpty(join(destination, "public"), join(destination, "public"));
 
   if (plan.profile !== "full-stack") {
     writeFileSync(
@@ -442,93 +484,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 `,
     );
-  } else if (plan.profile === "full-stack" && !has(plan, "service-management")) {
     writeFileSync(
-      join(destination, "app/_ui/session.tsx"),
-      `"use client";
-
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { api, readToken, writeToken } from "@/utils/api";
-import type { Principal } from "@/utils/types";
-
-type SessionState = {
-  ready: boolean;
-  principal: Principal | null;
-  timeZone: string;
-  signIn: (token: string) => Promise<Principal>;
-  signOut: () => void;
-};
-
-const SessionContext = createContext<SessionState | null>(null);
-
-export function SessionProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [principal, setPrincipal] = useState<Principal | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const token = readToken();
-        if (!token) return;
-        const next = await api<Principal>("/api/session", { token });
-        if (!cancelled) setPrincipal(next);
-      } finally {
-        if (!cancelled) setReady(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const value = useMemo(
-    () => ({
-      ready,
-      principal,
-      timeZone: "Asia/Jerusalem",
-      signIn: async (token: string) => {
-        const next = await api<Principal>("/api/session", { token });
-        writeToken(token);
-        setPrincipal(next);
-        return next;
-      },
-      signOut: () => {
-        const token = readToken();
-        if (token) {
-          void api("/api/auth/sign-out", { method: "POST", token }).catch(
-            () => undefined,
-          );
-        }
-        writeToken(null);
-        setPrincipal(null);
-      },
-    }),
-    [principal, ready],
-  );
-
-  return (
-    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
-  );
-}
-
-export function useSession() {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error("SessionProvider is required.");
-  return value;
-}
+      join(destination, "app/globals.css"),
+      `* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
 `,
     );
+    prune(join(destination, "src/frontend"));
+    prune(join(destination, "FRONTEND_ARCHITECTURE.md"));
+    prune(join(destination, "UI.md"));
+    prune(join(destination, "src/core/contact.ts"));
+    prune(join(destination, "public"));
   }
 
-  if (plan.profile === "full-stack") writeUiContributions(destination, ui);
+  if (plan.profile === "full-stack") {
+    writeUiContributions(destination, ui);
+    writeMessages(destination, plan);
+    writeAdminView(destination, plan);
+    writeCompositionPublic(destination, plan);
+  }
 }
 
 function pruneTests(destination, plan) {
@@ -548,6 +522,9 @@ function pruneTests(destination, plan) {
   }
   if (plan.profile === "full-stack") {
     keep.add("tests/unit/site-config.test.ts");
+    keep.add("tests/unit/messages.test.ts");
+    keep.add("tests/unit/contact.test.ts");
+    keep.add("tests/unit/frontend-architecture.test.ts");
     keep.add("tests/browser/website.spec.ts");
     keep.add("tests/browser/helpers.ts");
     keep.add("tests/browser/auth.spec.ts");
@@ -1090,7 +1067,7 @@ function writeGeneratedDocs(destination, plan) {
 This standalone ${plan.profile} application was generated from an unpublished Rails checkout. Installed modules: ${modules}. Migration history: ${plan.migrationHistory}. Database adapter recorded at generation: ${plan.database}. Time zone: ${plan.timeZone}. Language: ${plan.language}.
 ${
   plan.profile === "full-stack"
-    ? "Open the public website, then sign in when Authentication is installed. Edit app/_content/site.ts to change branding and public copy.\n"
+    ? "Open the public website, then sign in when Authentication is installed. Edit src/frontend/config/site.ts to change branding and public copy.\n"
     : "This backend profile has no website shell.\n"
 }
 
@@ -1130,6 +1107,10 @@ ${
   has(plan, "appointment-management")
     ? "Follow the booking flow in ARCHITECTURE.md. Cancellation and rescheduling honor the configured cutoff.\n"
     : ""
+}${
+  plan.profile === "full-stack"
+    ? "\nRead and follow [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before any frontend change. Keep App Router entries thin, put business UI in feature folders keyed by installed module IDs, and import other features only through public.ts.\n"
+    : ""
 }
 `,
   );
@@ -1151,7 +1132,218 @@ ${
     : "This selection omits Appointment Management, so booking routes and appointment tables are absent.\n"
 }
 Apply migrations with \`npm run db:migrate\`. Fresh histories must not be applied to an existing populated database.
+${
+  plan.profile === "full-stack"
+    ? "\nBrowser routes in `app/` stay thin and delegate to `src/frontend`. Shared UI lives in `src/frontend/components`, `hooks`, `providers`, `lib`, `config`, `styles` and `i18n`. Public pages live in `src/frontend/website`. Each installed module owns `src/frontend/features/<id>` with views, components, hooks, API clients, messages and `public.ts`. Frontend composition binds those public interfaces from the resolved manifests. See [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) and [UI.md](UI.md).\n"
+    : ""
+}`,
+  );
+}
+
+function writeMessages(destination, plan) {
+  const features = [
+    ["authentication", "authentication"],
+    ["appointment-management", "appointment"],
+    ["customer-management", "customer"],
+    ["service-management", "service"],
+    ["worker-management", "worker"],
+  ].filter(([id]) => has(plan, id));
+  const imports = [
+    'import sharedEn from "./messages/en.json";',
+    'import sharedHe from "./messages/he.json";',
+    'import websiteEn from "../website/messages/en.json";',
+    'import websiteHe from "../website/messages/he.json";',
+    ...features.flatMap(([id, alias]) => [
+      `import ${alias}En from "../features/${id}/messages/en.json";`,
+      `import ${alias}He from "../features/${id}/messages/he.json";`,
+    ]),
+  ];
+  const spread = (lang) =>
+    ["shared", "website", ...features.map(([, alias]) => alias)]
+      .map((alias) => `    ...${alias}${lang},`)
+      .join("\n");
+  const featureImports = features.flatMap(([id, alias]) => [
+    `import ${alias}En from "../features/${id}/messages/en.json";`,
+    `import ${alias}He from "../features/${id}/messages/he.json";`,
+  ]);
+  const featureSpread = (lang) =>
+    features.map(([, alias]) => `    ...${alias}${lang},`).join("\n") || "";
+  writeFileSync(
+    join(destination, "src/frontend/composition/messages.ts"),
+    `${featureImports.join("\n")}
+
+export const featureMessages = {
+  en: {
+${featureSpread("En")}
+  },
+  he: {
+${featureSpread("He")}
+  },
+};
 `,
+  );
+}
+
+function writeAdminView(destination, plan) {
+  if (!has(plan, "service-management") || !has(plan, "worker-management")) return;
+  const appointments = has(plan, "appointment-management");
+  writeFileSync(
+    join(destination, "src/frontend/composition/AdminView.tsx"),
+    `"use client";
+
+import { useEffect, useState } from "react";
+import { useLocale } from "@/frontend/providers/LocaleProvider";
+import { useSession } from "@/frontend/providers/SessionProvider";
+${
+  appointments
+    ? `import {
+  CapabilitySettingsSection,
+  fetchSettings,
+  type CapabilitySettings,
+} from "@/frontend/features/appointment-management/public";
+`
+    : ""
+}import { ServiceAdminSection, fetchServices } from "@/frontend/features/service-management/public";
+import { WorkerAdminSection, fetchWorkers } from "@/frontend/features/worker-management/public";
+import type { Service } from "@/frontend/features/service-management/public";
+import type { Worker } from "@/frontend/features/worker-management/public";
+
+export function AdminView() {
+  const { principal } = useSession();
+  const { t } = useLocale();
+  const [services, setServices] = useState<Service[]>([]);
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [denied, setDenied] = useState(false);
+${appointments ? "  const [settings, setSettings] = useState<CapabilitySettings | null>(null);\n" : ""}
+  const load = async () => {
+    setLoading(true);
+    try {
+      const catalog = await fetchServices();
+      const staff = await fetchWorkers();
+      setServices(catalog.services);
+      setWorkers(staff.workers);
+${
+  appointments
+    ? `      try {
+        setSettings(await fetchSettings());
+      } catch {
+        setSettings(null);
+      }
+`
+    : ""
+}    } catch {
+      setError(t("settingsFailed"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!principal) return;
+    if (principal.role !== "administrator") {
+      setDenied(true);
+      setLoading(false);
+      return;
+    }
+    void load();
+  }, [principal]);
+
+  if (!principal) return <p className="muted">{t("signInToSettings")}</p>;
+  if (denied || principal.role !== "administrator") {
+    return (
+      <p className="error" data-testid="admin-denied">
+        {t("adminDenied")}
+      </p>
+    );
+  }
+  if (loading) return <p className="muted">{t("loadingSettings")}</p>;
+
+  return (
+    <section className="stack">
+      <h1>{t("settingsTitle")}</h1>
+      <p className="muted">{t("settingsLead")}</p>
+      {error ? (
+        <p className="error" data-testid="admin-error">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="ok" data-testid="admin-notice">
+          {notice}
+        </p>
+      ) : null}
+${
+  appointments
+    ? `      {settings ? (
+        <CapabilitySettingsSection
+          settings={settings}
+          onSaved={(next) => {
+            setSettings(next);
+            setNotice(t("capabilitiesUpdated"));
+            setError("");
+            void load();
+          }}
+          onError={(message) => {
+            setError(message);
+            setNotice("");
+          }}
+        />
+      ) : null}
+`
+    : ""
+}      <ServiceAdminSection
+        services={services}
+        onSaved={() => {
+          setNotice(t("serviceUpdated"));
+          setError("");
+          void load();
+        }}
+        onError={(message) => {
+          setError(message);
+          setNotice("");
+        }}
+      />
+      <WorkerAdminSection
+        workers={workers}
+        onSaved={(kind) => {
+          setNotice(kind === "hours" ? t("hoursUpdated") : t("workerUpdated"));
+          setError("");
+          void load();
+        }}
+        onError={(message) => {
+          setError(message);
+          setNotice("");
+        }}
+      />
+    </section>
+  );
+}
+`,
+  );
+}
+
+function writeCompositionPublic(destination, plan) {
+  const exports = [
+    'export { hasRoute, uiNav, uiRoutes } from "./contributions";',
+    'export type { UiArea, UiNavItem, UiRole, UiRoute } from "./contributions";',
+  ];
+  if (has(plan, "service-management") && has(plan, "worker-management")) {
+    exports.unshift('export { AdminView } from "./AdminView";');
+  }
+  if (has(plan, "authentication")) {
+    exports.unshift(
+      'export { ComposedSignInView, ComposedRegisterView } from "./AuthViews";',
+    );
+  }
+  if (has(plan, "service-management")) {
+    exports.unshift('export { ComposedServicesView } from "./ServicesView";');
+  }
+  writeFileSync(
+    join(destination, "src/frontend/composition/public.ts"),
+    exports.join("\n") + "\n",
   );
 }
 
@@ -1169,7 +1361,7 @@ function writeUiContributions(destination, ui) {
     )
     .join(",\n");
   writeFileSync(
-    join(destination, "app/_utils/contributions.ts"),
+    join(destination, "src/frontend/composition/contributions.ts"),
     `export type UiArea = "public" | "customer" | "staff";
 export type UiRole = "anonymous" | "customer" | "worker" | "administrator";
 
@@ -1205,7 +1397,7 @@ export function hasRoute(path: string) {
 
 function writeLanguage(destination, plan) {
   if (plan.profile !== "full-stack") return;
-  const path = join(destination, "app/_content/defaults.ts");
+  const path = join(destination, "src/frontend/config/defaults.ts");
   if (!existsSync(path)) return;
   writeFileSync(
     path,
@@ -1215,7 +1407,7 @@ function writeLanguage(destination, plan) {
 
 function writeSite(destination, plan) {
   if (plan.profile !== "full-stack") return;
-  const path = join(destination, "app/_content/site.ts");
+  const path = join(destination, "src/frontend/config/site.ts");
   if (!existsSync(path)) return;
   writeFileSync(
     path,
@@ -1277,6 +1469,8 @@ export function materialize(plan, destination, name) {
     "scripts",
     "UI.md",
     "PRODUCTION.md",
+    "FRONTEND_ARCHITECTURE.md",
+    "public",
   ]) {
     copyEntry(source, destination, entry);
   }

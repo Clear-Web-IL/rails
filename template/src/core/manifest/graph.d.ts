@@ -23,6 +23,8 @@ export type Manifest = {
       requires: string[];
     }>;
     assets: string[];
+    files: string[];
+    messages: string[];
   };
 };
 
@@ -44,6 +46,7 @@ export type UiComposition = GraphResult & {
   }>;
   files: string[];
   assets: string[];
+  messages: string[];
 };
 
 export type GraphResult = {

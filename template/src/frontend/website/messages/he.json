@@ -1,0 +1,18 @@
+{
+  "ourStory": "הסיפור שלנו",
+  "bookCta": "הזמינו תור",
+  "viewServices": "לשירותים",
+  "noServices": "קטלוג השירותים אינו מותקן ביישום זה.",
+  "noBooking": "הזמנה מקוונת אינה זמינה ביישום זה.",
+  "contactLead": "התקשרו, כתבו או בקרו בשעות הפתיחה.",
+  "contactName": "שם",
+  "contactEmail": "דוא״ל",
+  "contactMessage": "הודעה",
+  "contactSend": "שליחת הודעה",
+  "contactRequired": "מלאו שם, דוא״ל והודעה.",
+  "contactInvalidEmail": "הזינו כתובת דוא״ל תקינה.",
+  "contactSent": "תודה. ההודעה נמסרה.",
+  "contactDisabled": "טופס יצירת הקשר אינו זמין. השתמשו בטלפון או בדוא״ל שבעמוד זה.",
+  "contactFailed": "לא ניתן למסור את ההודעה. נסו שוב מאוחר יותר.",
+  "contactRateLimited": "נשלחו יותר מדי הודעות. נסו שוב מאוחר יותר."
+}

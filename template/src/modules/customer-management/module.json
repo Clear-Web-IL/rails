@@ -28,6 +28,17 @@
         "roles": ["administrator"]
       }
     ],
-    "assets": []
+    "assets": [],
+    "files": [
+      "src/frontend/features/customer-management/api/customers.api.ts",
+      "src/frontend/features/customer-management/public.ts",
+      "src/frontend/features/customer-management/types/profile.ts",
+      "src/frontend/features/customer-management/views/CustomersView.tsx",
+      "src/frontend/features/customer-management/views/ProfileView.tsx"
+    ],
+    "messages": [
+      "src/frontend/features/customer-management/messages/en.json",
+      "src/frontend/features/customer-management/messages/he.json"
+    ]
   }
 }

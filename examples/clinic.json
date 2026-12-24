@@ -7,7 +7,9 @@
       "accent": "#1f4f6b",
       "accentInk": "#f7fbfe",
       "ink": "#12202a",
-      "paper": "#eef4f7"
+      "paper": "#eef4f7",
+      "font": "Segoe UI, Helvetica Neue, sans-serif",
+      "logo": "/brand/clinic.svg"
     },
     "locale": {
       "language": "he",
@@ -36,6 +38,19 @@
         "about": "האתר שנוצר הוא מרפאה סינתטית. הוא משתמש באותה תשתית אתר של Rails עם מיתוג ותוכן שונים.",
         "hours": "ראשון עד חמישי. סגור בשישי ובשבת."
       }
-    }
+    },
+    "legal": {
+      "en": {
+        "privacy": "This is placeholder content for the clinic privacy policy. Replace this text before publishing the site.",
+        "accessibility": "This is placeholder content for the clinic accessibility statement. Replace this text before publishing the site.",
+        "terms": "This is placeholder content for the clinic terms of use. Replace this text before publishing the site."
+      },
+      "he": {
+        "privacy": "זהו תוכן זמני למדיניות הפרטיות של המרפאה. החליפו טקסט זה לפני פרסום האתר.",
+        "accessibility": "זהו תוכן זמני להצהרת הנגישות של המרפאה. החליפו טקסט זה לפני פרסום האתר.",
+        "terms": "זהו תוכן זמני לתנאי השימוש של המרפאה. החליפו טקסט זה לפני פרסום האתר."
+      }
+    },
+    "sections": ["hero", "about"]
   }
 }

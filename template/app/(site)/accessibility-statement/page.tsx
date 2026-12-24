@@ -1,10 +1,5 @@
-import { LegalPage } from "@/ui/legal-page";
+import { AccessibilityStatementView } from "@/frontend/website/views/AccessibilityStatementView";
 
 export default function AccessibilityStatementPage() {
-  return (
-    <LegalPage
-      title="accessibilityStatement"
-      body="accessibilityStatementPlaceholder"
-    />
-  );
+  return <AccessibilityStatementView />;
 }

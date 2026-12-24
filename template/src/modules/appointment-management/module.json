@@ -50,6 +50,29 @@
         "roles": ["administrator"]
       }
     ],
-    "assets": []
+    "assets": [],
+    "files": [
+      "src/frontend/features/appointment-management/api/appointments.api.ts",
+      "src/frontend/features/appointment-management/components/AppointmentCard.tsx",
+      "src/frontend/features/appointment-management/components/AvailabilityCalendar.tsx",
+      "src/frontend/features/appointment-management/components/BookingForm.tsx",
+      "src/frontend/features/appointment-management/components/MovePanel.tsx",
+      "src/frontend/features/appointment-management/components/ScheduleFilters.tsx",
+      "src/frontend/features/appointment-management/components/ScheduleTable.tsx",
+      "src/frontend/features/appointment-management/hooks/useAppointments.ts",
+      "src/frontend/features/appointment-management/hooks/useBooking.ts",
+      "src/frontend/features/appointment-management/hooks/useSchedule.ts",
+      "src/frontend/features/appointment-management/public.ts",
+      "src/frontend/features/appointment-management/types/appointment.ts",
+      "src/frontend/features/appointment-management/views/AppointmentDetailView.tsx",
+      "src/frontend/features/appointment-management/views/AppointmentsView.tsx",
+      "src/frontend/features/appointment-management/views/BookingView.tsx",
+      "src/frontend/features/appointment-management/views/CapabilitySettingsSection.tsx",
+      "src/frontend/features/appointment-management/views/ScheduleView.tsx"
+    ],
+    "messages": [
+      "src/frontend/features/appointment-management/messages/en.json",
+      "src/frontend/features/appointment-management/messages/he.json"
+    ]
   }
 }

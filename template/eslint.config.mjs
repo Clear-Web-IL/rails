@@ -28,8 +28,46 @@ const layerPath = {
   di: (id) => `src/modules/${id}/di/**/*`,
 };
 
+const featureDeps = new Map(
+  registry.manifests.map((manifest) => [manifest.id, manifest.dependencies]),
+);
+
 const elements = [
-  { type: "web", mode: "full", pattern: "app/**/*" },
+  { type: "web-route", mode: "full", pattern: "app/(site)/**/*" },
+  { type: "web-route", mode: "full", pattern: "app/(customer)/**/*" },
+  { type: "web-route", mode: "full", pattern: "app/(staff)/**/*" },
+  { type: "web-route", mode: "full", pattern: "app/layout.tsx" },
+  { type: "web-route", mode: "full", pattern: "app/sitemap.ts" },
+  { type: "web-route", mode: "full", pattern: "app/robots.ts" },
+  { type: "web-api", mode: "full", pattern: "app/api/**/*" },
+  { type: "web-route", mode: "full", pattern: "app/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/components/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/hooks/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/providers/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/lib/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/config/**/*" },
+  { type: "frontend-shared", mode: "full", pattern: "src/frontend/styles/**/*" },
+  { type: "frontend-i18n", mode: "full", pattern: "src/frontend/i18n/**/*" },
+  { type: "frontend-i18n", mode: "full", pattern: "src/frontend/website/messages/**/*" },
+  { type: "frontend-website", mode: "full", pattern: "src/frontend/website/**/*" },
+  { type: "frontend-composition", mode: "full", pattern: "src/frontend/composition/**/*" },
+  ...modules.flatMap((id) => [
+    {
+      type: `frontend-${id}-public`,
+      mode: "full",
+      pattern: `src/frontend/features/${id}/public.ts`,
+    },
+    {
+      type: `frontend-${id}-messages`,
+      mode: "full",
+      pattern: `src/frontend/features/${id}/messages/**/*`,
+    },
+    {
+      type: `frontend-${id}`,
+      mode: "full",
+      pattern: `src/frontend/features/${id}/**/*`,
+    },
+  ]),
   { type: "composition", mode: "full", pattern: "src/composition/**/*" },
   { type: "core", mode: "full", pattern: "src/core/**/*" },
   ...modules.flatMap((id) =>
@@ -41,8 +79,34 @@ const elements = [
   ),
 ];
 
+const frontendPublic = modules.map((id) => `frontend-${id}-public`);
 const allowed = {
-  web: ["web", "composition", "core"],
+  "web-route": [
+    "web-route",
+    "frontend-website",
+    "frontend-shared",
+    "frontend-composition",
+    "frontend-i18n",
+    ...frontendPublic,
+  ],
+  "web-api": ["web-api", "composition", "core"],
+  "frontend-shared": ["frontend-shared", "frontend-i18n"],
+  "frontend-i18n": ["frontend-i18n", "frontend-composition"],
+  "frontend-website": [
+    "frontend-website",
+    "frontend-shared",
+    "frontend-i18n",
+    "frontend-composition",
+    ...frontendPublic,
+  ],
+  "frontend-composition": [
+    "frontend-composition",
+    "frontend-website",
+    "frontend-shared",
+    "frontend-i18n",
+    ...frontendPublic,
+    ...modules.map((id) => `frontend-${id}-messages`),
+  ],
   composition: [
     "composition",
     "core",
@@ -50,7 +114,26 @@ const allowed = {
   ],
   core: ["core"],
 };
+
 for (const id of modules) {
+  const declared = featureDeps.get(id) ?? [];
+  allowed[`frontend-${id}-public`] = [
+    `frontend-${id}-public`,
+    `frontend-${id}-messages`,
+    `frontend-${id}`,
+    "frontend-shared",
+    "frontend-i18n",
+    ...declared.map((dep) => `frontend-${dep}-public`),
+  ];
+  allowed[`frontend-${id}`] = [
+    `frontend-${id}`,
+    `frontend-${id}-public`,
+    `frontend-${id}-messages`,
+    "frontend-shared",
+    "frontend-i18n",
+    ...declared.map((dep) => `frontend-${dep}-public`),
+  ];
+  allowed[`frontend-${id}-messages`] = [`frontend-${id}-messages`];
   allowed[`${id}-public`] = [
     `${id}-public`,
     `${id}-entities`,

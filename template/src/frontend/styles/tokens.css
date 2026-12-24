@@ -1,0 +1,18 @@
+:root {
+  color-scheme: light;
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --paper: #f6f1e8;
+  --card: #fffdf8;
+  --line: #d9d0c1;
+  --accent: #8a3b2a;
+  --accent-ink: #fffdf8;
+  --ok: #215c3a;
+  --danger: #8a2a2a;
+  --focus: #1c1915;
+  --space: 1rem;
+  --radius: 12px;
+  --content: 960px;
+  --font: "Segoe UI", "Helvetica Neue", sans-serif;
+  font-family: var(--font);
+}

@@ -17,6 +17,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_PORT,
     timeout: 180_000,
-    env: { ...process.env, DEMO_AUTH: "1" },
+    env: { ...process.env, DEMO_AUTH: "1", CONTACT_DELIVERY: "memory" },
   },
 });

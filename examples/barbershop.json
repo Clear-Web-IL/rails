@@ -7,7 +7,9 @@
       "accent": "#8a3b2a",
       "accentInk": "#fffdf8",
       "ink": "#1c1915",
-      "paper": "#f6f1e8"
+      "paper": "#f6f1e8",
+      "font": "Georgia, 'Times New Roman', serif",
+      "logo": "/brand/barbershop.svg"
     },
     "locale": {
       "language": "en",
@@ -36,6 +38,19 @@
         "about": "האתר שנוצר הוא מספרה סינתטית. ערכו קובץ זה כדי לשנות את הסיפור הציבורי, פרטי הקשר והמיתוג.",
         "hours": "שלישי עד שבת. סגור בראשון ובשני."
       }
-    }
+    },
+    "legal": {
+      "en": {
+        "privacy": "This is placeholder content for the privacy policy. Replace this text before publishing the site.",
+        "accessibility": "This is placeholder content for the accessibility statement. Replace this text before publishing the site.",
+        "terms": "This is placeholder content for the terms of use. Replace this text before publishing the site."
+      },
+      "he": {
+        "privacy": "זהו תוכן זמני למדיניות הפרטיות. החליפו טקסט זה לפני פרסום האתר.",
+        "accessibility": "זהו תוכן זמני להצהרת הנגישות. החליפו טקסט זה לפני פרסום האתר.",
+        "terms": "זהו תוכן זמני לתנאי השימוש. החליפו טקסט זה לפני פרסום האתר."
+      }
+    },
+    "sections": ["hero"]
   }
 }

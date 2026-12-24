@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { defaultLanguage } from "@/content/defaults";
-import { site, type SiteLanguage } from "@/content/site";
-import { LocaleProvider } from "@/ui/locale";
-import { SessionProvider } from "@/ui/session";
+import { defaultLanguage } from "@/frontend/config/defaults";
+import { site, type SiteLanguage } from "@/frontend/config/site";
+import { LocaleProvider } from "@/frontend/providers/LocaleProvider";
+import { SessionProvider } from "@/frontend/providers/SessionProvider";
 import "./globals.css";
 
 export const metadata = {
@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         ["--accent-ink" as string]: site.brand.accentInk,
         ["--ink" as string]: site.brand.ink,
         ["--paper" as string]: site.brand.paper,
+        ["--font" as string]: site.brand.font,
       }}
     >
       <body>

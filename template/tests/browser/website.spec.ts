@@ -8,7 +8,7 @@ test("serves the public website and keeps private pages out of the index", async
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("link", { name: /About|אודות/ }).click();
   await expect(page).toHaveURL(/\/about$/);
-  await page.getByRole("link", { name: /Contact|צור קשר/ }).click();
+  await page.getByRole("navigation", { name: /Menu|תפריט/ }).getByRole("link", { name: /Contact|צור קשר/ }).click();
   await expect(page).toHaveURL(/\/contact$/);
 
   const robots = await page.request.get("/robots.txt");
@@ -146,7 +146,7 @@ test("keeps the footer at the bottom of short pages and below tall content", asy
   expect(tallBox!.y).toBeGreaterThan(360);
 });
 
-test("accepts a contact form message without storing it", async ({ page }) => {
+test("sends a contact form message through the configured delivery adapter", async ({ page }) => {
   await page.goto("/contact");
   await expect(page.getByTestId("contact-name")).toBeVisible();
   await page.getByTestId("contact-submit").click();

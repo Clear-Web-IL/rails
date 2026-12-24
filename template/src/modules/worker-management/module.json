@@ -4,6 +4,16 @@
   "ui": {
     "routes": [],
     "nav": [],
-    "assets": []
+    "assets": [],
+    "files": [
+      "src/frontend/features/worker-management/api/workers.api.ts",
+      "src/frontend/features/worker-management/public.ts",
+      "src/frontend/features/worker-management/types/worker.ts",
+      "src/frontend/features/worker-management/views/WorkerAdminSection.tsx"
+    ],
+    "messages": [
+      "src/frontend/features/worker-management/messages/en.json",
+      "src/frontend/features/worker-management/messages/he.json"
+    ]
   }
 }

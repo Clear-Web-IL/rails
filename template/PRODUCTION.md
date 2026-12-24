@@ -10,6 +10,7 @@ This runbook covers a single-business deployment. Use synthetic data until a ver
 | `DEMO_AUTH` | Set to `1` only for local or CI production-mode demos. Production must leave this unset. |
 | `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | Optional first administrator created during migrate when no matching email exists. |
 | `NEXT_PUBLIC_SITE_URL` | Public origin used by sitemap metadata. |
+| `CONTACT_DELIVERY` | `memory` or `log` enables the contact form. Leave unset to hide the form and return 404 from `POST /api/contact`. |
 
 Copy `env.example` and keep host secrets in the platform secret store. Rotate `BOOTSTRAP_ADMIN_PASSWORD` after the first sign-in. Demo tokens such as `local-dana` work only when demo authentication is enabled: outside production, or when `DEMO_AUTH=1`.
 
@@ -39,3 +40,7 @@ Application logs are JSON lines with `level`, `event` and `time`. Passwords, tok
 
 - `GET /api/health` is liveness and does not query the database.
 - `GET /api/ready` validates production configuration and pings PostgreSQL when `DATABASE_URL` is set.
+
+## Public content before launch
+
+Replace synthetic contact details, placeholder legal copy and example logos in `src/frontend/config/site.ts` with business-approved English and Hebrew text before a live launch. Confirm `/privacy-policy`, `/accessibility-statement` and `/terms-of-use` match the reviewed documents. Keep private routes `noindex`. Do not treat the generated placeholder pages as legal advice or approved policy. Sprint 15 pilots require this review.

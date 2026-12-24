@@ -1,25 +1,42 @@
 # Website UI conventions
 
-Presentation lives in `app/` and calls HTTP APIs. Browser pages do not import `src/composition/container.ts` or module internals. API routes import composition as `@/src/...` and local helpers as `@/api/...`.
+Read [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before changing presentation. App Router entries in `app/` stay thin and delegate to `src/frontend`. Browser code calls HTTP APIs and does not import `src/composition/container.ts` or module internals.
 
-## Tokens and primitives
+## Directory ownership
 
-Design tokens are CSS variables in `app/globals.css`. Shared primitives live in `app/_ui/primitives.tsx` and are imported as `@/ui/primitives`. Keep business rules out of these files. Shared browser helpers such as the HTTP client, formatting, catalog labels and composed routes live in `app/_utils` and are imported as `@/utils/...`. Branding and copy live in `app/_content` and are imported as `@/content/...`.
+- Shared primitives: `src/frontend/components/{ui,forms,feedback,layout}` imported as `@/frontend/components/...`.
+- Shared hooks, providers, HTTP helpers, tokens and dictionaries: `src/frontend/{hooks,providers,lib,config,styles,i18n}`.
+- Public website views, sections and content: `src/frontend/website`.
+- Installed module UI: `src/frontend/features/<module-id>` with `views`, `components`, `hooks`, `api`, `types`, `messages` and `public.ts`.
+- Frontend composition: `src/frontend/composition`, which binds installed feature public interfaces from resolved manifests.
+
+Shared UI has no business-feature imports. Cross-feature imports require a declared module dependency and `public.ts`.
 
 ## Layouts
 
-- Public website: `app/(site)` with header, a four-column footer and language switch. The footer legal column links to `/privacy-policy`, `/accessibility-statement` and `/terms-of-use`.
+- Public website: `app/(site)` with `PublicShell`, header, four-column footer and language switch.
 - Customer area: `app/(customer)`.
 - Staff and administrator area: `app/(staff)`.
-- Shared presentation lives in `app/_ui` and is imported as `@/ui/...`. The customer and staff shell composes `AppHeader`, `AppNav`, `Brand`, `LanguageSwitch`, `SessionActions`, `AppMain` and `SiteFooter`, each in its own file. Branding and copy live in `app/_content` and are imported as `@/content/...`. Browser helpers live in `app/_utils` and are imported as `@/utils/...`. `_ui`, `_content` and `_utils` are private App Router directories.
 - Each layout uses `.page-shell` so the footer sits at the bottom of the viewport on short pages and below the content on tall pages.
 
-Private layouts send `noindex` metadata. Authorization stays on the server. The contact page includes a demo form that validates locally and does not send or store the message.
+Private layouts send `noindex` metadata. Authorization stays on the server.
 
 ## Composition
 
-Module `module.json` files declare UI routes and navigation. `composeUi` in `src/core/manifest/graph.mjs` uses the resolved manifests. Generation writes `app/_utils/contributions.ts`. Omitted modules contribute no routes or navigation. Backend-only generation omits the website shell.
+Module `module.json` files declare UI routes, navigation, files, messages and assets. `composeUi` in `src/core/manifest/graph.mjs` uses the resolved manifests. Generation writes `src/frontend/composition/contributions.ts` and `src/frontend/composition/messages.ts`. Omitted modules contribute no routes, navigation, files or messages. Backend-only generation omits the website shell and `FRONTEND_ARCHITECTURE.md`.
 
 ## Content and language
 
-Edit `app/_content/site.ts` for branding, locale, formats and public copy. Brand colors become CSS variables on the document. English and Hebrew strings live in `app/_content/messages.ts`. `--language he` or a config `site.locale.language` sets the generated default. Visitors can switch language without a reload; Hebrew uses `dir="rtl"`. Service and worker catalog labels come from the stored English and Hebrew names. A missing Hebrew name falls back to the English name. Customer names stay as entered. Booking and rescheduling date pickers start at today in the business time zone. Staff Move uses the same date picker so a worker or administrator can choose another day. Staff schedules may still open past dates. Clearing a date removes the previous slots, schedule rows and open move panel. After the configured change cutoff, cancel, reschedule and move actions are hidden and the page explains why.
+Edit `src/frontend/config/site.ts` for branding, locale, formats, legal copy and public page sections. Brand colors and the font stack become CSS variables on the document. Shared strings live in `src/frontend/i18n/messages`. Website strings live in `src/frontend/website/messages`. Each feature owns `messages/en.json` and `messages/he.json`. `--language he` or a config `site.locale.language` sets the generated default. Visitors can switch language without a reload; Hebrew uses `dir="rtl"`. Service and worker catalog labels come from the stored English and Hebrew names. A missing Hebrew name falls back to the English name. Customer names stay as entered.
+
+## Contact
+
+Set `CONTACT_DELIVERY=memory` or `CONTACT_DELIVERY=log` to enable `POST /api/contact`. When delivery is unset, the form is hidden and the API returns 404. The adapter rate-limits submissions and does not log message bodies.
+
+## Extension checklist
+
+1. Add or change a thin route in `app/` that imports a view or feature `public.ts`.
+2. Keep business rules on the backend.
+3. Put new module UI in that module's feature folder and export only the public surface.
+4. Add English and Hebrew keys with matching placeholders.
+5. Run `npm run check` and `npm run test:browser`.

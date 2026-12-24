@@ -1,0 +1,18 @@
+{
+  "ourStory": "Our story",
+  "bookCta": "Book an appointment",
+  "viewServices": "View services",
+  "noServices": "The service catalog is not installed in this application.",
+  "noBooking": "Online booking is not available in this application.",
+  "contactLead": "Call, write or visit during opening hours.",
+  "contactName": "Name",
+  "contactEmail": "Email",
+  "contactMessage": "Message",
+  "contactSend": "Send message",
+  "contactRequired": "Enter your name, email and message.",
+  "contactInvalidEmail": "Enter a valid email address.",
+  "contactSent": "Thanks. Your message was delivered.",
+  "contactDisabled": "The contact form is unavailable. Use the phone or email on this page.",
+  "contactFailed": "The message could not be delivered. Try again later.",
+  "contactRateLimited": "Too many messages were sent. Try again later."
+}
