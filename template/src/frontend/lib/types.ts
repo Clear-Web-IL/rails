@@ -4,6 +4,7 @@ export type Principal = {
   id: string;
   role: Role;
   workerIds: string[];
+  guest?: boolean;
 };
 
 export type Service = {

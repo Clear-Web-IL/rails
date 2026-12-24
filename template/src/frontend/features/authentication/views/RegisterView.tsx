@@ -7,14 +7,15 @@ import { ApiError } from "@/frontend/lib/api";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
 import { registerAccount } from "../api/auth.api";
+import { GuestVerifyForm } from "../components/GuestVerifyForm";
 
 export function RegisterView({ afterRegister }: { afterRegister: string }) {
   const { signIn } = useSession();
   const { t } = useLocale();
   const router = useRouter();
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -23,7 +24,11 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
     setPending(true);
     setError("");
     try {
-      const created = await registerAccount({ email, password, displayName });
+      const created = await registerAccount({
+        password,
+        displayName,
+        verificationToken,
+      });
       await signIn(created.token);
       router.replace(afterRegister);
     } catch (caught) {
@@ -41,6 +46,16 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
     <section className="card stack">
       <h1>{t("register")}</h1>
       <p className="muted">{t("registerLead")}</p>
+      {verificationToken ? null : (
+        <GuestVerifyForm
+          purpose="register"
+          onVerified={(result) => {
+            if (result.verificationToken) {
+              setVerificationToken(result.verificationToken);
+            }
+          }}
+        />
+      )}
       <form className="stack" onSubmit={submit}>
         <label>
           {t("displayName")}
@@ -48,17 +63,6 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
             data-testid="register-name"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-          />
-        </label>
-        <label>
-          {t("email")}
-          <input
-            className="ltr-isolate"
-            data-testid="register-email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="username"
           />
         </label>
         <label>
@@ -71,7 +75,11 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
             autoComplete="new-password"
           />
         </label>
-        <button data-testid="register-submit" disabled={pending} type="submit">
+        <button
+          data-testid="register-submit"
+          disabled={pending || !verificationToken}
+          type="submit"
+        >
           {pending ? t("registering") : t("register")}
         </button>
       </form>

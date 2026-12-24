@@ -15,7 +15,7 @@ export const recoverAccount =
       return { message: RECOVERY_MESSAGE, token: null };
     }
     const account = await identities.findByEmail(normalized);
-    if (!account) return { message: RECOVERY_MESSAGE, token: null };
+    if (!account || account.guest) return { message: RECOVERY_MESSAGE, token: null };
     const token = await identities.createRecovery(
       account.id,
       clock() + RECOVERY_TTL_MS,

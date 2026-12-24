@@ -10,5 +10,9 @@
   "customersFailed": "Could not load customers.",
   "customerSaveFailed": "Could not save customer.",
   "customerSaved": "Customer saved",
-  "saveCustomer": "Save customer"
+  "saveCustomer": "Save customer",
+  "addIdentifierTitle": "Add a login identifier",
+  "addIdentifierLead": "Verify another email or phone before it can be used to sign in.",
+  "identifierAdded": "Identifier added",
+  "identifierFailed": "Could not add that identifier."
 }

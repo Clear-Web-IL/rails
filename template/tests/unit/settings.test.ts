@@ -40,6 +40,8 @@ it("rejects cancellation when the capability is disabled and leaves the row unch
           rescheduleEnabled: true,
           changeCutoffMinutes: 120,
           workerMode: "multiple",
+          guestBookingEnabled: true,
+          guestRetentionDays: 30,
         }),
       }),
     )(dana, "a1"),
@@ -63,6 +65,8 @@ it("hides extra workers in single-worker mode and rejects booking them", async (
       rescheduleEnabled: true,
       changeCutoffMinutes: 120,
       workerMode: "single",
+      guestBookingEnabled: true,
+      guestRetentionDays: 30,
     }),
   });
   await expect(listWorkers(staff, settings)()).resolves.toEqual([

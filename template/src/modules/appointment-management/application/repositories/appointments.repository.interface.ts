@@ -24,4 +24,5 @@ export interface AppointmentsRepository {
   get(id: string): Promise<Appointment | null>;
   cancel(id: string): Promise<Appointment | null>;
   reschedule(id: string, interval: Interval): Promise<Appointment | null>;
+  transferOwner(id: string, ownerId: string): Promise<Appointment | null>;
 }

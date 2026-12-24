@@ -7,6 +7,10 @@ import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
 import { fetchMyProfile, updateMyProfile } from "../api/customers.api";
 import type { Profile } from "../types/profile";
+import {
+  addIdentifier,
+  GuestVerifyForm,
+} from "@/frontend/features/authentication/public";
 
 export function ProfileView() {
   const { principal } = useSession();
@@ -18,7 +22,7 @@ export function ProfileView() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!principal || principal.role !== "customer") return;
+    if (!principal || principal.role !== "customer" || principal.guest) return;
     let cancelled = false;
     (async () => {
       try {
@@ -43,7 +47,7 @@ export function ProfileView() {
   }, [principal, t]);
 
   if (!principal) return null;
-  if (principal.role !== "customer") {
+  if (principal.role !== "customer" || principal.guest) {
     return (
       <p className="error" data-testid="profile-denied">
         {t("profileDenied")}
@@ -100,6 +104,26 @@ export function ProfileView() {
       )}
       {notice ? <p data-testid="profile-notice">{notice}</p> : null}
       {error ? <p className="error">{error}</p> : null}
+      <section className="card stack">
+        <h2>{t("addIdentifierTitle")}</h2>
+        <p className="muted">{t("addIdentifierLead")}</p>
+        <GuestVerifyForm
+          purpose="add-identifier"
+          onVerified={async (result) => {
+            if (!result.verificationToken) return;
+            try {
+              await addIdentifier(result.verificationToken);
+              setNotice(t("identifierAdded"));
+            } catch (caught) {
+              setError(
+                caught instanceof ApiError
+                  ? localizeApiError(caught.message, t)
+                  : t("identifierFailed"),
+              );
+            }
+          }}
+        />
+      </section>
     </section>
   );
 }

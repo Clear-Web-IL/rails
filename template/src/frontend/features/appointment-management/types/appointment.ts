@@ -20,4 +20,6 @@ export type CapabilitySettings = {
   rescheduleEnabled: boolean;
   changeCutoffMinutes: number;
   workerMode: "single" | "multiple";
+  guestBookingEnabled: boolean;
+  guestRetentionDays: number;
 };

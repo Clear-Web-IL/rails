@@ -33,6 +33,7 @@ export function useBooking() {
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState<Appointment | null>(null);
   const [bookingEnabled, setBookingEnabled] = useState(true);
+  const [guestBookingEnabled, setGuestBookingEnabled] = useState(true);
   const today = todayInZone(timeZone);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export function useBooking() {
         setServices(catalog.services);
         setWorkers(staff.workers);
         setBookingEnabled(settings.bookingEnabled);
+        setGuestBookingEnabled(settings.guestBookingEnabled);
         setServiceId(catalog.services[0]?.id ?? "");
         setWorkerId(staff.workers[0]?.id ?? "");
         setDate((current) => current || todayInZone(catalog.timeZone));
@@ -152,6 +154,7 @@ export function useBooking() {
     error,
     confirmed,
     bookingEnabled,
+    guestBookingEnabled,
     selectedService,
     selectedWorker,
     confirm,

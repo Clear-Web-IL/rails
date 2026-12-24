@@ -30,6 +30,8 @@ export function CapabilitySettingsSection({
             rescheduleEnabled: form.get("rescheduleEnabled") === "on",
             changeCutoffMinutes: Number(form.get("changeCutoffMinutes")),
             workerMode: String(form.get("workerMode")) as "single" | "multiple",
+            guestBookingEnabled: form.get("guestBookingEnabled") === "on",
+            guestRetentionDays: Number(form.get("guestRetentionDays")),
           });
           onSaved(next);
         } catch (caught) {
@@ -89,6 +91,25 @@ export function CapabilitySettingsSection({
           <option value="multiple">{t("multipleWorkers")}</option>
           <option value="single">{t("singleWorker")}</option>
         </select>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          name="guestBookingEnabled"
+          data-testid="setting-guest-booking"
+          defaultChecked={settings.guestBookingEnabled}
+        />
+        {t("guestBookingEnabled")}
+      </label>
+      <label>
+        {t("guestRetentionDays")}
+        <input
+          type="number"
+          min={1}
+          name="guestRetentionDays"
+          data-testid="setting-guest-retention"
+          defaultValue={settings.guestRetentionDays}
+        />
       </label>
       <button data-testid="save-capabilities" type="submit">
         {t("saveCapabilities")}

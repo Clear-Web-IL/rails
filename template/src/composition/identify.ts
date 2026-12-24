@@ -10,6 +10,7 @@ export const identifyPrincipal =
       id: identity.id,
       role: identity.role,
       workerIds: await assignments.forIdentity(identity.id),
+      guest: identity.guest === true,
     };
   };
 

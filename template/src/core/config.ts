@@ -6,6 +6,8 @@ export type CapabilitySettings = {
   rescheduleEnabled: boolean;
   changeCutoffMinutes: number;
   workerMode: WorkerMode;
+  guestBookingEnabled: boolean;
+  guestRetentionDays: number;
 };
 
 export const defaultSettings: CapabilitySettings = {
@@ -14,6 +16,8 @@ export const defaultSettings: CapabilitySettings = {
   rescheduleEnabled: true,
   changeCutoffMinutes: 0,
   workerMode: "multiple",
+  guestBookingEnabled: true,
+  guestRetentionDays: 30,
 };
 
 export interface BusinessConfig {

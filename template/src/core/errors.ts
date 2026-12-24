@@ -9,3 +9,5 @@ export class UnknownCatalog extends Error {}
 export class UnknownCustomer extends Error {}
 export class InvalidAccount extends Error {}
 export class AccountExists extends Error {}
+export class TooManyRequests extends Error {}
+export class OtpUnavailable extends Error {}

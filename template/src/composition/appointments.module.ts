@@ -26,6 +26,17 @@ import {
   signInController,
   signOutController,
 } from "@/src/modules/authentication/interface-adapters/account.controller";
+import { requestOtp } from "@/src/modules/authentication/application/use-cases/request-otp.use-case";
+import { verifyOtp } from "@/src/modules/authentication/application/use-cases/verify-otp.use-case";
+import { addIdentifier } from "@/src/modules/authentication/application/use-cases/add-identifier.use-case";
+import {
+  addIdentifierController,
+  requestOtpController,
+  verifyOtpController,
+} from "@/src/modules/authentication/interface-adapters/otp.controller";
+import { transferGuestAppointments } from "@/src/composition/transfer-guest-appointments";
+import { createOtpDelivery } from "@/src/modules/authentication/infrastructure/otp-delivery";
+import { Forbidden } from "@/src/core/errors";
 import { registerCustomer } from "@/src/composition/register-customer";
 import { createStaffAccount } from "@/src/composition/create-staff-account";
 import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
@@ -130,10 +141,10 @@ export function appointmentsModule(
     );
   module
     .bind("getAppointment")
-    .toHigherOrderFunction(getAppointment, ["repository"]);
+    .toHigherOrderFunction(getAppointment, ["repository", "clock"]);
   module
     .bind("listAppointments")
-    .toHigherOrderFunction(listAppointments, ["repository"]);
+    .toHigherOrderFunction(listAppointments, ["repository", "clock"]);
   module
     .bind("listSchedule")
     .toHigherOrderFunction(listSchedule, ["repository", "catalog"]);
@@ -279,5 +290,52 @@ export function appointmentsModule(
   module
     .bind("createAccountController")
     .toHigherOrderFunction(createAccountController, ["createStaffAccount"]);
+  module
+    .bind("requestOtpController")
+    .toHigherOrderFunction(
+      (
+        identity: Registry["identity"],
+        clock: Registry["clock"],
+        config: Registry["config"],
+      ) =>
+        requestOtpController(
+          requestOtp(identity, clock, createOtpDelivery(), async () => {
+            const settings = await config.settings();
+            return settings.guestRetentionDays;
+          }),
+        ),
+      ["identity", "clock", "config"],
+    );
+  module
+    .bind("verifyOtpController")
+    .toHigherOrderFunction(
+      (
+        identity: Registry["identity"],
+        clock: Registry["clock"],
+        config: Registry["config"],
+      ) =>
+        verifyOtpController(async (input) => {
+          if (input.purpose === "guest") {
+            const settings = await config.settings();
+            if (!settings.guestBookingEnabled) throw new Forbidden();
+          }
+          return verifyOtp(identity, clock)(input);
+        }),
+      ["identity", "clock", "config"],
+    );
+  module
+    .bind("addIdentifierController")
+    .toHigherOrderFunction(
+      (identity: Registry["identity"], clock: Registry["clock"]) =>
+        addIdentifierController(addIdentifier(identity, clock)),
+      ["identity", "clock"],
+    );
+  module
+    .bind("transferGuestAppointments")
+    .toHigherOrderFunction(transferGuestAppointments, [
+      "identity",
+      "repository",
+      "clock",
+    ]);
   return module;
 }

@@ -13,6 +13,9 @@ function normalize(patch: Partial<CapabilitySettings>, current: CapabilitySettin
     typeof next.bookingEnabled !== "boolean" ||
     typeof next.cancellationEnabled !== "boolean" ||
     typeof next.rescheduleEnabled !== "boolean" ||
+    typeof next.guestBookingEnabled !== "boolean" ||
+    !Number.isInteger(next.guestRetentionDays) ||
+    next.guestRetentionDays < 1 ||
     !Number.isInteger(next.changeCutoffMinutes) ||
     next.changeCutoffMinutes < 0 ||
     (next.workerMode !== "single" && next.workerMode !== "multiple")
@@ -57,6 +60,8 @@ export class PostgresBusinessConfig implements BusinessConfig {
       rescheduleEnabled: row.rescheduleEnabled,
       changeCutoffMinutes: row.changeCutoffMinutes,
       workerMode: row.workerMode === "single" ? "single" : "multiple",
+      guestBookingEnabled: row.guestBookingEnabled,
+      guestRetentionDays: row.guestRetentionDays,
     } as CapabilitySettings;
   }
 

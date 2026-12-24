@@ -38,7 +38,7 @@ export const rescheduleAppointment =
   async (principal: Principal, id: string, start: number) => {
     const appointment = await repository.get(id);
     if (!appointment) throw new UnknownAppointment();
-    const access = appointmentAccess(principal, appointment);
+    const access = appointmentAccess(principal, appointment, clock());
     if (access === "hide") throw new UnknownAppointment();
     if (access === "deny") throw new Forbidden();
     const settings = config ? await config.settings() : defaultSettings;

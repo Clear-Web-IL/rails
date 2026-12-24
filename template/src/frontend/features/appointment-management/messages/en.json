@@ -64,5 +64,14 @@
   "workerMode": "Worker mode",
   "multipleWorkers": "Multiple workers",
   "singleWorker": "Single worker",
-  "saveCapabilities": "Save capabilities"
+  "saveCapabilities": "Save capabilities",
+  "guestBookingEnabled": "Guest booking enabled",
+  "guestRetentionDays": "Guest retention in days",
+  "guestBookLead": "Verify an email or phone to book without creating an account.",
+  "sendCode": "Send code",
+  "verificationCode": "Verification code",
+  "verifyCode": "Verify code",
+  "guestFailed": "Guest verification failed.",
+  "transferGuestTitle": "Transfer guest appointments",
+  "transferGuestLead": "Verify the guest email or phone to move eligible upcoming appointments onto this account. Historical guest appointments stay with the guest identity."
 }

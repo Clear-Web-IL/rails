@@ -60,6 +60,12 @@ import type {
   signInController,
   signOutController,
 } from "@/src/modules/authentication/interface-adapters/account.controller";
+import type {
+  addIdentifierController,
+  requestOtpController,
+  verifyOtpController,
+} from "@/src/modules/authentication/interface-adapters/otp.controller";
+import type { TransferGuestAppointments } from "@/src/composition/transfer-guest-appointments";
 
 export type Registry = {
   repository: AppointmentsRepository;
@@ -121,4 +127,8 @@ export type Registry = {
   recoverAccountController: ReturnType<typeof recoverAccountController>;
   resetPasswordController: ReturnType<typeof resetPasswordController>;
   createAccountController: ReturnType<typeof createAccountController>;
+  requestOtpController: ReturnType<typeof requestOtpController>;
+  verifyOtpController: ReturnType<typeof verifyOtpController>;
+  addIdentifierController: ReturnType<typeof addIdentifierController>;
+  transferGuestAppointments: TransferGuestAppointments;
 };

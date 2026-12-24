@@ -27,21 +27,22 @@ export function AppShell({
 
   useEffect(() => {
     if (!ready) return;
-    if (!principal) router.replace("/sign-in");
+    if (!principal && pathname !== "/book") router.replace("/sign-in");
   }, [pathname, principal, ready, router]);
 
   const visible = links.filter(
     (item) =>
       item.area === area &&
       principal &&
-      item.roles.includes(principal.role),
+      item.roles.includes(principal.role) &&
+      !(principal.guest && item.href === "/profile"),
   );
 
   return (
     <div className="page-shell">
       <SkipLink href="#content">{t("skip")}</SkipLink>
       <AppHeader links={visible} />
-      <AppMain>{children}</AppMain>
+      <AppMain allowAnonymous={pathname === "/book"}>{children}</AppMain>
       {footer}
     </div>
   );

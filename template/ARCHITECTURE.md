@@ -6,7 +6,7 @@ This project is a self-contained Next.js booking application. Paths below are re
 
 The application is a modular monolith. `authentication` owns identity and credentials. `customer-management` owns customer profiles. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history. Customer profiles are keyed by identity id and stay distinct from login credentials and appointment ownership.
 
-Authentication resolves `{ id, role }`. Composition loads assignments and builds `{ id, role, workerIds }`.
+Authentication resolves `{ id, role, guest }`. Composition loads assignments and builds `{ id, role, workerIds, guest }`. Guests verify an email or phone with OTP and manage only their own upcoming appointments.
 
 ## A booking from request to storage
 
@@ -19,9 +19,9 @@ Authentication resolves `{ id, role }`. Composition loads assignments and builds
 
 ## Authentication
 
-Protected routes read `Authorization: Bearer <token>`. The identify use case looks up a session token, or a demo token when demo authentication is enabled, through `IdentityRepository`. Passwords use scrypt. Session and recovery tokens are stored as SHA-256 hashes. Demo tokens are disabled in production unless `DEMO_AUTH=1`. Worker Management stores staff-to-worker assignments. The principal is `{ id, role, workerIds }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
+Protected routes read `Authorization: Bearer <token>`. The identify use case looks up a session token, or a demo token when demo authentication is enabled, through `IdentityRepository`. Passwords use scrypt. Session and recovery tokens are stored as SHA-256 hashes. Demo tokens are disabled in production unless `DEMO_AUTH=1`. Worker Management stores staff-to-worker assignments. The principal is `{ id, role, workerIds, guest }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
 
-Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
+Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`, and may open `/book` to verify a guest identifier. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
 
 ## Availability
 
@@ -57,7 +57,7 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql` and `drizzle/0009_accounts.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql` `drizzle/0009_accounts.sql` and `drizzle/0010_guest.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 

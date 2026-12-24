@@ -6,7 +6,10 @@ test("registers a customer, signs out and recovers without leaking account exist
   const email = "browser-" + Date.now() + "@example.test";
   await page.goto("/register");
   await page.getByTestId("register-name").fill("Browser Customer");
-  await page.getByTestId("register-email").fill(email);
+  await page.getByTestId("otp-identifier").fill(email);
+  await page.getByTestId("otp-send").click();
+  await expect(page.getByTestId("otp-hint")).toBeVisible();
+  await page.getByTestId("otp-verify").click();
   await page.getByTestId("register-password").fill("long-enough");
   await page.getByTestId("register-submit").click();
   await expect(page.getByRole("button", { name: /Sign out|יציאה/ })).toBeVisible();

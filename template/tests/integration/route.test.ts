@@ -120,6 +120,7 @@ it("isolates schedules and accepts a replacement repository", async () => {
       get: async () => null,
       cancel: async () => null,
       reschedule: async () => null,
+      transferOwner: async () => null,
     },
   });
   await expect(fake.get("controller")(dana, booking)).resolves.toHaveProperty(

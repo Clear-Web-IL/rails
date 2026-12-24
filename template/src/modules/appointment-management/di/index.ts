@@ -102,10 +102,10 @@ export function appointmentManagementModule(
     );
   module
     .bind("getAppointment")
-    .toHigherOrderFunction(getAppointment, ["repository"]);
+    .toHigherOrderFunction(getAppointment, ["repository", "clock"]);
   module
     .bind("listAppointments")
-    .toHigherOrderFunction(listAppointments, ["repository"]);
+    .toHigherOrderFunction(listAppointments, ["repository", "clock"]);
   module
     .bind("listSchedule")
     .toHigherOrderFunction(listSchedule, ["repository", "catalog"]);

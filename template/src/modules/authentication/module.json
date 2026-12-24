@@ -35,6 +35,7 @@
     "assets": [],
     "files": [
       "src/frontend/features/authentication/api/auth.api.ts",
+      "src/frontend/features/authentication/components/GuestVerifyForm.tsx",
       "src/frontend/features/authentication/components/SignInForm.tsx",
       "src/frontend/features/authentication/public.ts",
       "src/frontend/features/authentication/views/RecoverView.tsx",
