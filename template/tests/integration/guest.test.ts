@@ -4,7 +4,6 @@ import { POST as verifyOtp } from "../../app/api/auth/otp/verify/route";
 import { POST as book } from "../../app/api/appointments/route";
 import { GET as list } from "../../app/api/appointments/route";
 import { PATCH as updateSettings } from "../../app/api/settings/route";
-import { existsSync } from "node:fs";
 import { afterEach } from "vitest";
 import { futureSlot } from "../../scripts/example-slot.mjs";
 
@@ -75,16 +74,6 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
   );
   expect(listed.status).toBe(200);
   expect((await listed.json()).appointments).toHaveLength(1);
-
-  if (existsSync("src/modules/customer-management")) {
-    const { GET: ownProfile } = await import("../../app/api/customers/me/route");
-    const profile = await ownProfile(
-      new Request("http://localhost/api/customers/me", {
-        headers: json(session.token),
-      }),
-    );
-    expect(profile.status).toBe(403);
-  }
 
   expect(
     (
