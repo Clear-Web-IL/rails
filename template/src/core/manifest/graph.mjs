@@ -177,6 +177,8 @@ const WEBSITE_SHELL = {
     "app/_ui/legal-page.tsx",
     "app/_utils/cutoff.ts",
     "app/_content/site.ts",
+    "app/_content/site-config.mjs",
+    "app/_content/site-config.d.mts",
     "app/_content/messages.ts",
     "app/_content/defaults.ts",
   ],

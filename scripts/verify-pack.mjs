@@ -259,6 +259,17 @@ try {
     runNpm(["run", "check"], clinic);
   }
 
+  run(process.execPath, [generator, "minimal", "--modules", "none"], work);
+  const minimal = join(work, "minimal");
+  for (const entry of [
+    "app/_content/site-config.mjs",
+    "app/_content/site-config.d.mts",
+  ]) {
+    if (!existsSync(join(minimal, entry))) {
+      throw new Error("Selective generation pruned " + entry);
+    }
+  }
+
   const invalidSite = join(work, "invalid-site.json");
   writeFileSync(
     invalidSite,

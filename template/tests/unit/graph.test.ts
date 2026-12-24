@@ -162,6 +162,8 @@ describe("manifest graph", () => {
         "app/_utils/api.ts",
         "app/_utils/contributions.ts",
         "app/_content/site.ts",
+        "app/_content/site-config.mjs",
+        "app/_content/site-config.d.mts",
       ]),
     );
     if (shipped.some((module) => module.id === "authentication")) {
