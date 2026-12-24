@@ -16,6 +16,10 @@ Before handing off changes, run `npm run check`. For UI changes also run `npm ru
 
 Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Keep business rules in module entities, ports in module application and concrete bindings in `src/composition`. Cover domain decisions without a server, cover use-case coordination with a test repository, and cover HTTP mapping through the route.
 
+## Mandatory frontend architecture
+
+For a full-stack application, read [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before any frontend change. Follow its directory layout, thin route/view/section composition, module-owned features and public interfaces, allowed dependency matrix, localization and design-system rules. Use only shared technical UI or declared public contracts across boundaries; keep server internals and business rules out of presentation. Preserve the existing manifest-driven composition and verify lint, architecture and UI checks before handoff. Backend-only apps have no frontend implementation; this section does not require adding it. Existing paths described elsewhere must be aligned with the specification as part of Sprint 14.5, not copied as alternate conventions.
+
 ## Dependency rules
 
 Respect the import table in [ARCHITECTURE.md](ARCHITECTURE.md). Domain and application modules import only local domain and application files, declared dependency public contracts and core primitives. Controllers must not import Next.js, React or other framework packages. Domain and application code must not use HTTP `Request` or `Response`. Preserve the ESLint checks. Add a failing regression test before changing a rule.
