@@ -20,5 +20,5 @@ export function ComposedSignInView() {
 }
 
 export function ComposedRegisterView() {
-  return <RegisterView afterRegister={hasRoute("/book") ? "/book" : "/"} />;
+  return <RegisterView afterRegister={destination("customer")} />;
 }

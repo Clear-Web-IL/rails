@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { chooseSlot, futureSlot, signIn, signOut } from "./helpers";
 
@@ -24,7 +25,9 @@ test("books a customer appointment and shows it on the staff schedule", async ({
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("staff-schedule")).toContainText("Cut");
   await expect(page.getByTestId("staff-schedule")).toContainText(slot.localStart);
-  await expect(page.getByTestId("staff-schedule")).toContainText("Dana");
+  await expect(page.getByTestId("staff-schedule")).toContainText(
+    existsSync("src/modules/customer-management") ? "Dana" : "Unknown customer",
+  );
 });
 
 test("recovers when a slot is taken during checkout", async ({ page }) => {

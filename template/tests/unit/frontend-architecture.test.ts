@@ -40,3 +40,9 @@ it("keeps sign-in presentation in the authentication feature", () => {
     existsSync("src/frontend/features/authentication/components/SignInForm.tsx"),
   ).toBe(true);
 });
+
+it("sends a newly registered customer to the same destination as sign-in", () => {
+  if (!existsSync("src/frontend/composition/AuthViews.tsx")) return;
+  const source = readFileSync("src/frontend/composition/AuthViews.tsx", "utf8");
+  expect(source).toContain('afterRegister={destination("customer")}');
+});
