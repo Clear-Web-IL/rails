@@ -2,18 +2,27 @@
 
 Generate a branded website from a JSON profile. Modules stay selected at generation time. Runtime capability settings stay authorized server configuration.
 
+From a clean install of the verified package:
+
+```sh
+npm install @clearweb/create-rails@0.1.0-alpha.9
+npx create-rails clinic --config node_modules/@clearweb/create-rails/examples/clinic.json
+```
+
+From this checkout:
+
 ```sh
 node create.mjs clinic --config examples/clinic.json
 ```
 
-The published `0.1.0-alpha.6` generator does not yet include these profiles. Use this checkout until a later release is verified.
-
 The config file may set `modules`, `profile`, `database`, `language`, `timeZone` and `site`. `site` holds the business name, brand colors, locale, date formats, contact details and English/Hebrew copy. Invalid colors, empty names or unsupported locales fail before a destination is written.
 
-Two synthetic profiles ship with this repository:
+Two synthetic profiles ship with the package:
 
 - `examples/barbershop.json`
 - `examples/clinic.json`
+
+`@clearweb/create-rails@0.1.0-alpha.9` was published from `c898d0a`. A clean registry install generated both profiles. Each app passed install, architecture, build and booking smoke. The barbershop app passed its 25 browser tests. The clinic app starts in Hebrew. Thirteen of its browser tests passed. Twelve failed because the generated suite still expects English default copy and the default barbershop contact details. Clinic public, customer booking and administrator schedule and customer pages were verified in the browser.
 
 Edit `app/_content/site.ts` after generation to change branding without forking shared UI components. Backend-only generation omits the website shell.
 

@@ -1,6 +1,6 @@
 # Module-first Clean Architecture
 
-**Status: Sprint 9 extraction, Sprint 10 selective generation, Sprint 11 Customer Management, Sprint 12 website foundation and Sprint 13 production readiness are complete.** The published `0.1.0-alpha.6` package is the verified production-ready modular alpha. The previous `0.1.0-alpha.4` package remains the first modular alpha. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
+**Status: Sprint 9 extraction, Sprint 10 selective generation, Sprint 11 Customer Management, Sprint 12 website foundation, Sprint 13 production readiness and Sprint 14 business customization are complete.** The published `0.1.0-alpha.9` package is the verified branded modular alpha. The previous `0.1.0-alpha.6` package remains the Sprint 13 production-ready modular alpha. The previous `0.1.0-alpha.4` package remains the first modular alpha. Track work in [the roadmap](ROADMAP.md) and [the project board](https://github.com/orgs/Clear-Web-IL/projects/1/views/1).
 
 ## Decision and goals
 
