@@ -5,7 +5,7 @@ Generate a branded website from a JSON profile. Modules stay selected at generat
 From a clean install of the verified package:
 
 ```sh
-npm install @clearweb/create-rails@0.1.0-alpha.9
+npm install @clearweb/create-rails@0.1.0-alpha.11
 npx create-rails clinic --config node_modules/@clearweb/create-rails/examples/clinic.json
 ```
 
@@ -22,7 +22,7 @@ Two synthetic profiles ship with the package:
 - `examples/barbershop.json`
 - `examples/clinic.json`
 
-`@clearweb/create-rails@0.1.0-alpha.9` was published from `c898d0a`. A clean registry install generated both profiles. Each app passed install, architecture, build and booking smoke. The barbershop app passed its 25 browser tests. The clinic app starts in Hebrew. Thirteen of its browser tests passed. Twelve failed because the generated suite still expects English default copy and the default barbershop contact details. Clinic public, customer booking and administrator schedule and customer pages were verified in the browser.
+`@clearweb/create-rails@0.1.0-alpha.11` was published from `1602228`. A clean registry install generated both profiles. Each app passed install, architecture, build and booking smoke. The barbershop app passed its 25 browser tests. The clinic app starts in Hebrew. Thirteen of its browser tests passed. Twelve failed because the generated suite still expects English default copy and the default barbershop contact details. Clinic public, customer booking and administrator schedule and customer pages were verified in the browser. Synthetic staging for this generator is at `https://rails-sprint14-5-staging.vercel.app`.
 
 Edit `src/frontend/config/site.ts` after generation to change branding without forking shared UI components. Backend-only generation omits the website shell.
 
