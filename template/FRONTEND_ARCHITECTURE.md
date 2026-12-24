@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-**Status: mandatory target for Sprint 14.5 and all subsequent full-stack Rails applications.** Existing source must be migrated and verified before the sprint closes; this document is not evidence that the migration or release is complete. Developers and AI agents must follow these rules. The backend rules in ARCHITECTURE.md remain in force. Read and follow this document alongside AGENTS.md. Backend-only apps omit the frontend and its guidance.
+**Status: mandatory for Sprint 14.5 and all subsequent full-stack Rails applications.** This generated application follows this specification. Developers and AI agents must follow these rules. The backend rules in ARCHITECTURE.md remain in force. Read and follow this document alongside AGENTS.md. Backend-only apps omit the frontend and its guidance.
 
 ## 1. Principles
 

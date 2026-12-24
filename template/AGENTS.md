@@ -18,7 +18,7 @@ Follow the checklist in [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-feature). Kee
 
 ## Mandatory frontend architecture
 
-For a full-stack application, read [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before any frontend change. Follow its directory layout, thin route/view/section composition, module-owned features and public interfaces, allowed dependency matrix, localization and design-system rules. Use only shared technical UI or declared public contracts across boundaries; keep server internals and business rules out of presentation. Preserve the existing manifest-driven composition and verify lint, architecture and UI checks before handoff. Backend-only apps have no frontend implementation; this section does not require adding it. Existing paths described elsewhere must be aligned with the specification as part of Sprint 14.5, not copied as alternate conventions.
+For a full-stack application, read [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before any frontend change. Follow its directory layout, thin route/view/section composition, module-owned features and public interfaces, allowed dependency matrix, localization and design-system rules. Use only shared technical UI or declared public contracts across boundaries; keep server internals and business rules out of presentation. Preserve the existing manifest-driven composition and verify lint, architecture and UI checks before handoff. Backend-only apps have no frontend implementation; this section does not require adding it. Use the paths in this specification; do not copy alternate conventions.
 
 ## Dependency rules
 
