@@ -547,6 +547,7 @@ function pruneTests(destination, plan) {
     }
   }
   if (plan.profile === "full-stack") {
+    keep.add("tests/unit/site-config.test.ts");
     keep.add("tests/browser/website.spec.ts");
     keep.add("tests/browser/helpers.ts");
     keep.add("tests/browser/auth.spec.ts");
