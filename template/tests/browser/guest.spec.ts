@@ -22,6 +22,4 @@ test("lets a guest verify, book and see only the upcoming appointment", async ({
   await expect(page.getByTestId("booking-confirmed")).toBeVisible();
   await page.goto("/appointments");
   await expect(page.locator("[data-testid^=appointment-time-]")).toHaveCount(1);
-  await page.goto("/profile");
-  await expect(page.getByTestId("profile-denied")).toBeVisible();
 });

@@ -532,6 +532,9 @@ function pruneTests(destination, plan) {
     if (has(plan, "customer-management") && has(plan, "appointment-management")) {
       keep.add("tests/integration/auth.test.ts");
       keep.add("tests/integration/guest-profile.test.ts");
+      if (plan.profile === "full-stack") {
+        keep.add("tests/browser/guest-profile.spec.ts");
+      }
     }
   }
   if (plan.profile === "full-stack") {
