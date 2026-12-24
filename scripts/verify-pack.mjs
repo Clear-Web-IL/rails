@@ -259,8 +259,11 @@ try {
     runNpm(["run", "check"], clinic);
   }
 
-  run(process.execPath, [generator, "minimal", "--modules", "none"], work);
-  const minimal = join(work, "minimal");
+  const selective = smoke ? "siteminimal" : "minimal";
+  if (smoke) {
+    run(process.execPath, [generator, selective, "--modules", "none"], work);
+  }
+  const minimal = join(work, selective);
   for (const entry of [
     "app/_content/site-config.mjs",
     "app/_content/site-config.d.mts",
