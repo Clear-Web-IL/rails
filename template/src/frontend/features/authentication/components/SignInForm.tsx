@@ -77,11 +77,10 @@ export function SignInForm({
     <>
       <form className="stack" onSubmit={submitPassword}>
         <label>
-          {t("email")}
+          {t("identifier")}
           <input
             className="ltr-isolate"
             data-testid="sign-in-email"
-            type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="username"

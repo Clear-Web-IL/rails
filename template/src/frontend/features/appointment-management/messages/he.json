@@ -64,5 +64,14 @@
   "workerMode": "מצב עובדים",
   "multipleWorkers": "כמה עובדים",
   "singleWorker": "עובד אחד",
-  "saveCapabilities": "שמירת יכולות"
+  "saveCapabilities": "שמירת יכולות",
+  "guestBookingEnabled": "הזמנת אורח פעילה",
+  "guestRetentionDays": "שמירת פרטי אורח בימים",
+  "guestBookLead": "אמתו דוא״ל או טלפון כדי להזמין בלי ליצור חשבון.",
+  "sendCode": "שליחת קוד",
+  "verificationCode": "קוד אימות",
+  "verifyCode": "אימות קוד",
+  "guestFailed": "אימות האורח נכשל.",
+  "transferGuestTitle": "העברת תורי אורח",
+  "transferGuestLead": "אמתו את הדוא״ל או הטלפון של האורח כדי להעביר תורים עתידיים זכאים לחשבון זה. תורי אורח היסטוריים נשארים בזהות האורח."
 }

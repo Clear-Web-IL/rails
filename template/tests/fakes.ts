@@ -97,6 +97,7 @@ export function appointments(
     get: async () => null,
     cancel: async () => null,
     reschedule: async () => null,
+    transferOwner: async () => null,
     ...overrides,
   };
 }

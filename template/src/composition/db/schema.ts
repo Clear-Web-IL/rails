@@ -2,8 +2,11 @@ import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 
 export {
   identities,
+  identifiers,
+  otpChallenges,
   recoveries,
   sessions,
+  verifications,
 } from "@/src/modules/authentication/infrastructure/schema";
 export { customers } from "@/src/modules/customer-management/infrastructure/schema";
 export {
@@ -22,4 +25,6 @@ export const business = pgTable("business", {
   rescheduleEnabled: boolean("reschedule_enabled").notNull().default(true),
   changeCutoffMinutes: integer("change_cutoff_minutes").notNull().default(0),
   workerMode: text("worker_mode").notNull().default("multiple"),
+  guestBookingEnabled: boolean("guest_booking_enabled").notNull().default(true),
+  guestRetentionDays: integer("guest_retention_days").notNull().default(30),
 });

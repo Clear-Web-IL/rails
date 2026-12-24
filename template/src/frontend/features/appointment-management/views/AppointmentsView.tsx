@@ -5,6 +5,10 @@ import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { ConfirmDialog } from "@/frontend/components/feedback/ConfirmDialog";
 import { AppointmentCard } from "../components/AppointmentCard";
 import { useAppointments } from "../hooks/useAppointments";
+import {
+  GuestVerifyForm,
+  transferGuestAppointments,
+} from "@/frontend/features/authentication/public";
 
 export function AppointmentsView() {
   const { t } = useLocale();
@@ -33,6 +37,21 @@ export function AppointmentsView() {
       {!state.loading && state.appointments.length === 0 ? (
         <p className="muted">{t("noAppointments")}</p>
       ) : null}
+      {state.principal.guest ? null : (
+        <section className="card stack">
+          <h2>{t("transferGuestTitle")}</h2>
+          <p className="muted">{t("transferGuestLead")}</p>
+          <GuestVerifyForm
+            purpose="transfer"
+            onVerified={async (result) => {
+              if (result.verificationToken) {
+                await transferGuestAppointments(result.verificationToken);
+                await state.reload();
+              }
+            }}
+          />
+        </section>
+      )}
       <div className="stack">
         {state.appointments.map((appointment) => (
           <AppointmentCard

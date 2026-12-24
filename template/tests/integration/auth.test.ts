@@ -11,6 +11,7 @@ import { GET as health } from "../../app/api/health/route";
 import { GET as ready } from "../../app/api/ready/route";
 import { POST as book } from "../../app/api/appointments/route";
 import { GET as ownProfile } from "../../app/api/customers/me/route";
+import { verifiedRegisterBody } from "../otp";
 
 const json = (token?: string) => ({
   ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -26,11 +27,13 @@ it("registers, signs in, recovers and rejects denied writes", async () => {
     new Request("http://localhost/api/auth/register", {
       method: "POST",
       headers: json(),
-      body: JSON.stringify({
-        email: "new-customer@example.test",
-        password: "long-enough",
-        displayName: "New Customer",
-      }),
+      body: JSON.stringify(
+        await verifiedRegisterBody(
+          "new-customer@example.test",
+          "long-enough",
+          "New Customer",
+        ),
+      ),
     }),
   );
   expect(created.status).toBe(201);

@@ -9,6 +9,7 @@ import {
   SlotTaken,
 } from "@/src/core/errors";
 import { bookingOwner, canBook } from "@/src/modules/appointment-management/entities/access";
+import { isGuest } from "@/src/modules/authentication/public";
 import { fitsWorkingHours, startsInFuture } from "@/src/modules/appointment-management/entities/calendar";
 import type { Principal } from "@/src/modules/authentication/public";
 import type { AppointmentsRepository } from "@/src/modules/appointment-management/application/repositories/appointments.repository.interface";
@@ -41,6 +42,9 @@ export const bookAppointment =
     if (!canBook(principal, request.workerId)) throw new Forbidden();
     const settings = config ? await config.settings() : defaultSettings;
     if (!settings.bookingEnabled) throw new InvalidBooking();
+    if (isGuest(principal) && !settings.guestBookingEnabled) {
+      throw new Forbidden();
+    }
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
     if (!service || !worker) throw new InvalidBooking();

@@ -630,4 +630,56 @@ if (!url) {
     );
     expect(restored.status).toBe(200);
   });
+
+  it("persists a verified guest booking", async () => {
+    process.env.OTP_DELIVERY = "memory";
+    const { POST: requestOtp } = await import("../../app/api/auth/otp/request/route");
+    const { POST: verifyOtp } = await import("../../app/api/auth/otp/verify/route");
+    const email = "db-guest-" + Date.now() + "@example.test";
+    const requested = await requestOtp(
+      new Request("http://localhost/api/auth/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "email", value: email, purpose: "guest" }),
+      }),
+    );
+    expect(requested.status).toBe(202);
+    const otp = await requested.json();
+    const verified = await verifyOtp(
+      new Request("http://localhost/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "email",
+          value: email,
+          purpose: "guest",
+          code: otp.otp,
+        }),
+      }),
+    );
+    expect(verified.status).toBe(200);
+    const session = await verified.json();
+    const created = await POST(
+      new Request("http://localhost/api/appointments", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + session.token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          start: "2027-01-05T10:00:00.000Z",
+          serviceId: "cut",
+          workerId: "noa",
+        }),
+      }),
+    );
+    expect(created.status).toBe(201);
+    const appointment = await created.json();
+    expect(appointment.ownerId).toBe(session.principal.id);
+    expect(
+      (
+        await database.client`select owner_id, status from appointments where id = ${appointment.id}`
+      )[0],
+    ).toMatchObject({ owner_id: session.principal.id, status: "booked" });
+  });
 }

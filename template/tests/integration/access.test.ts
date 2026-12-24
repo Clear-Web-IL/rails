@@ -57,6 +57,7 @@ it("keeps catalog and availability public and rejects missing credentials on pro
   expect(await signedIn.json()).toEqual({
     id: "dana",
     role: "customer",
+    guest: false,
     workerIds: [],
   });
   const workers = await listWorkers();

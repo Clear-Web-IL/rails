@@ -158,8 +158,8 @@ test("sends a contact form message through the configured delivery adapter", asy
   await expect(page.getByTestId("contact-sent")).toBeVisible();
 });
 
-test("keeps customer booking behind sign-in", async ({ page }) => {
+test("lets an anonymous visitor open guest booking", async ({ page }) => {
   const response = await page.goto("/book");
   if (response?.status() === 404) return;
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByTestId("otp-identifier")).toBeVisible();
 });

@@ -14,7 +14,7 @@ export function HomeHero() {
       <p className="muted">{site.copy[language].hours}</p>
       <div className="row">
         {hasRoute("/book") ? (
-          <Link className="button" href="/sign-in" data-testid="home-book">
+          <Link className="button" href="/book" data-testid="home-book">
             {t("bookCta")}
           </Link>
         ) : (

@@ -43,6 +43,9 @@ describe("customer profiles", () => {
 
   it("keeps profile access distinct from appointment ownership", () => {
     expect(canReadOwnProfile(dana)).toBe(true);
+    expect(
+      canReadOwnProfile({ id: "guest", role: "customer", workerIds: [], guest: true }),
+    ).toBe(false);
     expect(canReadOwnProfile(admin)).toBe(false);
     expect(canListProfiles(admin)).toBe(true);
     expect(canListProfiles(dana)).toBe(false);

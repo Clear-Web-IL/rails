@@ -10,5 +10,9 @@
   "customersFailed": "לא ניתן לטעון לקוחות.",
   "customerSaveFailed": "לא ניתן לשמור לקוח.",
   "customerSaved": "הלקוח נשמר",
-  "saveCustomer": "שמירת לקוח"
+  "saveCustomer": "שמירת לקוח",
+  "addIdentifierTitle": "הוספת מזהה כניסה",
+  "addIdentifierLead": "אמתו דוא״ל או טלפון נוסף לפני שאפשר להיכנס איתו.",
+  "identifierAdded": "המזהה נוסף",
+  "identifierFailed": "לא ניתן להוסיף את המזהה."
 }

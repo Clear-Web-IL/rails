@@ -57,7 +57,7 @@ export const listAvailability =
       const visible =
         principal &&
         excluded &&
-        appointmentAccess(principal, excluded) === "allow"
+        appointmentAccess(principal, excluded, clock?.() ?? 0) === "allow"
           ? booked.filter((item) => item.id !== excluded.id)
           : booked;
       return slots({

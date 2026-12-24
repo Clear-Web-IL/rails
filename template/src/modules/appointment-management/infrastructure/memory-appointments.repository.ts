@@ -95,4 +95,13 @@ export class MemoryAppointments implements AppointmentsRepository {
     this.schedule[index] = moved;
     return moved;
   }
+
+  async transferOwner(id: string, ownerId: string) {
+    const index = this.schedule.findIndex((item) => item.id === id);
+    const current = this.schedule[index];
+    if (!current || !booked(current)) return null;
+    const transferred = { ...current, ownerId };
+    this.schedule[index] = transferred;
+    return transferred;
+  }
 }

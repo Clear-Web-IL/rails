@@ -9,15 +9,19 @@ import type { SignOut } from "@/src/modules/authentication/application/use-cases
 import type { Principal } from "@/src/modules/authentication/entities/principal";
 
 const credentials = z.object({
-  email: z.string(),
+  email: z.string().optional(),
+  identifier: z.string().optional(),
   password: z.string(),
+  verificationToken: z.string().optional(),
 });
 
 export const registerAccountController =
   (
     register: (input: {
-      email: string;
+      email?: string;
+      identifier?: string;
       password: string;
+      verificationToken?: string;
       displayName?: string;
     }) => ReturnType<RegisterAccount>,
   ) =>
@@ -25,7 +29,9 @@ export const registerAccountController =
     const parsed = credentials
       .extend({ displayName: z.string().optional() })
       .safeParse(body);
-    if (!parsed.success) throw new InvalidAccount();
+    if (!parsed.success || !parsed.data.verificationToken) {
+      throw new InvalidAccount();
+    }
     return register(parsed.data);
   };
 
@@ -33,7 +39,9 @@ export const signInController =
   (signIn: SignInWithPassword) => async (body: unknown) => {
     const parsed = credentials.safeParse(body);
     if (!parsed.success) throw new InvalidAccount();
-    return signIn(parsed.data.email, parsed.data.password);
+    const identifier = parsed.data.identifier ?? parsed.data.email;
+    if (!identifier) throw new InvalidAccount();
+    return signIn(identifier, parsed.data.password);
   };
 
 export const signOutController =
@@ -70,6 +78,11 @@ export const createAccountController =
         workerId: z.string().optional(),
       })
       .safeParse(body);
-    if (!parsed.success) throw new InvalidAccount();
-    return create(principal, parsed.data);
+    if (!parsed.success || !parsed.data.email) throw new InvalidAccount();
+    return create(principal, {
+      email: parsed.data.email,
+      password: parsed.data.password,
+      role: parsed.data.role,
+      workerId: parsed.data.workerId,
+    });
   };

@@ -5,6 +5,7 @@ import { POST as register } from "../../app/api/auth/register/route";
 import { GET as session } from "../../app/api/session/route";
 import { closeApp } from "@/src/composition/container";
 import { seedBarbershop } from "@/src/composition/seed";
+import { verifiedRegisterBody } from "../otp";
 import {
   connectDatabase,
   type Database,
@@ -51,11 +52,9 @@ if (!url) {
       new Request("http://localhost/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password: "long-enough",
-          displayName: "Persisted Customer",
-        }),
+        body: JSON.stringify(
+          await verifiedRegisterBody(email, "long-enough", "Persisted Customer"),
+        ),
       }),
     );
     expect(created.status).toBe(201);

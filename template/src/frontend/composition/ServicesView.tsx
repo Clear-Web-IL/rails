@@ -12,7 +12,7 @@ export function ComposedServicesView() {
     <>
       <ServicesView />
       {hasRoute("/book") ? (
-        <Link className="button" href="/sign-in">
+        <Link className="button" href="/book">
           {t("bookCta")}
         </Link>
       ) : (

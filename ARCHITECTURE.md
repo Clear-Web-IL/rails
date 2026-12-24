@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 14.5).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.11` generator includes Customer Management, the website foundation, production identity, branded site profiles and the frontend architecture.
+**Current implementation (Sprint 14.6 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.11` generator includes Customer Management, the website foundation, production identity, branded site profiles and the frontend architecture. This checkout adds guest booking and verified identifiers; it is not a new published release.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
@@ -16,7 +16,7 @@ The generator resolves a module graph, then materializes only the resolved modul
 
 Each module declares those dependencies in `src/modules/<id>/module.json` and exposes consumer contracts from `public.ts`. Manifests may also declare UI routes and navigation. `src/core/manifest/graph.mjs` is the single reusable validator for manifests, cycles, missing references, declared conflicts and UI collisions. `composeUi` builds the website contribution set from the resolved manifests. `src/core/manifest/registry.mjs` discovers manifests and reuses that validator. ESLint derives the module list from the same manifests. `rails.config.json` records requested and resolved modules, profile, generator version, source commit, `published: false` and the migration history.
 
-Authentication resolves `{ id, role }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone. Customer Management stores profiles keyed by identity id and does not duplicate credentials or appointment ownership.
+Authentication resolves `{ id, role, guest }`. Composition loads staff assignments from Worker Management and builds the server-side principal `{ id, role, workerIds, guest }`. Appointment Management uses a consumer-owned `BookingCatalog` port for service duration, worker hours and the business time zone. Customer Management stores profiles keyed by identity id and does not duplicate credentials or appointment ownership.
 
 ## A booking from request to storage
 
@@ -30,7 +30,9 @@ Authentication resolves `{ id, role }`. Composition loads staff assignments from
 
 Protected routes require `Authorization: Bearer <token>`. Passwords are hashed with scrypt. Session tokens are random, stored hashed and expire after 12 hours according to the injected clock. Recovery tokens expire after 1 hour and do not reveal whether an email exists. Identity lookup and token hashing stay in Authentication infrastructure. Worker Management owns staff assignments. Customer Management owns profiles. The principal, ownership, schedule and profile rules live in domain and application code. Every protected use case receives the server-resolved principal. Customers manage only their own bookings and profile. Workers manage only assigned schedules. Administrators manage all schedules, catalog settings and customer profiles. Missing ownership does not grant a customer access. The configured change cutoff applies to every role and defaults to 0 minutes.
 
-Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production disables those tokens and requires `DATABASE_URL`. Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds }` for a valid token. `GET /api/health` is liveness. `GET /api/ready` checks production configuration and PostgreSQL when `DATABASE_URL` is set.
+Guests verify an email or phone with OTP when `OTP_DELIVERY` is `memory` or `log`. Registered accounts sign in with a verified identifier and password. Guest sessions may manage only their own upcoming booked appointments. Historical guest appointments stay on the guest identity. A registered customer may transfer eligible upcoming guest appointments only after verifying that identifier. Customer Management remains optional.
+
+Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production disables those tokens and requires `DATABASE_URL`. Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds, guest }` for a valid token. `GET /api/health` is liveness. `GET /api/ready` checks production configuration and PostgreSQL when `DATABASE_URL` is set.
 
 ## Availability
 
@@ -46,7 +48,7 @@ Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production d
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql` and `drizzle/0009_accounts.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql`, `drizzle/0009_accounts.sql` and `drizzle/0010_guest.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 

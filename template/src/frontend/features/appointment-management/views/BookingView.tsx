@@ -7,12 +7,31 @@ import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { AvailabilityCalendar } from "../components/AvailabilityCalendar";
 import { BookingForm } from "../components/BookingForm";
 import { useBooking } from "../hooks/useBooking";
+import { GuestVerifyForm } from "@/frontend/features/authentication/public";
 
 export function BookingView() {
   const { t, language } = useLocale();
   const booking = useBooking();
 
-  if (!booking.principal) return <p className="muted">{t("signInToBook")}</p>;
+  if (!booking.principal) {
+    if (booking.loading) return <p className="muted">{t("loadingServices")}</p>;
+    if (!booking.guestBookingEnabled) {
+      return (
+        <section className="card stack">
+          <h1>{t("bookTitle")}</h1>
+          <p className="muted">{t("signInToBook")}</p>
+        </section>
+      );
+    }
+    return (
+      <section className="card stack">
+        <h1>{t("bookTitle")}</h1>
+        <p className="muted">{t("guestBookLead")}</p>
+        <GuestVerifyForm purpose="guest" onVerified={() => undefined} />
+        <p className="muted">{t("signInToBook")}</p>
+      </section>
+    );
+  }
   if (booking.principal.role !== "customer") {
     return <p className="error">{t("customersOnlyBook")}</p>;
   }

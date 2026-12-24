@@ -2,19 +2,25 @@ import { Unauthenticated } from "@/src/core/errors";
 import type { IdentityRepository } from "@/src/modules/authentication/application/repositories/identity.repository.interface";
 import {
   SESSION_TTL_MS,
-  normalizeEmail,
+  identifierKindOf,
+  normalizeIdentifier,
 } from "@/src/modules/authentication/entities/account";
 
 export const signInWithPassword =
   (identities: IdentityRepository, clock: () => number) =>
-  async (email: string, password: string) => {
+  async (identifier: string, password: string) => {
+    let kind = identifierKindOf(identifier);
     let normalized: string;
     try {
-      normalized = normalizeEmail(email);
+      normalized = normalizeIdentifier(kind, identifier);
     } catch {
       throw new Unauthenticated();
     }
-    const identity = await identities.authenticate(normalized, password);
+    const identity = await identities.authenticateIdentifier(
+      kind,
+      normalized,
+      password,
+    );
     if (!identity) throw new Unauthenticated();
     const token = await identities.createSession(
       identity.id,

@@ -210,6 +210,7 @@ export function useAppointments() {
     changeCutoffMinutes,
     confirmId,
     setConfirmId,
+    reload: load,
     cancel,
     loadMoveSlots,
     openMove,

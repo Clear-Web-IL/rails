@@ -5,12 +5,22 @@ import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { Status } from "@/frontend/components/ui";
 import { useSession } from "@/frontend/providers/SessionProvider";
 
-export function AppMain({ children }: { children: ReactNode }) {
+export function AppMain({
+  children,
+  allowAnonymous = false,
+}: {
+  children: ReactNode;
+  allowAnonymous?: boolean;
+}) {
   const { ready, principal } = useSession();
   const { t } = useLocale();
   return (
     <main id="content">
-      {ready && principal ? children : <Status kind="loading">{t("loading")}</Status>}
+      {ready && (principal || allowAnonymous) ? (
+        children
+      ) : (
+        <Status kind="loading">{t("loading")}</Status>
+      )}
     </main>
   );
 }

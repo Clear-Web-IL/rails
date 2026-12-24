@@ -170,4 +170,13 @@ export class PostgresAppointments implements AppointmentsRepository {
     }
     throw new Error("Could not reschedule the appointment.");
   }
+
+  async transferOwner(id: string, ownerId: string) {
+    const [row] = await this.database.db
+      .update(appointments)
+      .set({ ownerId })
+      .where(and(eq(appointments.id, id), eq(appointments.status, "booked")))
+      .returning();
+    return row ? present(row) : null;
+  }
 }

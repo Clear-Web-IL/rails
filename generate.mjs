@@ -311,6 +311,7 @@ function writeFreshMigrations(destination, plan) {
   }
   if (has(plan, "authentication")) {
     files.push(["0006_accounts", "0006_accounts.sql"]);
+    files.push(["0007_guest", "0007_guest.sql"]);
   }
   const entries = files.map(([tag, file], idx) => {
     const sql = readFileSync(join(templateRoot, "drizzle/fresh", file), "utf8")
@@ -348,6 +349,12 @@ function apiKeep(plan) {
     keep.add("app/api/auth/reset/route.ts");
     keep.add("app/api/auth/accounts/route.ts");
     keep.add("app/api/auth/config/route.ts");
+    keep.add("app/api/auth/otp/request/route.ts");
+    keep.add("app/api/auth/otp/verify/route.ts");
+    keep.add("app/api/auth/identifiers/route.ts");
+    if (has(plan, "appointment-management")) {
+      keep.add("app/api/auth/guest/transfer/route.ts");
+    }
   }
   if (has(plan, "customer-management")) {
     keep.add("app/api/customers/route.ts");
@@ -516,6 +523,12 @@ function pruneTests(destination, plan) {
   if (has(plan, "authentication")) {
     keep.add("tests/unit/identity.test.ts");
     keep.add("tests/unit/accounts.test.ts");
+    keep.add("tests/unit/guest.test.ts");
+    keep.add("tests/otp.ts");
+    if (has(plan, "appointment-management")) {
+      keep.add("tests/unit/guest-booking.test.ts");
+      keep.add("tests/integration/guest.test.ts");
+    }
     if (has(plan, "customer-management") && has(plan, "appointment-management")) {
       keep.add("tests/integration/auth.test.ts");
     }
@@ -564,6 +577,7 @@ function pruneTests(destination, plan) {
       keep.add("tests/browser/lifecycle.spec.ts");
       keep.add("tests/browser/helpers.ts");
       keep.add("tests/browser/booking.spec.ts");
+      keep.add("tests/browser/guest.spec.ts");
       keep.add("tests/browser/settings.spec.ts");
     }
   }
@@ -595,7 +609,7 @@ function emitComposition(destination, plan) {
   writeFileSync(
     join(composition, "db/schema.ts"),
     `import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
-${auth ? 'export { identities, recoveries, sessions } from "@/src/modules/authentication/infrastructure/schema";\n' : ""}${
+${auth ? 'export { identities, identifiers, otpChallenges, recoveries, sessions, verifications } from "@/src/modules/authentication/infrastructure/schema";\n' : ""}${
       customers
         ? 'export { customers } from "@/src/modules/customer-management/infrastructure/schema";\n'
         : ""
@@ -621,6 +635,8 @@ export const business = pgTable("business", {
   rescheduleEnabled: boolean("reschedule_enabled").notNull().default(true),
   changeCutoffMinutes: integer("change_cutoff_minutes").notNull().default(0),
   workerMode: text("worker_mode").notNull().default("multiple"),
+  guestBookingEnabled: boolean("guest_booking_enabled").notNull().default(true),
+  guestRetentionDays: integer("guest_retention_days").notNull().default(30),
 });
 `,
   );
@@ -641,6 +657,7 @@ export const identifyPrincipal =
       id: identity.id,
       role: identity.role,
       workerIds: await assignments.forIdentity(identity.id),
+      guest: identity.guest === true,
     };
   };
 
@@ -653,7 +670,7 @@ export const identifyPrincipal =
   (identify: IdentifyCaller) =>
   async (token: string | null): Promise<Principal> => {
     const identity = await identify(token);
-    return { id: identity.id, role: identity.role, workerIds: [] };
+    return { id: identity.id, role: identity.role, workerIds: [], guest: identity.guest === true };
   };
 
 export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
@@ -694,6 +711,7 @@ export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
       prune(join(composition, "update-settings.ts"));
     }
     if (!customers) prune(join(composition, "register-customer.ts"));
+    if (!appointments) prune(join(composition, "transfer-guest-appointments.ts"));
     if (!workers) prune(join(composition, "create-staff-account.ts"));
   }
 }
@@ -772,7 +790,7 @@ export type Registry = {
   clock: ${flags.appointments ? "Clock" : "() => number"};
 ${
     flags.auth
-      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n  registerAccount: ReturnType<typeof registerAccount>;\n  registerCustomer: (input: { email: string; password: string; displayName?: string }) => ReturnType<Registry[\"registerAccount\"]>;\n  signInWithPassword: ReturnType<typeof signInWithPassword>;\n  signOut: ReturnType<typeof signOut>;\n  recoverAccount: ReturnType<typeof recoverAccount>;\n  resetPassword: ReturnType<typeof resetPassword>;\n  createStaffAccount: (principal: Principal, input: { email: string; password: string; role: string; workerId?: string }) => Promise<Identity>;\n  registerAccountController: ReturnType<typeof registerAccountController>;\n  signInController: ReturnType<typeof signInController>;\n  signOutController: ReturnType<typeof signOutController>;\n  recoverAccountController: ReturnType<typeof recoverAccountController>;\n  resetPasswordController: ReturnType<typeof resetPasswordController>;\n  createAccountController: ReturnType<typeof createAccountController>;\n"
+      ? "  identity: IdentityRepository;\n  identifyIdentity: IdentifyCaller;\n  identify: IdentifyPrincipal;\n  identifyController: IdentifyPrincipal;\n  registerAccount: ReturnType<typeof registerAccount>;\n  registerCustomer: (input: { email?: string; identifier?: string; password: string; verificationToken?: string; displayName?: string }) => ReturnType<Registry[\"registerAccount\"]>;\n  signInWithPassword: ReturnType<typeof signInWithPassword>;\n  signOut: ReturnType<typeof signOut>;\n  recoverAccount: ReturnType<typeof recoverAccount>;\n  resetPassword: ReturnType<typeof resetPassword>;\n  createStaffAccount: (principal: Principal, input: { email: string; password: string; role: string; workerId?: string }) => Promise<Identity>;\n  registerAccountController: ReturnType<typeof registerAccountController>;\n  signInController: ReturnType<typeof signInController>;\n  signOutController: ReturnType<typeof signOutController>;\n  recoverAccountController: ReturnType<typeof recoverAccountController>;\n  resetPasswordController: ReturnType<typeof resetPasswordController>;\n  createAccountController: ReturnType<typeof createAccountController>;\n  requestOtpController: (body: unknown, key?: string) => Promise<{ message: string; otp?: string }>;\n  verifyOtpController: (body: unknown) => Promise<{ token?: string; identity?: unknown; verificationToken?: string }>;\n  addIdentifierController: (principal: Principal, body: unknown) => Promise<{ kind: string; value: string }>;\n  transferGuestAppointments?: (principal: Principal, verificationToken: string) => Promise<{ transferred: string[] }>;\n"
       : ""
   }${
     flags.customers
@@ -829,7 +847,13 @@ import { recoverAccount } from "@/src/modules/authentication/application/use-cas
 import { resetPassword } from "@/src/modules/authentication/application/use-cases/reset-password.use-case";
 import { createAccount } from "@/src/modules/authentication/application/use-cases/create-account.use-case";
 import { createAccountController, recoverAccountController, registerAccountController, resetPasswordController, signInController, signOutController } from "@/src/modules/authentication/interface-adapters/account.controller";
-${flags.customers ? 'import { registerCustomer } from "@/src/composition/register-customer";\n' : ""}${flags.workers ? 'import { createStaffAccount } from "@/src/composition/create-staff-account";\n' : ""}` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
+import { requestOtp } from "@/src/modules/authentication/application/use-cases/request-otp.use-case";
+import { verifyOtp } from "@/src/modules/authentication/application/use-cases/verify-otp.use-case";
+import { addIdentifier } from "@/src/modules/authentication/application/use-cases/add-identifier.use-case";
+import { addIdentifierController, requestOtpController, verifyOtpController } from "@/src/modules/authentication/interface-adapters/otp.controller";
+import { createOtpDelivery } from "@/src/modules/authentication/infrastructure/otp-delivery";
+import { Forbidden } from "@/src/core/errors";
+${flags.appointments ? 'import { transferGuestAppointments } from "@/src/composition/transfer-guest-appointments";\n' : ""}${flags.customers ? 'import { registerCustomer } from "@/src/composition/register-customer";\n' : ""}${flags.workers ? 'import { createStaffAccount } from "@/src/composition/create-staff-account";\n' : ""}` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
 ` : ""}${flags.customers ? `import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
@@ -847,7 +871,7 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("identify").toHigherOrderFunction(identifyPrincipal, [${flags.workers ? '"identifyIdentity", "assignments"' : '"identifyIdentity"'}]);
   module.bind("identifyController").toHigherOrderFunction((identify: Registry["identify"]) => identify, ["identify"]);
   module.bind("registerAccount").toHigherOrderFunction(registerAccount, ["identity", "clock"]);
-  module.bind("registerCustomer").toHigherOrderFunction(${flags.customers ? 'registerCustomer, ["registerAccount", "customers"]' : '(register: Registry["registerAccount"]) => (input: { email: string; password: string; displayName?: string }) => register(input), ["registerAccount"]'});
+  module.bind("registerCustomer").toHigherOrderFunction(${flags.customers ? 'registerCustomer, ["registerAccount", "customers"]' : '(register: Registry["registerAccount"]) => (input: { email?: string; identifier?: string; password: string; verificationToken?: string; displayName?: string }) => register(input), ["registerAccount"]'});
   module.bind("signInWithPassword").toHigherOrderFunction(signInWithPassword, ["identity", "clock"]);
   module.bind("signOut").toHigherOrderFunction(signOut, ["identity"]);
   module.bind("recoverAccount").toHigherOrderFunction(recoverAccount, ["identity", "clock"]);
@@ -863,7 +887,10 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("recoverAccountController").toHigherOrderFunction(recoverAccountController, ["recoverAccount"]);
   module.bind("resetPasswordController").toHigherOrderFunction(resetPasswordController, ["resetPassword"]);
   module.bind("createAccountController").toHigherOrderFunction(createAccountController, ["createStaffAccount"]);
-` : ""}${flags.customers ? `  module.bind("customers").toValue(adapters.customers!);
+  module.bind("requestOtpController").toHigherOrderFunction((identity: Registry["identity"], clock: Registry["clock"], config: Registry["config"]) => requestOtpController(requestOtp(identity, clock, createOtpDelivery(), async () => (await config.settings()).guestRetentionDays ?? 30)), ["identity", "clock", "config"]);
+  module.bind("verifyOtpController").toHigherOrderFunction((identity: Registry["identity"], clock: Registry["clock"], config: Registry["config"]) => verifyOtpController(async (input) => { if (input.purpose === "guest") { const settings = await config.settings(); if (!settings.guestBookingEnabled) throw new Forbidden(); } return verifyOtp(identity, clock)(input); }), ["identity", "clock", "config"]);
+  module.bind("addIdentifierController").toHigherOrderFunction((identity: Registry["identity"], clock: Registry["clock"]) => addIdentifierController(addIdentifier(identity, clock)), ["identity", "clock"]);
+${flags.appointments ? '  module.bind("transferGuestAppointments").toHigherOrderFunction(transferGuestAppointments, ["identity", "repository", "clock"]);\n' : ""}` : ""}${flags.customers ? `  module.bind("customers").toValue(adapters.customers!);
   module.bind("getOwnProfile").toHigherOrderFunction(getOwnProfile, ["customers"]);
   module.bind("getProfile").toHigherOrderFunction(getProfile, ["customers"]);
   module.bind("listProfiles").toHigherOrderFunction(listProfiles, ["customers"]);
@@ -891,8 +918,8 @@ ${flags.auth ? `  module.bind("identity").toValue(adapters.identity!);
   module.bind("availability").toHigherOrderFunction((repository: Registry["repository"], catalog: Registry["catalog"], config: Registry["config"], clock: Registry["clock"]) => listAvailability(repository, catalog, undefined, config, clock), ["repository", "catalog", "config", "clock"]);
   module.bind("cancel").toHigherOrderFunction((repository: Registry["repository"], clock: Registry["clock"], config: Registry["config"]) => cancelAppointment(repository, clock, undefined, config), ["repository", "clock", "config"]);
   module.bind("reschedule").toHigherOrderFunction((repository: Registry["repository"], catalog: Registry["catalog"], clock: Registry["clock"], config: Registry["config"]) => rescheduleAppointment(repository, catalog, clock, undefined, undefined, config), ["repository", "catalog", "clock", "config"]);
-  module.bind("getAppointment").toHigherOrderFunction(getAppointment, ["repository"]);
-  module.bind("listAppointments").toHigherOrderFunction(listAppointments, ["repository"]);
+  module.bind("getAppointment").toHigherOrderFunction(getAppointment, ["repository", "clock"]);
+  module.bind("listAppointments").toHigherOrderFunction(listAppointments, ["repository", "clock"]);
   module.bind("listSchedule").toHigherOrderFunction(listSchedule, ["repository", "catalog"]);
   module.bind("controller").toHigherOrderFunction(bookAppointmentController, ["book"]);
   module.bind("availabilityController").toHigherOrderFunction(listAvailabilityController, ["availability"]);

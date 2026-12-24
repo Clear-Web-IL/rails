@@ -11,6 +11,7 @@ This runbook covers a single-business deployment. Use synthetic data until a ver
 | `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | Optional first administrator created during migrate when no matching email exists. |
 | `NEXT_PUBLIC_SITE_URL` | Public origin used by sitemap metadata. |
 | `CONTACT_DELIVERY` | `memory` or `log` enables the contact form. Leave unset to hide the form and return 404 from `POST /api/contact`. |
+| `OTP_DELIVERY` | `memory` or `log` enables SMS/email OTP for guest booking, verified registration and identifier changes. `memory` returns the code in the API response for local use. Production should use `log` or a real provider. Leave unset to return 404 from OTP routes. |
 
 Copy `env.example` and keep host secrets in the platform secret store. Rotate `BOOTSTRAP_ADMIN_PASSWORD` after the first sign-in. Demo tokens such as `local-dana` work only when demo authentication is enabled: outside production, or when `DEMO_AUTH=1`.
 

@@ -10,6 +10,8 @@ import {
   UnknownCustomer,
   InvalidAccount,
   AccountExists,
+  TooManyRequests,
+  OtpUnavailable,
 } from "@/src/core/errors";
 
 export function errorResponse(
@@ -25,6 +27,10 @@ export function errorResponse(
     return Response.json({ error: "Invalid account" }, { status: 400 });
   if (error instanceof AccountExists)
     return Response.json({ error: "Account already exists" }, { status: 409 });
+  if (error instanceof TooManyRequests)
+    return Response.json({ error: "Too many requests" }, { status: 429 });
+  if (error instanceof OtpUnavailable)
+    return Response.json({ error: "OTP delivery is not configured." }, { status: 404 });
   if (error instanceof PastStart)
     return Response.json(
       { error: "That time has already passed." },
