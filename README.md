@@ -6,17 +6,17 @@ This checkout extracts the authenticated template into [module-first Clean Archi
 
 ## Published package
 
-Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.6`. From an empty directory:
+Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.9`. From an empty directory:
 
 ```sh
-npx @clearweb/create-rails@0.1.0-alpha.6 my-booking-app
+npx @clearweb/create-rails@0.1.0-alpha.9 my-booking-app
 cd my-booking-app
 npm start
 ```
 
 Open `http://localhost:3000`, sign in with a local demo token, and follow the generated README. Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. Demo tokens are not production credentials. Do not expose the in-memory process to public traffic.
 
-`@clearweb/create-rails@0.1.0-alpha.6` was published from `982ca8c` and verified with a clean registry install of the default full-stack app plus `--modules none`, `--modules authentication`, `--modules customer-management`, `--modules appointment-management` and `--profile backend`. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.4` package remains the Sprint 10 modular alpha. The previous `0.1.0-alpha.3` package remains the Sprint 8.5 layered full-stack alpha. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
+`@clearweb/create-rails@0.1.0-alpha.9` was published from `c898d0a` and verified with a clean registry install of `examples/barbershop.json` and `examples/clinic.json`. Both generated apps passed install, architecture, build and booking smoke. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.6` package remains the Sprint 13 production-ready modular alpha, published from `982ca8c`. The previous `0.1.0-alpha.4` package remains the Sprint 10 modular alpha. The previous `0.1.0-alpha.3` package remains the Sprint 8.5 layered full-stack alpha. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
 
 ## Authenticated checkout
 
@@ -30,7 +30,7 @@ npm run check
 npm start
 ```
 
-The default command still generates the full-stack website. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en|he`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.6` package includes Customer Management, the Sprint 12 website and Sprint 13 production identity.
+The default command still generates the full-stack website. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en|he`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.9` package includes Customer Management, the Sprint 12 website, Sprint 13 production identity and Sprint 14 branded profiles. See [Customization](CUSTOMIZE.md).
 
 Open `http://localhost:3000` for the public website, sign in with email and password or a local demo token, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as `local-dana`. The generated app runs independently of the checkout.
 
@@ -38,7 +38,7 @@ A first booking should take about five minutes on a machine that already has Nod
 
 ## Development
 
-See the [roadmap](ROADMAP.md) for release status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Staging for the published `0.1.0-alpha.6` generator is at `https://rails-sprint13-staging.vercel.app`. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The published package is `0.1.0-alpha.6`.
+See the [roadmap](ROADMAP.md) for release status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Staging for the published `0.1.0-alpha.6` generator is at `https://rails-sprint13-staging.vercel.app`. The seeded tokens are demo credentials, not production secrets. Do not expose the in-memory local process to public traffic. The published package is `0.1.0-alpha.9`.
 
 [Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Customization](CUSTOMIZE.md) · [Contributing](CONTRIBUTING.md)
 
