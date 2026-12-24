@@ -6,6 +6,7 @@ import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { checkRelease, runGit } from "./check-release.mjs";
 import { alreadyPublished, parseView } from "./already-published.mjs";
+import { verifyPublished } from "./verify-published.mjs";
 import { futureSlot, nextOpenDate, weekdayInZone } from "../template/scripts/example-slot.mjs";
 
 const pkg = {
@@ -213,6 +214,87 @@ describe("parseView", () => {
       parseView({ status: 1, stdout: "", stderr: "E404" }, "0.1.0-alpha.3").state,
       "unpublished",
     );
+  });
+});
+
+describe("verifyPublished", () => {
+  const published = {
+    version: "0.1.0-alpha.3",
+    gitHead: "deadbeef",
+    "dist-tags": { alpha: "0.1.0-alpha.3" },
+  };
+
+  it("retries a registry 404 and then accepts matching metadata", () => {
+    let views = 0;
+    const sleeps = [];
+    const result = verifyPublished({
+      pkg,
+      expectedCommit: "deadbeef",
+      attempts: 3,
+      delayMs: 25,
+      sleep: (ms) => sleeps.push(ms),
+      log: () => {},
+      spawn: () => {
+        views += 1;
+        if (views === 1) {
+          return {
+            status: 1,
+            stdout: "",
+            stderr: "npm error code E404\nnpm error 404",
+          };
+        }
+        return { status: 0, stdout: JSON.stringify(published), stderr: "" };
+      },
+    });
+    assert.equal(result.status, 0, result.message);
+    assert.equal(views, 2);
+    assert.deepEqual(sleeps, [25]);
+  });
+
+  it("fails after retrying a persistent registry 404", () => {
+    let views = 0;
+    const result = verifyPublished({
+      pkg,
+      expectedCommit: "deadbeef",
+      attempts: 3,
+      delayMs: 1,
+      sleep: () => {},
+      log: () => {},
+      spawn: () => {
+        views += 1;
+        return {
+          status: 1,
+          stdout: "",
+          stderr: "npm error code E404\nnpm error 404",
+        };
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.equal(views, 3);
+    assert.match(result.message, /E404/);
+  });
+
+  it("does not retry a gitHead mismatch", () => {
+    let views = 0;
+    const result = verifyPublished({
+      pkg,
+      expectedCommit: "deadbeef",
+      attempts: 3,
+      delayMs: 1,
+      sleep: () => {},
+      log: () => {},
+      spawn: () => {
+        views += 1;
+        return {
+          status: 0,
+          stdout: JSON.stringify({ ...published, gitHead: "cafebabe" }),
+          stderr: "",
+        };
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.equal(views, 1);
+    assert.match(result.message, /does not match/);
   });
 });
 

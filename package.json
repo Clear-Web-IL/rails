@@ -1,6 +1,6 @@
 {
   "name": "@clearweb/create-rails",
-  "version": "0.1.0-alpha.6",
+  "version": "0.1.0-alpha.7",
   "description": "Generate a standalone Rails booking application.",
   "license": "Apache-2.0",
   "type": "module",
@@ -13,7 +13,9 @@
     "template",
     "template/gitignore",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CUSTOMIZE.md",
+    "examples"
   ],
   "engines": {
     "node": ">=24"
