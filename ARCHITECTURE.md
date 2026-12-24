@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 14.6 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.11` generator includes Customer Management, the website foundation, production identity, branded site profiles and the frontend architecture. This checkout adds guest booking and verified identifiers; it is not a new published release.
+**Current implementation (Sprint 14.6).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.14` generator includes Customer Management, the website foundation, production identity, branded site profiles, the frontend architecture, guest booking and verified identifiers.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
