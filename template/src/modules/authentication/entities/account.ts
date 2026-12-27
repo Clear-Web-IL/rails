@@ -14,7 +14,12 @@ export const OTP_MESSAGE =
   "If that identifier can receive a code, a verification code was created.";
 
 export type IdentifierKind = "email" | "phone";
-export type OtpPurpose = "guest" | "register" | "add-identifier" | "transfer";
+export type OtpPurpose =
+  | "guest"
+  | "sign-in"
+  | "register"
+  | "add-identifier"
+  | "transfer";
 
 export function normalizeEmail(email: string): string {
   const value = email.trim().toLowerCase();

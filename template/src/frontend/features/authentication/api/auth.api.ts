@@ -11,7 +11,7 @@ export async function signInWithPassword(identifier: string, password: string) {
 export async function requestOtp(body: {
   kind: "email" | "phone";
   value: string;
-  purpose: "guest" | "register" | "add-identifier" | "transfer";
+  purpose: "guest" | "sign-in" | "register" | "add-identifier" | "transfer";
 }) {
   return api<{ message: string; otp?: string }>("/api/auth/otp/request", {
     method: "POST",
@@ -23,7 +23,7 @@ export async function requestOtp(body: {
 export async function verifyOtp(body: {
   kind: "email" | "phone";
   value: string;
-  purpose: "guest" | "register" | "add-identifier" | "transfer";
+  purpose: "guest" | "sign-in" | "register" | "add-identifier" | "transfer";
   code: string;
 }) {
   return api<{ token?: string; verificationToken?: string }>(

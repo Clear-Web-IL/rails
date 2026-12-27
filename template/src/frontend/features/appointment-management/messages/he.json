@@ -69,6 +69,7 @@
   "guestBookingEnabled": "הזמנת אורח פעילה",
   "guestRetentionDays": "שמירת פרטי אורח בימים",
   "guestBookLead": "אמתו דוא״ל או טלפון כדי להזמין בלי ליצור חשבון.",
+  "verifyToBook": "אמתו כדי להזמין",
   "sendCode": "שליחת קוד",
   "verificationCode": "קוד אימות",
   "verifyCode": "אימות קוד",

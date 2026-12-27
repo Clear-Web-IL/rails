@@ -27,7 +27,7 @@ export const requestOtp =
     const issued = delivery.issue({
       identifier: value,
       channel: input.kind === "phone" ? "sms" : "email",
-      key: input.key ?? value,
+      key: `${input.key ?? "local"}:${value}`,
       now: clock(),
     });
     if (issued.status === 429) throw new TooManyRequests();

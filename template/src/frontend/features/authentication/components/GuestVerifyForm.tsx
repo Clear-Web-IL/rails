@@ -11,7 +11,7 @@ export function GuestVerifyForm({
   purpose,
   onVerified,
 }: {
-  purpose: "guest" | "register" | "add-identifier" | "transfer";
+  purpose: "guest" | "sign-in" | "register" | "add-identifier" | "transfer";
   onVerified: (result: {
     token?: string;
     verificationToken?: string;

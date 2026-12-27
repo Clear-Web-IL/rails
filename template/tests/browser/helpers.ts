@@ -39,6 +39,7 @@ export async function signIn(page: Page, name: LocalAccountName) {
 
 export async function signOut(page: Page) {
   await page.getByRole("button", { name: /Sign out|יציאה/ }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByTestId("sign-in-password-submit")).toBeVisible();
 }
 

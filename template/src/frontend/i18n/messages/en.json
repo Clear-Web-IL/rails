@@ -38,6 +38,7 @@
   "owner": "Owner",
   "localTime": "Local time",
   "cancel": "Cancel",
+  "close": "Close",
   "confirmCancel": "Cancel this appointment? This cannot be undone.",
   "reschedule": "Reschedule",
   "move": "Move",

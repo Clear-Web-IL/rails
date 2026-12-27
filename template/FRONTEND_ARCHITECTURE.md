@@ -103,6 +103,7 @@ Cross-feature imports require a direct dependency declared in the existing modul
 | Component | Location |
 | --- | --- |
 | Button | components/ui/ |
+| Modal | components/ui/ |
 | DatePicker | components/forms/ |
 | LoadingSpinner | components/feedback/ |
 | Header | components/layout/ |

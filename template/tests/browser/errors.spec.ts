@@ -19,7 +19,17 @@ test("shows password sign-in only", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByTestId("sign-in-email")).toBeVisible();
   await expect(page.getByTestId("sign-in-password")).toBeVisible();
+  await expect(page.getByTestId("otp-identifier")).toBeVisible();
   await expect(page.getByRole("textbox", { name: /token|אסימון/i })).toHaveCount(0);
+});
+
+test("signs a registered customer in with OTP", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByTestId("otp-identifier").fill("dana@example.test");
+  await page.getByTestId("otp-send").click();
+  await expect(page.getByTestId("otp-hint")).toBeVisible();
+  await page.getByTestId("otp-verify").click();
+  await expect(page.getByRole("button", { name: /Sign out|יציאה/ })).toBeVisible();
 });
 
 test("rejects a short registration password before creating an account", async ({

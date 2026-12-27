@@ -15,7 +15,7 @@ import {
   Unauthenticated,
 } from "@/src/core/errors";
 
-it("lets a guest verify an identifier and rejects a registered identifier without leaking it", async () => {
+it("lets a guest verify an identifier and signs a registered identifier into the existing account", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
   const identities = new MemoryIdentity({ clock: () => 1_000 });
@@ -31,9 +31,58 @@ it("lets a guest verify an identifier and rejects a registered identifier withou
     code: requested.otp!,
   });
   expect(verified).toMatchObject({ identity: { guest: true, role: "customer" } });
+
+  const registered = await requestOtp(identities, () => 1_000, createOtpDelivery())({
+    kind: "email",
+    value: "dana@example.test",
+    purpose: "guest",
+  });
+  await expect(
+    verifyOtp(identities, () => 1_000)({
+      kind: "email",
+      value: "dana@example.test",
+      purpose: "guest",
+      code: registered.otp!,
+    }),
+  ).resolves.toMatchObject({
+    identity: { id: "dana", role: "customer", guest: false },
+  });
+
+  const signInOtp = await requestOtp(identities, () => 1_000, createOtpDelivery())({
+    kind: "email",
+    value: "dana@example.test",
+    purpose: "sign-in",
+  });
+  await expect(
+    verifyOtp(identities, () => 1_000)({
+      kind: "email",
+      value: "dana@example.test",
+      purpose: "sign-in",
+      code: signInOtp.otp!,
+    }),
+  ).resolves.toMatchObject({
+    identity: { id: "dana", role: "customer", guest: false },
+  });
+
+  const unknown = await requestOtp(identities, () => 1_000, createOtpDelivery())({
+    kind: "email",
+    value: "nobody@example.test",
+    purpose: "sign-in",
+  });
+  await expect(
+    verifyOtp(identities, () => 1_000)({
+      kind: "email",
+      value: "nobody@example.test",
+      purpose: "sign-in",
+      code: unknown.otp!,
+    }),
+  ).rejects.toThrow(Unauthenticated);
+  expect(
+    await identities.findByIdentifier("email", "nobody@example.test"),
+  ).toBeNull();
 });
 
-it("registers with a verified identifier and signs in with password only", async () => {
+it("registers with a verified identifier and signs in with a password", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
   const identities = new MemoryIdentity({ clock: () => 2_000 });

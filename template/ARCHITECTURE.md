@@ -6,7 +6,7 @@ This project is a self-contained Next.js booking application. Paths below are re
 
 The application is a modular monolith. `authentication` owns identity and credentials. `customer-management` owns customer profiles. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history. Customer profiles are keyed by identity id and stay distinct from login credentials and appointment ownership.
 
-Authentication resolves `{ id, role, guest }`. Composition loads assignments and builds `{ id, role, workerIds, guest }`. Guests verify an email or phone with OTP and manage only their own upcoming appointments.
+Authentication resolves `{ id, role, guest }`. Composition loads assignments and builds `{ id, role, workerIds, guest }`. Guests verify an email or phone with OTP and manage only their own upcoming appointments. Registered users sign in with a password or OTP. Successful OTP for a registered identifier signs that user into the existing account.
 
 ## A booking from request to storage
 
@@ -21,7 +21,7 @@ Authentication resolves `{ id, role, guest }`. Composition loads assignments and
 
 Protected routes read `Authorization: Bearer <token>`. The identify use case looks up a session token through `IdentityRepository`. Passwords use scrypt. Session and recovery tokens are stored as SHA-256 hashes. Worker Management stores staff-to-worker assignments. The principal is `{ id, role, workerIds, guest }`. Controllers and use cases receive that server-resolved principal. They never trust a client-supplied role, owner or assignment.
 
-Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`, and may open `/book` to verify a guest identifier. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
+Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api/availability`, and may open `/book` to view the public catalog and slots, then verify an identifier in a modal, sign in with a password, or create an account. Those responses contain catalog fields and slots, not appointment rows. `GET /api/services` also returns the business `timeZone`. `GET /api/session` returns the server-resolved principal for a valid token.
 
 ## Availability
 

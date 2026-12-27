@@ -1,17 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { fill } from "@/frontend/i18n/config";
 import { formatLocalTime } from "@/frontend/lib/format";
 import { serviceLabel, workerLabel } from "@/frontend/lib/names";
+import { Modal } from "@/frontend/components/ui";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { AvailabilityCalendar } from "../components/AvailabilityCalendar";
 import { BookingForm } from "../components/BookingForm";
 import { useBooking } from "../hooks/useBooking";
-import { GuestVerifyForm } from "@/frontend/features/authentication/public";
+import { BookingAuthPanel } from "@/frontend/features/authentication/public";
 
 export function BookingView() {
   const { t, language } = useLocale();
   const booking = useBooking();
+  const [verifyOpen, setVerifyOpen] = useState(true);
 
   if (!booking.principal) {
     if (booking.loading) return <p className="muted">{t("loadingServices")}</p>;
@@ -19,20 +22,17 @@ export function BookingView() {
       return (
         <section className="card stack">
           <h1>{t("bookTitle")}</h1>
-          <p className="muted">{t("signInToBook")}</p>
+          <BookingAuthPanel
+            allowGuest={false}
+            destination={(role) =>
+              role === "customer" ? "/book" : role === "worker" ? "/schedule" : "/admin"
+            }
+            onAuthenticated={() => undefined}
+          />
         </section>
       );
     }
-    return (
-      <section className="card stack">
-        <h1>{t("bookTitle")}</h1>
-        <p className="muted">{t("guestBookLead")}</p>
-        <GuestVerifyForm purpose="guest" onVerified={() => undefined} />
-        <p className="muted">{t("signInToBook")}</p>
-      </section>
-    );
-  }
-  if (booking.principal.role !== "customer") {
+  } else if (booking.principal.role !== "customer") {
     return <p className="error">{t("customersOnlyBook")}</p>;
   }
   if (booking.loading) return <p className="muted">{t("loadingServices")}</p>;
@@ -52,11 +52,23 @@ export function BookingView() {
       : fill(t("noAvailability"), {
           service: serviceLabel(booking.selectedService, language, t("service")),
         });
+  const guestNeedsVerify = !booking.principal;
 
   return (
     <section className="stack">
       <h1>{t("bookTitle")}</h1>
       <p className="muted">{fill(t("bookLead"), { timeZone: booking.timeZone })}</p>
+      {guestNeedsVerify && !verifyOpen ? (
+        <p>
+          <button
+            type="button"
+            data-testid="guest-verify-open"
+            onClick={() => setVerifyOpen(true)}
+          >
+            {t("verifyToBook")}
+          </button>
+        </p>
+      ) : null}
       <BookingForm
         services={booking.services}
         workers={booking.workers}
@@ -77,7 +89,13 @@ export function BookingView() {
         pending={booking.pending}
         timeZone={booking.timeZone}
         onSelect={booking.setSlot}
-        onConfirm={booking.confirm}
+        onConfirm={() => {
+          if (guestNeedsVerify) {
+            setVerifyOpen(true);
+            return;
+          }
+          void booking.confirm();
+        }}
       />
       {booking.error ? (
         <p className="error" data-testid="booking-error">
@@ -92,6 +110,23 @@ export function BookingView() {
             worker: workerLabel(booking.selectedWorker, language, t("unknownWorker")),
           })}
         </p>
+      ) : null}
+      {guestNeedsVerify ? (
+        <Modal
+          open={verifyOpen}
+          title={t("bookTitle")}
+          onClose={() => setVerifyOpen(false)}
+          closeLabel={t("close")}
+          testId="guest-verify-modal"
+        >
+          <BookingAuthPanel
+            allowGuest
+            destination={(role) =>
+              role === "customer" ? "/book" : role === "worker" ? "/schedule" : "/admin"
+            }
+            onAuthenticated={() => setVerifyOpen(false)}
+          />
+        </Modal>
       ) : null}
     </section>
   );

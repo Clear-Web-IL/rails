@@ -17,6 +17,15 @@ it("ships the mandatory frontend specification", () => {
   expect(readFileSync("AGENTS.md", "utf8")).toContain("FRONTEND_ARCHITECTURE.md");
 });
 
+it("keeps Modal in the shared UI primitives", () => {
+  expect(existsSync("src/frontend/components/ui/Modal.tsx")).toBe(true);
+  expect(readFileSync("src/frontend/components/ui/index.ts", "utf8")).toContain(
+    'export { Modal } from "./Modal"',
+  );
+  const modal = readFileSync("src/frontend/components/ui/Modal.tsx", "utf8");
+  expect(modal).not.toMatch(/features\//);
+});
+
 it("keeps booking UI in the appointment feature public interface", () => {
   if (!existsSync("src/frontend/features/appointment-management/public.ts")) return;
   const page = readFileSync("app/(customer)/book/page.tsx", "utf8");
@@ -32,6 +41,12 @@ it("keeps booking UI in the appointment feature public interface", () => {
   expect(
     existsSync("src/frontend/features/appointment-management/components/ScheduleTable.tsx"),
   ).toBe(true);
+  const view = readFileSync(
+    "src/frontend/features/appointment-management/views/BookingView.tsx",
+    "utf8",
+  );
+  expect(view).toContain("BookingAuthPanel");
+  expect(view).toContain("Modal");
 });
 
 it("keeps sign-in presentation in the authentication feature", () => {

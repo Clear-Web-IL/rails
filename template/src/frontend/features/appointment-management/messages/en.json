@@ -69,6 +69,7 @@
   "guestBookingEnabled": "Guest booking enabled",
   "guestRetentionDays": "Guest retention in days",
   "guestBookLead": "Verify an email or phone to book without creating an account.",
+  "verifyToBook": "Verify to book",
   "sendCode": "Send code",
   "verificationCode": "Verification code",
   "verifyCode": "Verify code",

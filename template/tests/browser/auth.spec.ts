@@ -15,6 +15,7 @@ test("registers a customer, signs out and recovers without leaking account exist
   await expect(page.getByRole("button", { name: /Sign out|יציאה/ })).toBeVisible();
 
   await page.getByRole("button", { name: /Sign out|יציאה/ }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByTestId("sign-in-email")).toBeVisible();
   await page.getByTestId("sign-in-email").fill(email);
   await page.getByTestId("sign-in-password").fill("long-enough");
@@ -22,6 +23,7 @@ test("registers a customer, signs out and recovers without leaking account exist
   await expect(page.getByRole("button", { name: /Sign out|יציאה/ })).toBeVisible();
 
   await page.getByRole("button", { name: /Sign out|יציאה/ }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
   await page.goto("/recover");
   await page.getByTestId("recover-email").fill("missing@example.test");
   await page.getByTestId("recover-submit").click();

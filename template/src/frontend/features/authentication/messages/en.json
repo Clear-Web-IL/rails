@@ -1,5 +1,7 @@
 {
   "signInLead": "Sign in with a verified email or phone and your password. The server resolves the caller; the browser never sends a role as proof of authority.",
+  "otpSignInLead": "Verify an email or phone with a code. A registered identifier signs you into that account. A new identifier continues as a guest.",
+  "otpAccountLead": "Verify an email or phone with a code to sign in to an existing account.",
   "email": "Email",
   "phone": "Phone",
   "identifier": "Email or phone",

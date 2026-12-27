@@ -111,6 +111,10 @@ export function useBooking() {
 
   const confirm = async () => {
     if (!slot || pending) return;
+    if (!principal) {
+      setError(t("signInToBook"));
+      return;
+    }
     setPending(true);
     setError("");
     setConfirmed(null);

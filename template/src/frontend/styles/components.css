@@ -282,6 +282,24 @@ table {
   width: min(28rem, calc(100% - 2rem));
 }
 
+.modal {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.modal-header h2 {
+  margin: 0;
+}
+
 @media (max-width: 900px) {
   footer.site-footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));

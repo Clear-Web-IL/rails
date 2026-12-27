@@ -204,6 +204,7 @@ const WEBSITE_SHELL = {
     "src/frontend/components/layout/SessionActions.tsx",
     "src/frontend/components/ui/Button.tsx",
     "src/frontend/components/ui/Card.tsx",
+    "src/frontend/components/ui/Modal.tsx",
     "src/frontend/components/ui/SkipLink.tsx",
     "src/frontend/components/ui/index.ts",
     "src/frontend/composition/AdminView.tsx",
