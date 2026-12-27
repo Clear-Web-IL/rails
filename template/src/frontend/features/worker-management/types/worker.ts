@@ -9,4 +9,7 @@ export type Worker = {
   name: string;
   names?: { en: string; he: string };
   hours: Hours[];
+  phone?: string;
+  image?: string;
+  bio?: string;
 };

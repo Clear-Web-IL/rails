@@ -21,4 +21,10 @@ export class PostgresAssignments implements AssignmentRepository {
       on conflict (identity_id, worker_id) do nothing
     `;
   }
+
+  async removeWorker(workerId: string) {
+    await this.database.db
+      .delete(staffAssignments)
+      .where(eq(staffAssignments.workerId, workerId));
+  }
 }

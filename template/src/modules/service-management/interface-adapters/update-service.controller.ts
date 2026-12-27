@@ -13,12 +13,18 @@ const input = z
       })
       .optional(),
     durationMinutes: z.number().int().positive().optional(),
+    price: z.number().optional(),
+    image: z.string().optional(),
+    description: z.string().optional(),
   })
   .refine(
     (value) =>
       value.name !== undefined ||
       value.names !== undefined ||
-      value.durationMinutes !== undefined,
+      value.durationMinutes !== undefined ||
+      value.price !== undefined ||
+      value.image !== undefined ||
+      value.description !== undefined,
   );
 
 export const updateServiceController =

@@ -58,6 +58,8 @@
   "capabilitiesUpdated": "הגדרות היכולות עודכנו. התורים הקיימים נשארים שמורים.",
   "capabilitiesSaveFailed": "לא ניתן לעדכן את הגדרות היכולות.",
   "capabilities": "יכולות",
+  "capabilitySetting": "הגדרה",
+  "capabilityValue": "ערך",
   "bookingEnabled": "הזמנה פעילה",
   "cancellationEnabled": "ביטול פעיל",
   "rescheduleEnabled": "שינוי מועד פעיל",
@@ -75,5 +77,11 @@
   "verifyCode": "אימות קוד",
   "guestFailed": "אימות האורח נכשל.",
   "transferGuestTitle": "העברת תורי אורח",
-  "transferGuestLead": "אמתו את הדוא״ל או הטלפון של האורח כדי להעביר תורים עתידיים זכאים לחשבון זה. תורי אורח היסטוריים נשארים בזהות האורח."
+  "transferGuestLead": "אמתו את הדוא״ל או הטלפון של האורח כדי להעביר תורים עתידיים זכאים לחשבון זה. תורי אורח היסטוריים נשארים בזהות האורח.",
+  "pastAppointments": "תורים קודמים",
+  "upcomingAppointments": "תורים עתידיים",
+  "cancelledAppointments": "תורים שבוטלו",
+  "pastCharges": "חיובים קודמים",
+  "noCustomerAppointments": "ללקוח זה אין תורים עדיין.",
+  "customerHistoryFailed": "לא ניתן לטעון את התורים של הלקוח."
 }

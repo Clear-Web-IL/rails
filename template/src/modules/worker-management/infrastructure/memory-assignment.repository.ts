@@ -18,4 +18,13 @@ export class MemoryAssignments implements AssignmentRepository {
     if (!current.includes(workerId)) current.push(workerId);
     this.assignments.set(identityId, current);
   }
+
+  async removeWorker(workerId: string) {
+    for (const [identityId, workerIds] of this.assignments) {
+      this.assignments.set(
+        identityId,
+        workerIds.filter((id) => id !== workerId),
+      );
+    }
+  }
 }

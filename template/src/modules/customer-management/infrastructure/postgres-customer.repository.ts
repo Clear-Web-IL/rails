@@ -34,4 +34,12 @@ export class PostgresCustomers implements CustomerRepository {
       .returning();
     return namedProfile(row.id, row.displayName, row.phone);
   }
+
+  async deleteProfile(id: string) {
+    const removed = await this.database.db
+      .delete(customers)
+      .where(eq(customers.id, id))
+      .returning();
+    return removed.length > 0;
+  }
 }

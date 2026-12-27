@@ -243,6 +243,21 @@ export class MemoryIdentity implements IdentityRepository {
     }
   }
 
+  async deleteAccount(id: string) {
+    const account = this.accounts.get(id);
+    if (!account || account.role !== "customer") return false;
+    await this.deleteSessionsFor(id);
+    for (const [hash, recovery] of this.recoveries) {
+      if (recovery.identityId === id) this.recoveries.delete(hash);
+    }
+    for (const [key, identifier] of this.identifiers) {
+      if (identifier.identityId === id) this.identifiers.delete(key);
+    }
+    if (account.email) this.emails.delete(account.email);
+    this.accounts.delete(id);
+    return true;
+  }
+
   async createRecovery(identityId: string, expiresAt: number) {
     const token = randomBytes(32).toString("hex");
     this.recoveries.set(hashToken(token), {

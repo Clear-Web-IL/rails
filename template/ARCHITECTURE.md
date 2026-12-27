@@ -4,9 +4,9 @@ This project is a self-contained Next.js booking application. Paths below are re
 
 ## Modules
 
-The application is a modular monolith. `authentication` owns identity and credentials. `customer-management` owns customer profiles. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services and durations. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history. Customer profiles are keyed by identity id and stay distinct from login credentials and appointment ownership.
+The application is a modular monolith. `authentication` owns identity and credentials. `customer-management` owns customer profiles. `worker-management` owns workers, weekly hours and staff assignments. `service-management` owns services, durations and prices. `appointment-management` owns booking, availability, lifecycle and schedule access. Each module declares direct dependencies in `module.json` and publishes consumer contracts from `public.ts`. `src/core/manifest/graph.mjs` validates the graph. `src/core/manifest/registry.mjs` discovers manifests. `rails.config.json` records the requested and resolved selection, generator version and migration history. Customer profiles are keyed by identity id and stay distinct from login credentials and appointment ownership.
 
-Authentication resolves `{ id, role, guest }`. Composition loads assignments and builds `{ id, role, workerIds, guest }`. Guests verify an email or phone with OTP and manage only their own upcoming appointments. Registered users sign in with a password or OTP. Successful OTP for a registered identifier signs that user into the existing account.
+Authentication resolves `{ id, role, guest }`. Composition loads assignments and builds `{ id, role, workerIds, guest }`. Guests verify an email or phone with OTP and manage only their own upcoming appointments. Registered users sign in at `/sign-in` with a password. OTP on `/book` can also sign a registered identifier into that account. Successful OTP for a registered identifier signs that user into the existing account.
 
 ## A booking from request to storage
 
@@ -45,19 +45,19 @@ Anonymous callers may read `GET /api/services`, `GET /api/workers` and `GET /api
 
 ## Customer profiles
 
-1. `GET /api/customers/me` and `PATCH /api/customers/me` read and update the signed-in customer's profile. `GET /api/customers` lists profiles for an administrator. `GET /api/customers/:id` and `PATCH /api/customers/:id` read or update one profile after the access check.
+1. `GET /api/customers/me` and `PATCH /api/customers/me` read and update the signed-in customer's profile. `GET /api/customers` lists profiles for an administrator. `GET /api/customers/:id` and `PATCH /api/customers/:id` read or update one profile after the access check. `DELETE /api/customers/:id` removes a customer who has no appointments and then deletes that customer's identity.
 2. Customer Management owns `CustomerProfile` `{ id, displayName, phone }`. The identifier matches the authenticated identity id. It does not store tokens, roles or appointment ownership.
-3. A customer may read or update only their own profile. Another customer receives 404. A worker receives 403. An administrator may list and update any profile. An invalid name or phone returns 400 and leaves the stored profile unchanged.
+3. A customer may read or update only their own profile. Another customer receives 404. A worker receives 403. An administrator may list, update and remove any unused profile. An invalid name or phone returns 400 and leaves the stored profile unchanged. Removing a customer who still has appointments returns 409 and leaves the profile and identity unchanged.
 
 ## Administration
 
-1. `PATCH /api/services/:id` updates a service name, Hebrew name, duration or a combination of those fields. `PATCH /api/workers/:id` updates a worker name, Hebrew name or both. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
-2. Only an administrator may change catalog, hours or capability settings. Invalid names, durations, hours or settings return 400 and leave stored state unchanged.
+1. `POST /api/services` creates a service. `PATCH /api/services/:id` updates a service name, Hebrew name, duration, price, image, description or a combination of those fields. `DELETE /api/services/:id` removes a service that has no appointments. `POST /api/workers` creates a worker with no hours. `PATCH /api/workers/:id` updates a worker name, Hebrew name, phone, profile image, bio or a combination of those fields. `PUT /api/workers/:id/hours` replaces that worker's weekly hours. `DELETE /api/workers/:id` removes a worker that has no appointments. `GET /api/settings` returns capability settings. `PATCH /api/settings` updates booking, cancellation, rescheduling, cutoff and worker mode.
+2. Only an administrator may change catalog, hours or capability settings. Invalid names, durations, hours or settings return 400 and leave stored state unchanged. Removing a service or worker that still has appointments returns 409 and leaves the catalog unchanged.
 3. Existing appointment intervals stay as stored. Hour edits change which future slots availability returns. They do not cancel bookings that now sit outside the new hours. Disabling a capability hides the corresponding UI actions and rejects those writes.
 
 ## Persistence
 
-Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql`, `drizzle/0009_accounts.sql`, `drizzle/0010_guest.sql` and `drizzle/0011_session_only.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
+Modules own their logical tables and adapters. Composition owns the shared connection and the business row. Apply the original `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` history and the appended `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql`, `drizzle/0009_accounts.sql`, `drizzle/0010_guest.sql`, `drizzle/0011_session_only.sql`, `drizzle/0012_worker_profile.sql` and `drizzle/0013_service_details.sql` with `npm run db:migrate`. Do not rewrite the original files. Selective generated apps may use a separate fresh history; do not apply that history to a legacy database.
 
 ## Allowed dependencies
 

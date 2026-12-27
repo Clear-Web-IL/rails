@@ -38,6 +38,8 @@ export function Modal({
     (first ?? dialog)?.focus();
 
     const onKey = (event: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs[dialogs.length - 1] !== dialog) return;
       if (event.key === "Escape" && onCloseRef.current) {
         event.preventDefault();
         onCloseRef.current();
@@ -80,7 +82,10 @@ export function Modal({
       onClick={
         onClose
           ? (event) => {
-              if (event.target === event.currentTarget) onClose();
+              if (event.target !== event.currentTarget) return;
+              const dialogs = document.querySelectorAll('[role="dialog"]');
+              if (dialogs[dialogs.length - 1] !== dialogRef.current) return;
+              onClose();
             }
           : undefined
       }

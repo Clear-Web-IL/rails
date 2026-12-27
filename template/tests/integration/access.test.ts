@@ -4,10 +4,10 @@ import { GET as availability } from "../../app/api/availability/route";
 import { GET as listAppointments, POST as book } from "../../app/api/appointments/route";
 import { GET as getAppointment, PATCH as reschedule } from "../../app/api/appointments/[id]/route";
 import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
-import { GET as listServices } from "../../app/api/services/route";
-import { PATCH as updateService } from "../../app/api/services/[id]/route";
-import { GET as listWorkers } from "../../app/api/workers/route";
-import { PATCH as updateWorker } from "../../app/api/workers/[id]/route";
+import { GET as listServices, POST as createService } from "../../app/api/services/route";
+import { DELETE as deleteService, PATCH as updateService } from "../../app/api/services/[id]/route";
+import { GET as listWorkers, POST as createWorker } from "../../app/api/workers/route";
+import { DELETE as deleteWorker, PATCH as updateWorker } from "../../app/api/workers/[id]/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { GET as session } from "../../app/api/session/route";
@@ -465,4 +465,244 @@ it("keeps capability settings public to read and administrator-only to change", 
       )
     ).status,
   ).toBe(403);
+});
+
+it("lets only an administrator add or remove unused catalog items", async () => {
+  expect(
+    (
+      await createService(
+        new Request("http://localhost/api/services", {
+          method: "POST",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({
+            names: { en: "Beard trim", he: "עיצוב זקן" },
+            durationMinutes: 20,
+          }),
+        }),
+      )
+    ).status,
+  ).toBe(403);
+
+  const createdService = await createService(
+    new Request("http://localhost/api/services", {
+      method: "POST",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        names: { en: "Beard trim", he: "עיצוב זקן" },
+        durationMinutes: 20,
+      }),
+    }),
+  );
+  expect(createdService.status).toBe(201);
+  const service = await createdService.json();
+  expect(service).toMatchObject({
+    name: "Beard trim",
+    durationMinutes: 20,
+  });
+
+  const createdWorker = await createWorker(
+    new Request("http://localhost/api/workers", {
+      method: "POST",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ names: { en: "Leah", he: "לאה" } }),
+    }),
+  );
+  expect(createdWorker.status).toBe(201);
+  const worker = await createdWorker.json();
+  expect(worker).toMatchObject({ name: "Leah", hours: [] });
+
+  expect(
+    (
+      await deleteService(
+        new Request("http://localhost/api/services/" + service.id, {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: service.id }) },
+      )
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await deleteWorker(
+        new Request("http://localhost/api/workers/" + worker.id, {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: worker.id }) },
+      )
+    ).status,
+  ).toBe(200);
+
+  setClock(() => Date.parse("2027-01-15T07:00:00Z"));
+  const booked = await create(await sessionToken("dana"), "2027-01-15T12:00:00Z");
+  expect(booked.status).toBe(201);
+  expect(
+    (
+      await deleteService(
+        new Request("http://localhost/api/services/cut", {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: "cut" }) },
+      )
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await deleteWorker(
+        new Request("http://localhost/api/workers/noa", {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: "noa" }) },
+      )
+    ).status,
+  ).toBe(409);
+});
+
+it("lets an administrator store worker phone, image and bio", async () => {
+  const listed = await listWorkers();
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    workers: expect.arrayContaining([
+      expect.objectContaining({
+        id: "noa",
+        phone: "",
+        image: "",
+        bio: "",
+      }),
+    ]),
+  });
+
+  const updated = await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        phone: "050-4444444",
+        image: "https://example.test/noa.png",
+        bio: "Senior barber.",
+      }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toMatchObject({
+    id: "noa",
+    phone: "050-4444444",
+    image: "https://example.test/noa.png",
+    bio: "Senior barber.",
+  });
+
+  expect(
+    (
+      await updateWorker(
+        new Request("http://localhost/api/workers/noa", {
+          method: "PATCH",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({ phone: "050-0000000" }),
+        }),
+        { params: Promise.resolve({ id: "noa" }) },
+      )
+    ).status,
+  ).toBe(403);
+
+  const invalid = await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ phone: "call me" }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+  expect(invalid.status).toBe(400);
+  const afterInvalid = await listWorkers();
+  expect(await afterInvalid.json()).toMatchObject({
+    workers: expect.arrayContaining([
+      expect.objectContaining({ id: "noa", phone: "050-4444444" }),
+    ]),
+  });
+
+  await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ phone: "", image: "", bio: "" }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+});
+
+it("lets an administrator store service price, image and description", async () => {
+  const listed = await listServices();
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    services: expect.arrayContaining([
+      expect.objectContaining({
+        id: "cut",
+        price: 0,
+        image: "",
+        description: "",
+      }),
+    ]),
+  });
+
+  const updated = await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        price: 80,
+        image: "https://example.test/cut.png",
+        description: "Classic haircut.",
+      }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toMatchObject({
+    id: "cut",
+    price: 80,
+    image: "https://example.test/cut.png",
+    description: "Classic haircut.",
+  });
+
+  expect(
+    (
+      await updateService(
+        new Request("http://localhost/api/services/cut", {
+          method: "PATCH",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({ price: 10 }),
+        }),
+        { params: Promise.resolve({ id: "cut" }) },
+      )
+    ).status,
+  ).toBe(403);
+
+  const invalid = await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ price: -1 }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
+  expect(invalid.status).toBe(400);
+  const afterInvalid = await listServices();
+  expect(await afterInvalid.json()).toMatchObject({
+    services: expect.arrayContaining([
+      expect.objectContaining({ id: "cut", price: 80 }),
+    ]),
+  });
+
+  await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ price: 0, image: "", description: "" }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
 });

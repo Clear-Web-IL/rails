@@ -33,6 +33,8 @@
     "assets": [],
     "files": [
       "src/frontend/features/service-management/api/services.api.ts",
+      "src/frontend/features/service-management/components/ServiceProfile.tsx",
+      "src/frontend/features/service-management/components/ServiceProfileFields.tsx",
       "src/frontend/features/service-management/public.ts",
       "src/frontend/features/service-management/types/service.ts",
       "src/frontend/features/service-management/views/ServiceAdminSection.tsx",

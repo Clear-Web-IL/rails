@@ -11,7 +11,13 @@ export const updateWorker =
   (workers: WorkerRepository) =>
   async (principal: Principal, id: string, update: WorkerUpdate) => {
     if (!canAdminister(principal)) throw new Forbidden();
-    if (update.name === undefined && update.names === undefined) {
+    if (
+      update.name === undefined &&
+      update.names === undefined &&
+      update.phone === undefined &&
+      update.image === undefined &&
+      update.bio === undefined
+    ) {
       throw new InvalidBooking("invalid_worker_update");
     }
     const current = await workers.getWorker(id);

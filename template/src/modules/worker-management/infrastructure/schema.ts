@@ -11,6 +11,9 @@ export const workers = pgTable("workers", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   nameHe: text("name_he").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  image: text("image").notNull().default(""),
+  bio: text("bio").notNull().default(""),
 });
 
 export const workerHours = pgTable(

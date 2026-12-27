@@ -7,12 +7,35 @@ export async function fetchServices() {
   });
 }
 
+export async function createService(body: {
+  names: { en: string; he?: string };
+  durationMinutes: number;
+  price?: number;
+  image?: string;
+  description?: string;
+}) {
+  return api<Service>("/api/services", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function updateService(
   id: string,
-  body: { names: { en: string; he: string }; durationMinutes: number },
+  body: {
+    names: { en: string; he: string };
+    durationMinutes: number;
+    price: number;
+    image: string;
+    description: string;
+  },
 ) {
   return api("/api/services/" + id, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
+}
+
+export async function deleteService(id: string) {
+  return api<Service>("/api/services/" + id, { method: "DELETE" });
 }

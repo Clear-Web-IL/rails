@@ -26,6 +26,15 @@ it("keeps Modal in the shared UI primitives", () => {
   expect(modal).not.toMatch(/features\//);
 });
 
+it("keeps Tabs in the shared UI primitives", () => {
+  expect(existsSync("src/frontend/components/ui/Tabs.tsx")).toBe(true);
+  expect(readFileSync("src/frontend/components/ui/index.ts", "utf8")).toContain(
+    'export { Tabs } from "./Tabs"',
+  );
+  const tabs = readFileSync("src/frontend/components/ui/Tabs.tsx", "utf8");
+  expect(tabs).not.toMatch(/features\//);
+});
+
 it("keeps booking UI in the appointment feature public interface", () => {
   if (!existsSync("src/frontend/features/appointment-management/public.ts")) return;
   const page = readFileSync("app/(customer)/book/page.tsx", "utf8");
@@ -54,6 +63,13 @@ it("keeps sign-in presentation in the authentication feature", () => {
   expect(
     existsSync("src/frontend/features/authentication/components/SignInForm.tsx"),
   ).toBe(true);
+  const view = readFileSync(
+    "src/frontend/features/authentication/views/SignInView.tsx",
+    "utf8",
+  );
+  expect(view).toContain("SignInForm");
+  expect(view).not.toContain("GuestVerifyForm");
+  expect(view).not.toContain("Tabs");
 });
 
 it("sends a newly registered customer to the same destination as sign-in", () => {

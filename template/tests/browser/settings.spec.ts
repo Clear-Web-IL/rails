@@ -40,6 +40,7 @@ test("lets an administrator disable booking and hides cancel when cancellation i
   try {
     await signIn(page, "admin");
     await page.goto("/admin");
+    await expect(page.getByTestId("capability-table")).toBeVisible();
     await page.getByTestId("setting-booking").uncheck();
     await page.getByTestId("setting-cancellation").uncheck();
     await page.getByTestId("save-capabilities").click();

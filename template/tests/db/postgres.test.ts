@@ -24,6 +24,7 @@ import { PostgresAppointments } from "@/src/modules/appointment-management/infra
 import { PostgresIdentity } from "@/src/modules/authentication/infrastructure/postgres-identity.repository";
 import { PostgresServices } from "@/src/modules/service-management/infrastructure/postgres-service.repository";
 import { PostgresAssignments } from "@/src/modules/worker-management/infrastructure/postgres-assignment.repository";
+import { PostgresWorkers } from "@/src/modules/worker-management/infrastructure/postgres-worker.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -91,10 +92,11 @@ if (!url) {
 
   beforeEach(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30, price_cents = 0, image = '', description = '' where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45, price_cents = 0, image = '', description = '' where id = 'style'`;
     await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
     await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
+    await database.client`update workers set phone = '', image = '', bio = ''`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     setClock(() => Date.parse("2027-01-04T10:00:00Z"));
@@ -102,15 +104,52 @@ if (!url) {
 
   afterAll(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30, price_cents = 0, image = '', description = '' where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45, price_cents = 0, image = '', description = '' where id = 'style'`;
     await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
     await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
+    await database.client`update workers set phone = '', image = '', bio = ''`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     await closeApp();
     await other.close();
     await database.close();
+  });
+
+  it("persists worker phone, image and bio", async () => {
+    const workers = new PostgresWorkers(database);
+    await workers.updateWorker("noa", {
+      phone: "050-6666666",
+      image: "https://example.test/noa.png",
+      bio: "Senior barber.",
+    });
+    expect(await workers.getWorker("noa")).toMatchObject({
+      id: "noa",
+      phone: "050-6666666",
+      image: "https://example.test/noa.png",
+      bio: "Senior barber.",
+    });
+    await workers.updateWorker("noa", { phone: "", image: "", bio: "" });
+  });
+
+  it("persists service price, image and description", async () => {
+    const services = new PostgresServices(database);
+    await services.updateService("cut", {
+      price: 80,
+      image: "https://example.test/cut.png",
+      description: "Classic haircut.",
+    });
+    expect(await services.getService("cut")).toMatchObject({
+      id: "cut",
+      price: 80,
+      image: "https://example.test/cut.png",
+      description: "Classic haircut.",
+    });
+    await services.updateService("cut", {
+      price: 0,
+      image: "",
+      description: "",
+    });
   });
 
   it("connects, answers a ping and closes cleanly", async () => {

@@ -4,11 +4,11 @@ import {
   UnknownCatalog,
 } from "@/src/core/errors";
 import { canAdminister, type Principal } from "@/src/modules/authentication/public";
-import { applyServiceUpdate } from "@/src/modules/service-management/entities/service";
-import type {
-  ServiceRepository,
-  ServiceUpdate,
-} from "@/src/modules/service-management/application/repositories/service.repository.interface";
+import {
+  applyServiceUpdate,
+  type ServiceUpdate,
+} from "@/src/modules/service-management/entities/service";
+import type { ServiceRepository } from "@/src/modules/service-management/application/repositories/service.repository.interface";
 
 export const updateService =
   (services: ServiceRepository) =>
@@ -17,7 +17,10 @@ export const updateService =
     if (
       update.name === undefined &&
       update.names === undefined &&
-      update.durationMinutes === undefined
+      update.durationMinutes === undefined &&
+      update.price === undefined &&
+      update.image === undefined &&
+      update.description === undefined
     ) {
       throw new InvalidBooking("invalid_service_update");
     }

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
-import { GuestVerifyForm } from "../components/GuestVerifyForm";
 import { SignInForm } from "../components/SignInForm";
 
 export function SignInView({
@@ -30,8 +29,6 @@ export function SignInView({
       <h1>{t("signIn")}</h1>
       <p className="muted">{t("signInLead")}</p>
       <SignInForm destination={destination} />
-      <p className="muted">{t("otpAccountLead")}</p>
-      <GuestVerifyForm purpose="sign-in" onVerified={() => undefined} />
       <p>
         <Link href="/register">{t("register")}</Link>
         {" · "}

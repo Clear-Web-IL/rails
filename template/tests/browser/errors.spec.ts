@@ -19,12 +19,12 @@ test("shows password sign-in only", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByTestId("sign-in-email")).toBeVisible();
   await expect(page.getByTestId("sign-in-password")).toBeVisible();
-  await expect(page.getByTestId("otp-identifier")).toBeVisible();
+  await expect(page.getByTestId("otp-identifier")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: /token|אסימון/i })).toHaveCount(0);
 });
 
 test("signs a registered customer in with OTP", async ({ page }) => {
-  await page.goto("/sign-in");
+  await page.goto("/book");
   await page.getByTestId("otp-identifier").fill("dana@example.test");
   await page.getByTestId("otp-send").click();
   await expect(page.getByTestId("otp-hint")).toBeVisible();

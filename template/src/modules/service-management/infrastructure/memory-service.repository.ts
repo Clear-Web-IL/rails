@@ -1,16 +1,24 @@
 import type {
+  ServiceCreate,
   ServiceRepository,
   ServiceUpdate,
 } from "@/src/modules/service-management/application/repositories/service.repository.interface";
 import {
   applyServiceUpdate,
+  namedService,
   serviceDuration,
   type Service,
 } from "@/src/modules/service-management/entities/service";
 import { seededServices } from "@/src/modules/service-management/infrastructure/seed";
 
 function copy(service: Service): Service {
-  return { ...service, names: { ...service.names } };
+  return namedService(
+    service.id,
+    service.name,
+    service.durationMinutes,
+    service.names,
+    service,
+  );
 }
 
 export class MemoryServices implements ServiceRepository {
@@ -27,6 +35,18 @@ export class MemoryServices implements ServiceRepository {
     return service ? copy(service) : null;
   }
 
+  async createService(service: ServiceCreate) {
+    const created = namedService(
+      service.id,
+      service.names.en,
+      service.durationMinutes,
+      service.names,
+      service,
+    );
+    this.services.set(created.id, created);
+    return copy(created);
+  }
+
   async updateService(id: string, update: ServiceUpdate) {
     const current = this.services.get(id);
     if (!current) return null;
@@ -39,5 +59,9 @@ export class MemoryServices implements ServiceRepository {
     return this.updateService(id, {
       durationMinutes: serviceDuration(durationMinutes),
     });
+  }
+
+  async deleteService(id: string) {
+    return this.services.delete(id);
   }
 }

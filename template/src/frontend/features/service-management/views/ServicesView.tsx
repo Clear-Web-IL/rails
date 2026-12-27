@@ -40,14 +40,38 @@ export function ServicesView() {
         <Status kind="empty">{t("noServices")}</Status>
       ) : null}
       <div className="stack">
-        {services.map((service) => (
-          <article className="card" key={service.id} data-testid={"service-" + service.id}>
-            <h2>{serviceLabel(service, language, t("service"))}</h2>
-            <p className="muted">
-              {service.durationMinutes} {t("minutes")}
-            </p>
-          </article>
-        ))}
+        {services.map((service) => {
+          const image = service.image?.trim() ?? "";
+          const description = service.description?.trim() ?? "";
+          const price = service.price ?? 0;
+          const name = serviceLabel(service, language, t("service"));
+          return (
+            <article
+              className="card service-profile"
+              key={service.id}
+              data-testid={"service-" + service.id}
+            >
+              {image ? (
+                <img
+                  className="service-profile-image"
+                  data-testid={"service-image-preview-" + service.id}
+                  src={image}
+                  alt={name}
+                />
+              ) : null}
+              <div className="stack">
+                <h2>{name}</h2>
+                <p className="muted">
+                  {service.durationMinutes} {t("minutes")}
+                </p>
+                <p>
+                  {t("price")}: <span className="ltr-isolate">{price}</span>
+                </p>
+                {description ? <p dir="auto">{description}</p> : null}
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

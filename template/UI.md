@@ -4,7 +4,7 @@ Read [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) before changing presen
 
 ## Directory ownership
 
-- Shared primitives: `src/frontend/components/{ui,forms,feedback,layout}` imported as `@/frontend/components/...`. `Modal` is the shared dialog primitive.
+- Shared primitives: `src/frontend/components/{ui,forms,feedback,layout}` imported as `@/frontend/components/...`. `Modal` is the shared dialog primitive. `Tabs` is the shared tab primitive.
 - Shared hooks, providers, HTTP helpers, tokens and dictionaries: `src/frontend/{hooks,providers,lib,config,styles,i18n}`.
 - Public website views, sections and content: `src/frontend/website`.
 - Installed module UI: `src/frontend/features/<module-id>` with `views`, `components`, `hooks`, `api`, `types`, `messages` and `public.ts`.

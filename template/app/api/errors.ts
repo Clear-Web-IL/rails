@@ -35,6 +35,10 @@ const invalidCodes: Record<string, string> = {
   "Invalid session": "invalid_session",
   "Invalid service update": "invalid_service_update",
   "Invalid worker update": "invalid_worker_update",
+  "Invalid worker": "invalid_worker",
+  "Service in use": "catalog_in_use",
+  "Worker in use": "catalog_in_use",
+  "Customer in use": "catalog_in_use",
   "Invalid appointment query": "invalid_appointment_query",
   "Invalid reschedule": "invalid_reschedule",
   "Invalid cancellation": "invalid_cancellation",
@@ -103,6 +107,10 @@ export function errorResponse(
   if (error instanceof UnknownCustomer)
     return Response.json(body("Unknown customer", "unknown_customer"), {
       status: 404,
+    });
+  if (error instanceof ChangeRejected && error.code === "catalog_in_use")
+    return Response.json(body("Catalog item is in use", "catalog_in_use"), {
+      status: 409,
     });
   if (error instanceof ChangeRejected && rejectedMessage)
     return Response.json(

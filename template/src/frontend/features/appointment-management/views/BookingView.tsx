@@ -10,6 +10,8 @@ import { AvailabilityCalendar } from "../components/AvailabilityCalendar";
 import { BookingForm } from "../components/BookingForm";
 import { useBooking } from "../hooks/useBooking";
 import { BookingAuthPanel } from "@/frontend/features/authentication/public";
+import { ServiceProfile } from "@/frontend/features/service-management/public";
+import { WorkerProfile } from "@/frontend/features/worker-management/public";
 
 export function BookingView() {
   const { t, language } = useLocale();
@@ -53,6 +55,9 @@ export function BookingView() {
           service: serviceLabel(booking.selectedService, language, t("service")),
         });
   const guestNeedsVerify = !booking.principal;
+  const selectedWorker = booking.workers.find(
+    (worker) => worker.id === booking.workerId,
+  );
 
   return (
     <section className="stack">
@@ -80,6 +85,10 @@ export function BookingView() {
         onWorker={booking.setWorkerId}
         onDate={booking.setDate}
       />
+      {booking.selectedService ? (
+        <ServiceProfile service={booking.selectedService} />
+      ) : null}
+      {selectedWorker ? <WorkerProfile worker={selectedWorker} /> : null}
       <AvailabilityCalendar
         slots={booking.slots}
         slot={booking.slot}

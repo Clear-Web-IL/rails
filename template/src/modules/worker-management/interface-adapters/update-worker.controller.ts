@@ -12,8 +12,18 @@ const input = z
         he: z.string().optional(),
       })
       .optional(),
+    phone: z.string().optional(),
+    image: z.string().optional(),
+    bio: z.string().optional(),
   })
-  .refine((value) => value.name !== undefined || value.names !== undefined);
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.names !== undefined ||
+      value.phone !== undefined ||
+      value.image !== undefined ||
+      value.bio !== undefined,
+  );
 
 export const updateWorkerController =
   (update: UpdateWorker) =>

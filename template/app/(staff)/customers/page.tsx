@@ -1,5 +1,5 @@
-import { CustomersView } from "@/frontend/features/customer-management/public";
+import { CustomersAdminView } from "@/frontend/composition/CustomersAdminView";
 
 export default function CustomersPage() {
-  return <CustomersView />;
+  return <CustomersAdminView />;
 }

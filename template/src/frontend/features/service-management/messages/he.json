@@ -4,5 +4,17 @@
   "nameEn": "שם באנגלית",
   "nameHe": "שם בעברית",
   "durationMinutes": "משך בדקות",
-  "saveService": "שמירת שירות"
+  "price": "מחיר",
+  "description": "תיאור",
+  "serviceImageUrl": "כתובת תמונה",
+  "serviceImageFile": "העלאת תמונה",
+  "serviceImageTooLarge": "יש להשתמש בתמונה קטנה מ־200 ק״ב.",
+  "saveService": "שמירת שירות",
+  "addService": "הוספת שירות",
+  "addServiceTitle": "שירות חדש",
+  "serviceCreated": "השירות נוסף.",
+  "removeService": "הסרת שירות",
+  "confirmRemoveService": "להסיר את השירות? תורים קיימים משאירים אותו בקטלוג.",
+  "serviceRemoved": "השירות הוסר.",
+  "serviceRemoveFailed": "לא ניתן להסיר את השירות."
 }

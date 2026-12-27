@@ -6,9 +6,12 @@ import {
   PATCH as updateOwn,
 } from "../../app/api/customers/me/route";
 import {
+  DELETE as deleteCustomer,
   GET as getCustomer,
   PATCH as updateCustomer,
 } from "../../app/api/customers/[id]/route";
+import { POST as register } from "../../app/api/auth/register/route";
+import { verifiedRegisterBody } from "../otp";
 
 const json = (token?: string) => ({
   ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -114,4 +117,79 @@ it("authorizes customer profile reads and writes", async () => {
     id: "yael",
     phone: "050-1111111",
   });
+});
+
+it("lets an administrator remove an unused customer and keeps one with appointments", async () => {
+  const created = await register(
+    new Request("http://localhost/api/auth/register", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify(
+        await verifiedRegisterBody(
+          "temp-customer@example.test",
+          "local-password",
+          "Temp Customer",
+        ),
+      ),
+    }),
+  );
+  expect(created.status).toBe(201);
+  const account = (await created.json()) as { principal: { id: string } };
+
+  expect(
+    (
+      await deleteCustomer(
+        new Request("http://localhost/api/customers/" + account.principal.id, {
+          method: "DELETE",
+          headers: json(await sessionToken("dana")),
+        }),
+        params(account.principal.id),
+      )
+    ).status,
+  ).toBe(403);
+
+  const removed = await deleteCustomer(
+    new Request("http://localhost/api/customers/" + account.principal.id, {
+      method: "DELETE",
+      headers: json(await sessionToken("admin")),
+    }),
+    params(account.principal.id),
+  );
+  expect(removed.status).toBe(200);
+  expect(
+    (
+      await getCustomer(
+        new Request("http://localhost/api/customers/" + account.principal.id, {
+          headers: json(await sessionToken("admin")),
+        }),
+        params(account.principal.id),
+      )
+    ).status,
+  ).toBe(404);
+
+  const { POST: book } = await import("../../app/api/appointments/route");
+  const booked = await book(
+    new Request("http://localhost/api/appointments", {
+      method: "POST",
+      headers: json(await sessionToken("dana")),
+      body: JSON.stringify({
+        start: "2027-01-19T08:00:00Z",
+        serviceId: "cut",
+        workerId: "noa",
+      }),
+    }),
+  );
+  expect(booked.status).toBe(201);
+
+  expect(
+    (
+      await deleteCustomer(
+        new Request("http://localhost/api/customers/dana", {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        params("dana"),
+      )
+    ).status,
+  ).toBe(409);
 });

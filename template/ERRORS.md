@@ -25,7 +25,8 @@ Modules own stable codes. Routes map them once in `app/api/errors.ts`. The brows
 | `change_rejected` / `cancel_rejected` / `reschedule_rejected` | 409 | Leave the appointment | Original appointment unchanged |
 | `unknown_appointment` | 404 | Return to the list | Unchanged |
 | `unknown_catalog` / `unknown_customer` | 404 | Refresh the catalog or customer list | Unchanged |
-| `invalid_service_update` / `invalid_worker_update` / `invalid_working_hours` / `invalid_settings_update` / `invalid_customer_profile` | 400 | Correct the form | Previous values unchanged |
+| `invalid_service` / `invalid_worker` / `invalid_service_update` / `invalid_worker_update` / `invalid_working_hours` / `invalid_settings_update` / `invalid_customer_profile` | 400 | Correct the form | Previous values unchanged |
+| `catalog_in_use` | 409 | Keep the catalog item or customer while appointments still reference it | Catalog or customer unchanged |
 | `contact_unconfigured` | 404 | Use phone or email | No delivery |
 | `invalid_contact` | 400 | Complete the form | No delivery |
 | `contact_rate_limited` | 429 | Wait | No extra delivery |
@@ -33,4 +34,4 @@ Modules own stable codes. Routes map them once in `app/api/errors.ts`. The brows
 | `unexpected` | 500 | Try again | Unknown writes are not retried automatically |
 | `network` / `timeout` / `malformed` | client | Retry a read; do not assume a write succeeded | Unknown |
 
-Worker and service creation and deletion stay unimplemented. Updates do not rewrite stored appointment intervals. A successful booking, cancellation or move stays successful if the following refresh fails. Recovery of an unknown email returns the same acknowledgement as a known email and is not a delivery receipt. Contact success is shown only when the API reports `delivered: true`.
+Administrators can add services and workers, and they can remove an unused customer. A catalog item or customer that still has appointments cannot be removed. Updates do not rewrite stored appointment intervals. A successful booking, cancellation or move stays successful if the following refresh fails. Recovery of an unknown email returns the same acknowledgement as a known email and is not a delivery receipt. Contact success is shown only when the API reports `delivered: true`.

@@ -54,8 +54,17 @@ export function services(
     ],
     getService: async (id) =>
       id === "cut" ? namedService("cut", "Cut", 30, { he: "תספורת" }) : null,
+    createService: async (service) =>
+      namedService(
+        service.id,
+        service.names.en,
+        service.durationMinutes,
+        service.names,
+        service,
+      ),
     updateService: async () => null,
     updateServiceDuration: async () => null,
+    deleteService: async () => false,
     ...overrides,
   };
 }
@@ -67,8 +76,11 @@ export function workers(
     listWorkers: async () => [namedWorker("noa", "Noa", hours)],
     getWorker: async (id) =>
       id === "noa" ? namedWorker("noa", "Noa", hours) : null,
+    createWorker: async (worker) =>
+      namedWorker(worker.id, worker.names.en, [], worker.names, worker),
     updateWorker: async () => null,
     replaceWorkerHours: async () => null,
+    deleteWorker: async () => false,
     ...overrides,
   };
 }

@@ -5,9 +5,26 @@ export async function fetchWorkers() {
   return api<{ workers: Worker[] }>("/api/workers", { token: null });
 }
 
+export async function createWorker(body: {
+  names: { en: string; he?: string };
+  phone?: string;
+  image?: string;
+  bio?: string;
+}) {
+  return api<Worker>("/api/workers", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function updateWorker(
   id: string,
-  body: { names: { en: string; he: string } },
+  body: {
+    names: { en: string; he: string };
+    phone: string;
+    image: string;
+    bio: string;
+  },
 ) {
   return api("/api/workers/" + id, {
     method: "PATCH",
@@ -20,4 +37,8 @@ export async function updateWorkerHours(id: string, hours: Hours[]) {
     method: "PUT",
     body: JSON.stringify({ hours }),
   });
+}
+
+export async function deleteWorker(id: string) {
+  return api<Worker>("/api/workers/" + id, { method: "DELETE" });
 }

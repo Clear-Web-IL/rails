@@ -252,6 +252,21 @@ export class PostgresIdentity implements IdentityRepository {
       .where(eq(sessions.identityId, identityId));
   }
 
+  async deleteAccount(id: string) {
+    const identity = await this.identityById(id);
+    if (!identity || identity.role !== "customer") return false;
+    await this.deleteSessionsFor(id);
+    await this.database.db.delete(recoveries).where(eq(recoveries.identityId, id));
+    await this.database.db
+      .delete(identifiers)
+      .where(eq(identifiers.identityId, id));
+    const removed = await this.database.db
+      .delete(identities)
+      .where(and(eq(identities.id, id), eq(identities.role, "customer")))
+      .returning();
+    return removed.length > 0;
+  }
+
   async createRecovery(identityId: string, expiresAt: number) {
     const token = randomBytes(32).toString("hex");
     await this.database.db.insert(recoveries).values({
