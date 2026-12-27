@@ -42,7 +42,8 @@ export const rescheduleAppointment =
     if (access === "hide") throw new UnknownAppointment();
     if (access === "deny") throw new Forbidden();
     const settings = config ? await config.settings() : defaultSettings;
-    if (!settings.rescheduleEnabled) throw new ChangeRejected();
+    if (!settings.rescheduleEnabled)
+      throw new ChangeRejected("reschedule_rejected");
     if (
       !allowed(
         appointment,
@@ -50,21 +51,21 @@ export const rescheduleAppointment =
         settings.changeCutoffMinutes * 60_000,
       )
     ) {
-      throw new ChangeRejected();
+      throw new ChangeRejected("reschedule_rejected");
     }
     const worker = await catalog.getWorker(appointment.workerId);
-    if (!worker) throw new InvalidBooking();
+    if (!worker) throw new InvalidBooking("missing_catalog");
     const durationMinutes = (appointment.end - appointment.start) / 60_000;
     let moved: Interval;
     try {
       moved = interval(start, durationMinutes);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError) throw new InvalidBooking("invalid_start");
       throw error;
     }
     const timeZone = await catalog.timeZone();
     if (!fitsWorkingHours(moved, worker.hours, timeZone)) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("outside_hours");
     }
     if (!startsInFuture(moved.start, clock())) {
       throw new PastStart();

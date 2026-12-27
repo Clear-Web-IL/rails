@@ -7,6 +7,7 @@ import {
   futureSlot,
   signIn,
   signOut,
+  sessionToken,
 } from "./helpers";
 
 const slot = futureSlot({ weekday: 3 });
@@ -14,7 +15,7 @@ const slot = futureSlot({ weekday: 3 });
 test("cancels and reschedules a customer appointment and hides it from another customer", async ({
   page,
 }) => {
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.getByTestId("date-input").fill(slot.date);
   await chooseSlot(page, slot.start);
   await page.getByTestId("confirm-booking").click();
@@ -42,7 +43,7 @@ test("cancels and reschedules a customer appointment and hides it from another c
   await page.getByTestId("reschedule-slot-" + slot.start).click();
   const conflict = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-yael",
+      Authorization: "Bearer " + (await sessionToken(page, "yael")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -55,19 +56,19 @@ test("cancels and reschedules a customer appointment and hides it from another c
   );
 
   await signOut(page);
-  await signIn(page, "local-yael");
+  await signIn(page, "yael");
   await page.goto("/appointments/" + id);
   await expect(page.getByTestId("appointment-detail-error")).toContainText(
     "Appointment not found",
   );
   await expect(page.getByTestId("detail-cancel")).toHaveCount(0);
   const hidden = await page.request.post("/api/appointments/" + id + "/cancel", {
-    headers: { Authorization: "Bearer local-yael" },
+    headers: { Authorization: "Bearer " + (await sessionToken(page, "yael")) + "" },
   });
   expect(hidden.status()).toBe(404);
 
   await signOut(page);
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.getByRole("link", { name: /My appointments|התורים שלי/ }).click();
   await dismissCancel(page, "cancel-" + id);
   await expect(page.getByTestId("appointment-status-" + id)).toContainText(
@@ -92,14 +93,14 @@ test("rejects a late cancellation and keeps the original appointment", async ({
   const soon = soonSlot();
   await page.request.patch("/api/settings", {
     headers: {
-      Authorization: "Bearer local-admin",
+      Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
       "Content-Type": "application/json",
     },
     data: { changeCutoffMinutes: 120 },
   });
   await page.request.put("/api/workers/noa/hours", {
     headers: {
-      Authorization: "Bearer local-admin",
+      Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
       "Content-Type": "application/json",
     },
     data: {
@@ -113,7 +114,7 @@ test("rejects a late cancellation and keeps the original appointment", async ({
 
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: soon.start, serviceId: "cut", workerId: "noa" },
@@ -122,7 +123,7 @@ test("rejects a late cancellation and keeps the original appointment", async ({
   const appointment = await created.json();
 
   try {
-    await signIn(page, "local-dana");
+    await signIn(page, "dana");
     await page.goto("/appointments");
     await expect(page.getByTestId("cancel-" + appointment.id)).toHaveCount(0);
     await expect(
@@ -130,7 +131,7 @@ test("rejects a late cancellation and keeps the original appointment", async ({
     ).toBeVisible();
     const rejected = await page.request.post(
       "/api/appointments/" + appointment.id + "/cancel",
-      { headers: { Authorization: "Bearer local-dana" } },
+      { headers: { Authorization: "Bearer " + (await sessionToken(page, "dana")) + "" } },
     );
     expect(rejected.status()).toBe(409);
     await expect(
@@ -139,18 +140,18 @@ test("rejects a late cancellation and keeps the original appointment", async ({
   } finally {
     await page.request.patch("/api/settings", {
       headers: {
-        Authorization: "Bearer local-admin",
+        Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
         "Content-Type": "application/json",
       },
       data: { changeCutoffMinutes: 0 },
     });
     await page.request.post(
       "/api/appointments/" + appointment.id + "/cancel",
-      { headers: { Authorization: "Bearer local-admin" } },
+      { headers: { Authorization: "Bearer " + (await sessionToken(page, "admin")) + "" } },
     );
     await page.request.put("/api/workers/noa/hours", {
       headers: {
-        Authorization: "Bearer local-admin",
+        Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
         "Content-Type": "application/json",
       },
       data: {

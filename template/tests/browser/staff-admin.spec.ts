@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmCancel, futureSlot, signIn, signOut } from "./helpers";
+import { confirmCancel, futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 test("lets staff move a booking and hides admin settings from other roles", async ({
   page,
@@ -8,7 +8,7 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
   const moved = futureSlot({ date: slot.date, localHour: 13 });
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -16,19 +16,19 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
   expect(created.status()).toBe(201);
   const appointment = await created.json();
 
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.goto("/admin");
   await expect(page.getByTestId("admin-denied")).toBeVisible();
   await page.goto("/schedule");
   await expect(page.getByTestId("schedule-denied")).toBeVisible();
 
   await signOut(page);
-  await signIn(page, "local-omar");
+  await signIn(page, "omar");
   await page.goto("/admin");
   await expect(page.getByTestId("admin-denied")).toBeVisible();
   const forbidden = await page.request.patch("/api/services/cut", {
     headers: {
-      Authorization: "Bearer local-omar",
+      Authorization: "Bearer " + (await sessionToken(page, "omar")) + "",
       "Content-Type": "application/json",
     },
     data: { durationMinutes: 15 },
@@ -36,7 +36,7 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
   expect(forbidden.status()).toBe(403);
 
   await signOut(page);
-  await signIn(page, "local-noa");
+  await signIn(page, "noa");
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("schedule-row-" + appointment.id)).toBeVisible();
   await page.getByTestId("staff-move-" + appointment.id).click();
@@ -48,14 +48,14 @@ test("lets staff move a booking and hides admin settings from other roles", asyn
   );
 
   await signOut(page);
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.goto("/appointments");
   await expect(page.getByTestId("appointment-time-" + appointment.id)).toContainText(
     moved.localStart,
   );
 
   await signOut(page);
-  await signIn(page, "local-noa");
+  await signIn(page, "noa");
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("schedule-row-" + appointment.id)).toBeVisible();
   await confirmCancel(page, "staff-cancel-" + appointment.id);
@@ -68,7 +68,7 @@ test("lets an administrator change duration without rewriting a stored interval"
   const slot = futureSlot({ weekday: 2, week: 1 });
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -77,7 +77,7 @@ test("lets an administrator change duration without rewriting a stored interval"
   const appointment = await created.json();
   expect(appointment.end).toBe(slot.end);
 
-  await signIn(page, "local-admin");
+  await signIn(page, "admin");
   await page.goto("/admin");
   await page.getByTestId("service-duration-cut").fill("45");
   await page.getByTestId("save-service-cut").click();
@@ -86,7 +86,7 @@ test("lets an administrator change duration without rewriting a stored interval"
   );
 
   const stored = await page.request.get("/api/appointments/" + appointment.id, {
-    headers: { Authorization: "Bearer local-admin" },
+    headers: { Authorization: "Bearer " + (await sessionToken(page, "admin")) + "" },
   });
   expect((await stored.json()).end).toBe(slot.end);
 

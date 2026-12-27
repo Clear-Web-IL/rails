@@ -37,7 +37,7 @@ export function CapabilitySettingsSection({
         } catch (caught) {
           onError(
             caught instanceof ApiError
-              ? localizeApiError(caught.message, t)
+              ? localizeApiError(caught, t)
               : t("capabilitiesSaveFailed"),
           );
         }

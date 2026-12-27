@@ -7,7 +7,7 @@ export const resetPassword =
   async (token: string, password: string) => {
     const next = assertPassword(password);
     const identityId = await identities.consumeRecovery(token, clock());
-    if (!identityId) throw new Unauthenticated();
+    if (!identityId) throw new Unauthenticated("invalid_recovery_token");
     await identities.updatePassword(identityId, next);
     await identities.deleteSessionsFor(identityId);
   };

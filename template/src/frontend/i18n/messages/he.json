@@ -24,7 +24,6 @@
   "skip": "דלגו לתוכן",
   "menu": "תפריט",
   "loading": "טוען…",
-  "demo": "הדגמה מקומית",
   "empty": "אין עדיין מה להציג.",
   "error": "משהו השתבש.",
   "minutes": "דק׳",
@@ -80,5 +79,19 @@
   "errorInvalidReschedule": "בקשת שינוי המועד אינה תקינה.",
   "errorRescheduleRejected": "שינוי המועד נדחה",
   "errorCancelRejected": "הביטול נדחה",
-  "errorInvalidCancellation": "בקשת הביטול אינה תקינה."
+  "errorInvalidCancellation": "בקשת הביטול אינה תקינה.",
+  "errorInvalidAccount": "פרטי החשבון אינם תקינים.",
+  "errorInvalidIdentifier": "הזינו דוא״ל או טלפון תקינים.",
+  "errorInvalidPassword": "השתמשו בסיסמה באורך 8 עד 128 תווים.",
+  "errorTooManyRequests": "יותר מדי ניסיונות. נסו שוב מאוחר יותר.",
+  "errorOtpUnavailable": "האימות אינו זמין כרגע.",
+  "errorNetwork": "הרשת אינה זמינה. בדקו את החיבור ונסו שוב.",
+  "errorTimeout": "הבקשה ארכה זמן רב מדי. נסו שוב.",
+  "errorMalformed": "השרת החזיר תגובה לא צפויה.",
+  "refreshFailed": "השינוי נשמר, אך לא ניתן לרענן את העמוד.",
+  "notFoundTitle": "העמוד לא נמצא",
+  "notFoundLead": "העמוד הזה אינו זמין.",
+  "renderFailed": "לא ניתן להציג את העמוד.",
+  "tryAgain": "נסו שוב",
+  "errorUnavailable": "השירות אינו זמין כרגע. נסו שוב מאוחר יותר."
 }

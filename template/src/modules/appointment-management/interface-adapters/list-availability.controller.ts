@@ -24,6 +24,6 @@ export const listAvailabilityController =
   (list: ListAvailability) =>
   async (query: unknown, principal?: Principal | null) => {
     const parsed = input.safeParse(query);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_availability");
     return present(await list(parsed.data, principal));
   };

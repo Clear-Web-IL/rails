@@ -34,7 +34,7 @@ export function ServiceAdminSection({
     } catch (caught) {
       onError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("serviceSaveFailed"),
       );
     }

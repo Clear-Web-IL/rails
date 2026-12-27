@@ -18,7 +18,7 @@ import {
 it("lets a guest verify an identifier and rejects a registered identifier without leaking it", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
-  const identities = new MemoryIdentity({ demo: false, clock: () => 1_000 });
+  const identities = new MemoryIdentity({ clock: () => 1_000 });
   const requested = await requestOtp(identities, () => 1_000, createOtpDelivery())({
     kind: "email",
     value: "guest@example.test",
@@ -36,7 +36,7 @@ it("lets a guest verify an identifier and rejects a registered identifier withou
 it("registers with a verified identifier and signs in with password only", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
-  const identities = new MemoryIdentity({ demo: false, clock: () => 2_000 });
+  const identities = new MemoryIdentity({ clock: () => 2_000 });
   const requested = await requestOtp(identities, () => 2_000, createOtpDelivery())({
     kind: "phone",
     value: "0501234567",
@@ -63,14 +63,14 @@ it("registers with a verified identifier and signs in with password only", async
       purpose: "guest",
       code: "000000",
     }),
-  ).rejects.toThrow(Unauthenticated);
+  ).rejects.toMatchObject({ code: "otp_invalid" });
 });
 
 it("adds a second identifier only after independent verification", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
   const now = 3_000;
-  const identities = new MemoryIdentity({ demo: false, clock: () => now });
+  const identities = new MemoryIdentity({ clock: () => now });
   const registerOtp = await requestOtp(identities, () => now, createOtpDelivery())({
     kind: "email",
     value: "member@example.test",
@@ -114,7 +114,7 @@ it("adds a second identifier only after independent verification", async () => {
 
 it("rejects OTP when delivery is unset, rate-limits repeats and anonymizes expired guests", async () => {
   resetOtpLimits();
-  const identities = new MemoryIdentity({ demo: false, clock: () => 4_000 });
+  const identities = new MemoryIdentity({ clock: () => 4_000 });
   delete process.env.OTP_DELIVERY;
   await expect(
     requestOtp(identities, () => 4_000, createOtpDelivery())({

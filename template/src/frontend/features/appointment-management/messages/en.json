@@ -15,6 +15,7 @@
   "bookingPending": "Booking…",
   "slotTaken": "That time was taken during checkout. Choose another slot.",
   "bookFailed": "The appointment could not be booked.",
+  "bookedRefreshFailed": "The appointment was booked, but available times could not be refreshed.",
   "bookedNotice": "Booked {start}–{end} with {worker}.",
   "signInToAppointments": "Sign in to see appointments.",
   "customersOnlyAppointments": "Customers manage their own appointments here.",

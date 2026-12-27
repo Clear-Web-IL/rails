@@ -9,7 +9,7 @@ export function SessionActions() {
   const { t } = useLocale();
   const router = useRouter();
   if (!principal) {
-    return <span className="muted">{t("demo")}</span>;
+    return null;
   }
   return (
     <button

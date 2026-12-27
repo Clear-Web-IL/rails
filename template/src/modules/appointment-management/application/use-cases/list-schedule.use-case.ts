@@ -29,7 +29,8 @@ export const listSchedule =
       );
       return repository.listSchedule(worker.id, bounds.start, bounds.end);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_schedule");
       throw error;
     }
   };

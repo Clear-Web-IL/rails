@@ -1,23 +1,46 @@
 import type { Identity } from "@/src/modules/authentication/entities/principal";
 
-export const localTokens = {
-  dana: "local-dana",
-  yael: "local-yael",
-  noa: "local-noa",
-  omar: "local-omar",
-  admin: "local-admin",
+export const localPassword = "local-password";
+
+export const localAccounts = {
+  dana: {
+    id: "dana",
+    role: "customer",
+    email: "dana@example.test",
+    password: localPassword,
+  },
+  yael: {
+    id: "yael",
+    role: "customer",
+    email: "yael@example.test",
+    password: localPassword,
+  },
+  noa: {
+    id: "noa-staff",
+    role: "worker",
+    email: "noa@example.test",
+    password: localPassword,
+  },
+  omar: {
+    id: "omar-staff",
+    role: "worker",
+    email: "omar@example.test",
+    password: localPassword,
+  },
+  admin: {
+    id: "admin",
+    role: "administrator",
+    email: "admin@example.test",
+    password: localPassword,
+  },
 } as const;
 
 export const seededIdentities: readonly {
-  token: string;
+  email: string;
+  password: string;
   identity: Identity;
-}[] = [
-  { token: localTokens.dana, identity: { id: "dana", role: "customer" } },
-  { token: localTokens.yael, identity: { id: "yael", role: "customer" } },
-  { token: localTokens.noa, identity: { id: "noa-staff", role: "worker" } },
-  { token: localTokens.omar, identity: { id: "omar-staff", role: "worker" } },
-  {
-    token: localTokens.admin,
-    identity: { id: "admin", role: "administrator" },
-  },
-];
+}[] = Object.values(localAccounts).map((account) => ({
+  email: account.email,
+  password: account.password,
+  identity: { id: account.id, role: account.role },
+}));

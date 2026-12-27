@@ -1,7 +1,5 @@
 {
   "signInLead": "היכנסו עם דוא״ל או טלפון מאומתים וסיסמה. השרת מזהה את הקורא; הדפדפן אינו שולח תפקיד כהוכחת הרשאה.",
-  "demoSignInLead": "אסימוני הדגמה מקומיים זמינים בסביבה זו. הם אינם סודות ייצור.",
-  "demoSignIn": "שימוש באסימון הדגמה",
   "email": "דוא״ל",
   "phone": "טלפון",
   "identifier": "דוא״ל או טלפון",
@@ -10,6 +8,11 @@
   "verificationCode": "קוד אימות",
   "verifyCode": "אימות קוד",
   "guestFailed": "האימות נכשל.",
+  "otpInvalid": "קוד האימות אינו תקין.",
+  "otpRateLimited": "יותר מדי ניסיונות אימות. נסו שוב מאוחר יותר.",
+  "identifierRequired": "הזינו דוא״ל או טלפון.",
+  "passwordRequired": "הזינו סיסמה.",
+  "recoverFailed": "לא ניתן לבקש שחזור. נסו שוב מאוחר יותר.",
   "password": "סיסמה",
   "displayName": "שם",
   "register": "יצירת חשבון",
@@ -27,13 +30,6 @@
   "resetting": "מאפס…",
   "resetFailed": "לא ניתן לאפס את הסיסמה.",
   "credentialsRejected": "הדוא״ל או הסיסמה לא זוהו.",
-  "accessToken": "אסימון גישה",
   "signingIn": "נכנס…",
-  "tokenRejected": "האסימון לא זוהה.",
-  "signInFailed": "הכניסה נכשלה.",
-  "demoDana": "Dana, לקוחה",
-  "demoYael": "Yael, לקוחה",
-  "demoNoa": "Noa, עובדת",
-  "demoOmar": "Omar, עובד",
-  "demoAdmin": "מנהל"
+  "signInFailed": "הכניסה נכשלה."
 }

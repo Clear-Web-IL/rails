@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { chooseSlot, futureSlot, signIn, signOut } from "./helpers";
+import { chooseSlot, futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 const slot = futureSlot({ weekday: 2 });
 
 test("books a customer appointment and shows it on the staff schedule", async ({
   page,
 }) => {
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await expect(page.getByTestId("service-select")).toBeVisible();
   await page.getByTestId("service-select").selectOption("cut");
   await page.getByTestId("worker-select").selectOption("noa");
@@ -20,7 +20,7 @@ test("books a customer appointment and shows it on the staff schedule", async ({
   await expect(page.getByTestId("booking-confirmed")).toContainText("Noa");
 
   await signOut(page);
-  await signIn(page, "local-noa");
+  await signIn(page, "noa");
   await expect(page.getByTestId("schedule-worker")).toHaveValue("noa");
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("staff-schedule")).toContainText("Cut");
@@ -31,14 +31,14 @@ test("books a customer appointment and shows it on the staff schedule", async ({
 });
 
 test("recovers when a slot is taken during checkout", async ({ page }) => {
-  await signIn(page, "local-yael");
+  await signIn(page, "yael");
   await page.getByTestId("date-input").fill(slot.date);
   await page.getByTestId("worker-select").selectOption("omar");
   await chooseSlot(page, slot.start);
 
   const taken = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "omar" },
@@ -53,7 +53,7 @@ test("recovers when a slot is taken during checkout", async ({ page }) => {
 });
 
 test("shows empty availability for a closed day", async ({ page }) => {
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.getByTestId("date-input").fill(slot.closedDate);
   await expect(page.getByTestId("no-availability")).toBeVisible();
 });

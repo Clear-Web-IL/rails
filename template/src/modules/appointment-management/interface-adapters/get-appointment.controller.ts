@@ -27,6 +27,6 @@ function present({
 export const getAppointmentController =
   (get: GetAppointment) => async (principal: Principal, id: unknown) => {
     const parsed = z.uuid().safeParse(id);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_appointment");
     return present(await get(principal, parsed.data));
   };

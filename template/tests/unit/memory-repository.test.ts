@@ -94,11 +94,19 @@ it("releases a cancelled slot and keeps the original interval after a conflictin
 
 it("resolves seeded local identities and lists public catalog fields", async () => {
   const identity = new MemoryIdentity();
-  expect(await identity.findByToken("local-dana")).toMatchObject({
+  expect(
+    await identity.findByToken(
+      await identity.createSession("dana", Number.MAX_SAFE_INTEGER),
+    ),
+  ).toMatchObject({
     id: "dana",
     role: "customer",
   });
-  expect(await identity.findByToken("local-noa")).toMatchObject({
+  expect(
+    await identity.findByToken(
+      await identity.createSession("noa-staff", Number.MAX_SAFE_INTEGER),
+    ),
+  ).toMatchObject({
     id: "noa-staff",
     role: "worker",
   });

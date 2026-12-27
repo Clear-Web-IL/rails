@@ -20,6 +20,7 @@ export function ProfileView() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (!principal || principal.role !== "customer" || principal.guest) return;
@@ -35,7 +36,7 @@ export function ProfileView() {
         if (!cancelled) {
           setError(
             caught instanceof ApiError
-              ? localizeApiError(caught.message, t)
+              ? localizeApiError(caught, t)
               : t("profileFailed"),
           );
         }
@@ -57,6 +58,8 @@ export function ProfileView() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
+    setPending(true);
     setError("");
     setNotice("");
     try {
@@ -66,9 +69,11 @@ export function ProfileView() {
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("profileSaveFailed"),
       );
+    } finally {
+      setPending(false);
     }
   };
 
@@ -95,7 +100,7 @@ export function ProfileView() {
               onChange={(event) => setPhone(event.target.value)}
             />
           </label>
-          <button data-testid="profile-save" type="submit">
+          <button data-testid="profile-save" disabled={pending} type="submit">
             {t("saveProfile")}
           </button>
         </form>
@@ -117,7 +122,7 @@ export function ProfileView() {
             } catch (caught) {
               setError(
                 caught instanceof ApiError
-                  ? localizeApiError(caught.message, t)
+                  ? localizeApiError(caught, t)
                   : t("identifierFailed"),
               );
             }

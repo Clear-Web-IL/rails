@@ -24,7 +24,6 @@
   "skip": "Skip to content",
   "menu": "Menu",
   "loading": "Loading…",
-  "demo": "Local demo",
   "empty": "Nothing to show yet.",
   "error": "Something went wrong.",
   "minutes": "min",
@@ -80,5 +79,19 @@
   "errorInvalidReschedule": "That reschedule request is not valid.",
   "errorRescheduleRejected": "Reschedule rejected",
   "errorCancelRejected": "Cancellation rejected",
-  "errorInvalidCancellation": "That cancellation request is not valid."
+  "errorInvalidCancellation": "That cancellation request is not valid.",
+  "errorInvalidAccount": "Those account details are not valid.",
+  "errorInvalidIdentifier": "Enter a valid email or phone.",
+  "errorInvalidPassword": "Use a password between 8 and 128 characters.",
+  "errorTooManyRequests": "Too many attempts. Try again later.",
+  "errorOtpUnavailable": "Verification is not available right now.",
+  "errorNetwork": "The network is unavailable. Check the connection and try again.",
+  "errorTimeout": "The request took too long. Try again.",
+  "errorMalformed": "The server returned an unexpected response.",
+  "refreshFailed": "The change was saved, but the page could not be refreshed.",
+  "notFoundTitle": "Page not found",
+  "notFoundLead": "That page is not available.",
+  "renderFailed": "This page could not be displayed.",
+  "tryAgain": "Try again",
+  "errorUnavailable": "The service is temporarily unavailable. Try again later."
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn, signOut } from "./helpers";
+import { futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 test("hides change actions after the configured cutoff and the server rejects them", async ({
   page,
@@ -9,14 +9,14 @@ test("hides change actions after the configured cutoff and the server rejects th
   const weekday = jerusalemWeekday(new Date(soon.start));
   await page.request.patch("/api/settings", {
     headers: {
-      Authorization: "Bearer local-admin",
+      Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
       "Content-Type": "application/json",
     },
     data: { changeCutoffMinutes: 120 },
   });
   await page.request.put("/api/workers/noa/hours", {
     headers: {
-      Authorization: "Bearer local-admin",
+      Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
       "Content-Type": "application/json",
     },
     data: {
@@ -29,7 +29,7 @@ test("hides change actions after the configured cutoff and the server rejects th
   });
   const near = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: soon.start, serviceId: "cut", workerId: "noa" },
@@ -38,7 +38,7 @@ test("hides change actions after the configured cutoff and the server rejects th
   const nearAppointment = await near.json();
   const far = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: later.start, serviceId: "cut", workerId: "noa" },
@@ -47,7 +47,7 @@ test("hides change actions after the configured cutoff and the server rejects th
   const farAppointment = await far.json();
 
   try {
-    await signIn(page, "local-dana");
+    await signIn(page, "dana");
     await page.goto("/appointments");
     await expect(page.getByTestId("cancel-" + farAppointment.id)).toBeEnabled();
     await expect(page.getByTestId("reschedule-" + farAppointment.id)).toBeEnabled();
@@ -60,12 +60,12 @@ test("hides change actions after the configured cutoff and the server rejects th
     ).toBeVisible();
     const rejected = await page.request.post(
       "/api/appointments/" + nearAppointment.id + "/cancel",
-      { headers: { Authorization: "Bearer local-dana" } },
+      { headers: { Authorization: "Bearer " + (await sessionToken(page, "dana")) + "" } },
     );
     expect(rejected.status()).toBe(409);
 
     await signOut(page);
-    await signIn(page, "local-noa");
+    await signIn(page, "noa");
     await page.getByTestId("schedule-date").fill(
       new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Jerusalem",
@@ -86,22 +86,22 @@ test("hides change actions after the configured cutoff and the server rejects th
   } finally {
     await page.request.patch("/api/settings", {
       headers: {
-        Authorization: "Bearer local-admin",
+        Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
         "Content-Type": "application/json",
       },
       data: { changeCutoffMinutes: 0 },
     });
     await page.request.post(
       "/api/appointments/" + nearAppointment.id + "/cancel",
-      { headers: { Authorization: "Bearer local-admin" } },
+      { headers: { Authorization: "Bearer " + (await sessionToken(page, "admin")) + "" } },
     );
     await page.request.post(
       "/api/appointments/" + farAppointment.id + "/cancel",
-      { headers: { Authorization: "Bearer local-admin" } },
+      { headers: { Authorization: "Bearer " + (await sessionToken(page, "admin")) + "" } },
     );
     await page.request.put("/api/workers/noa/hours", {
       headers: {
-        Authorization: "Bearer local-admin",
+        Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
         "Content-Type": "application/json",
       },
       data: {

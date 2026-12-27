@@ -19,7 +19,6 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       ...process.env,
-      DEMO_AUTH: "1",
       CONTACT_DELIVERY: "memory",
       OTP_DELIVERY: "memory",
     },

@@ -41,29 +41,30 @@ export const bookAppointment =
   async (principal: Principal, request: BookingRequest) => {
     if (!canBook(principal, request.workerId)) throw new Forbidden();
     const settings = config ? await config.settings() : defaultSettings;
-    if (!settings.bookingEnabled) throw new InvalidBooking();
+    if (!settings.bookingEnabled) throw new InvalidBooking("booking_disabled");
     if (isGuest(principal) && !settings.guestBookingEnabled) {
       throw new Forbidden();
     }
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
-    if (!service || !worker) throw new InvalidBooking();
+    if (!service || !worker) throw new InvalidBooking("missing_catalog");
     if (settings.workerMode === "single") {
       const [primary] = [...(await catalog.listWorkers())].sort((a, b) =>
         a.id.localeCompare(b.id),
       );
-      if (!primary || primary.id !== worker.id) throw new InvalidBooking();
+      if (!primary || primary.id !== worker.id)
+        throw new InvalidBooking("worker_mode");
     }
     let reserved: Interval;
     try {
       reserved = interval(request.start, service.durationMinutes);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError) throw new InvalidBooking("invalid_start");
       throw error;
     }
     const timeZone = await catalog.timeZone();
     if (!fitsWorkingHours(reserved, worker.hours, timeZone)) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("outside_hours");
     }
     if (!startsInFuture(reserved.start, clock())) {
       throw new PastStart();

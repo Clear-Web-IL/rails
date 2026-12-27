@@ -24,6 +24,7 @@ export const replaceWorkerHoursController =
   async (principal: Principal, id: unknown, body: unknown) => {
     const parsedId = z.string().min(1).safeParse(id);
     const parsed = input.safeParse(body);
-    if (!parsedId.success || !parsed.success) throw new InvalidBooking();
+    if (!parsedId.success || !parsed.success)
+      throw new InvalidBooking("invalid_working_hours");
     return replace(principal, parsedId.data, parsed.data.hours);
   };

@@ -24,7 +24,7 @@ export const verifyOtp =
       code: input.code.trim(),
       now: clock(),
     });
-    if (!ok) throw new Unauthenticated();
+    if (!ok) throw new Unauthenticated("otp_invalid");
     if (input.purpose === "guest") {
       let identity;
       try {

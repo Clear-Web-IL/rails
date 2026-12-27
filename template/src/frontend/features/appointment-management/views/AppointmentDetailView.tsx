@@ -27,6 +27,7 @@ export function AppointmentDetailView() {
   const [loading, setLoading] = useState(true);
   const [changeCutoffMinutes, setChangeCutoffMinutes] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const now = useNow();
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function AppointmentDetailView() {
             caught instanceof ApiError && caught.status === 404
               ? t("appointmentNotFound")
               : caught instanceof ApiError
-                ? localizeApiError(caught.message, t)
+                ? localizeApiError(caught, t)
                 : t("appointmentFailed"),
           );
         }
@@ -63,22 +64,30 @@ export function AppointmentDetailView() {
   }, [params.id, principal, t]);
 
   const mutate = async (kind: "cancel" | "move") => {
-    if (!appointment) return;
+    if (!appointment || pending) return;
+    setPending(true);
     setError("");
     try {
-      if (kind === "cancel") {
-        await cancelAppointment(appointment.id);
-      } else {
-        await moveAppointment(appointment.id, appointment.start);
+      const next =
+        kind === "cancel"
+          ? await cancelAppointment(appointment.id)
+          : await moveAppointment(appointment.id, appointment.start);
+      setAppointment(next);
+      try {
+        const refreshed = await fetchAppointment(appointment.id);
+        setAppointment(refreshed);
+      } catch {
+        setError(t("refreshFailed"));
       }
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("changeRejected"),
       );
     } finally {
       setConfirmOpen(false);
+      setPending(false);
     }
   };
 
@@ -109,6 +118,7 @@ export function AppointmentDetailView() {
               <button
                 type="button"
                 data-testid="detail-cancel"
+                disabled={pending}
                 onClick={() => setConfirmOpen(true)}
               >
                 {t("cancel")}
@@ -117,6 +127,7 @@ export function AppointmentDetailView() {
                 className="secondary"
                 type="button"
                 data-testid="detail-move"
+                disabled={pending}
                 onClick={() => mutate("move")}
               >
                 {t("keepCurrentTime")}

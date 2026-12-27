@@ -49,10 +49,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/studio"
           npm run check
-          DEMO_AUTH=1 npm start &
+          npm run dev &
           trap 'kill $!' EXIT
           eval "$(node scripts/example-slot.mjs --shell)"
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
+          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1); }')
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
       - name: Dry-run the packed generator
         run: |
           npm run release:test
@@ -82,6 +83,22 @@ jobs:
         run: npm run pack:check -- --smoke
   browser:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rails
+          POSTGRES_PASSWORD: rails
+          POSTGRES_DB: rails
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rails -d rails"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://rails:rails@localhost:5432/rails
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -103,7 +120,10 @@ jobs:
             ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-
       - name: Run browser journey tests
         working-directory: template
-        run: npm run test:browser
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+          npm run test:browser
   database:
     runs-on: ubuntu-latest
     services:
@@ -148,12 +168,13 @@ jobs:
         run: |
           node --input-type=module -e 'import postgres from "postgres"; const sql = postgres(process.env.DATABASE_URL, { max: 1 }); await sql.unsafe("truncate appointments"); await sql.end();'
           npm run build
-          DEMO_AUTH=1 node node_modules/next/dist/bin/next start -p 3000 &
+          node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
           eval "$(node "$GITHUB_WORKSPACE/template/scripts/example-slot.mjs" --shell)"
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/api/health
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
+          TOKEN=$(node --input-type=module -e 'const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (!response.ok) process.exit(1); process.stdout.write((await response.json()).token);')
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
           kill $pid
           wait $pid || true
           trap - EXIT
@@ -161,9 +182,10 @@ jobs:
             if ! curl -sS -o /dev/null "http://127.0.0.1:3000/api/availability?serviceId=cut&workerId=noa&date=$SLOT_DATE"; then break; fi
             sleep 1
           done
-          DEMO_AUTH=1 node node_modules/next/dist/bin/next start -p 3000 &
+          node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
-          code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H 'Authorization: Bearer local-dana' -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments)
+          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1); }')
+          code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments)
           test "$code" = "409"
           curl -fsS "http://localhost:3000/api/availability?serviceId=cut&workerId=omar&date=$SLOT_DATE" | grep -F "$SLOT_START"

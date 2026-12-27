@@ -8,7 +8,7 @@ import type {
   OtpPurpose,
 } from "@/src/modules/authentication/entities/account";
 import { OTP_MAX_ATTEMPTS } from "@/src/modules/authentication/entities/account";
-import type { Identity, Role } from "@/src/modules/authentication/entities/principal";
+import type { Role } from "@/src/modules/authentication/entities/principal";
 import {
   identifiers,
   identities,
@@ -36,14 +36,12 @@ function kindOf(value: string): IdentifierKind | null {
 }
 
 export class PostgresIdentity implements IdentityRepository {
-  private readonly demo: boolean;
   private readonly clock: () => number;
 
   constructor(
     private readonly database: Database,
-    options: { demo?: boolean; clock?: () => number } = {},
+    options: { clock?: () => number } = {},
   ) {
-    this.demo = options.demo ?? true;
     this.clock = options.clock ?? Date.now;
   }
 
@@ -62,15 +60,7 @@ export class PostgresIdentity implements IdentityRepository {
       }
       return this.identityById(session.identityId);
     }
-    if (!this.demo) return null;
-    const [row] = await this.database.db
-      .select()
-      .from(identities)
-      .where(eq(identities.tokenHash, hashed));
-    const role = row ? roleOf(row.role) : null;
-    if (!row || !role) return null;
-    const identity: Identity = { id: row.id, role, guest: row.guest };
-    return identity;
+    return null;
   }
 
   async findByEmail(email: string) {
@@ -141,7 +131,6 @@ export class PostgresIdentity implements IdentityRepository {
       await this.database.db.insert(identities).values({
         id,
         role: account.role ?? "customer",
-        tokenHash: null,
         email: account.kind === "email" ? account.value : null,
         passwordHash: await hashPassword(account.password),
         guest: false,
@@ -174,7 +163,6 @@ export class PostgresIdentity implements IdentityRepository {
     await this.database.db.insert(identities).values({
       id,
       role: "customer",
-      tokenHash: null,
       email: kind === "email" ? value : null,
       passwordHash: null,
       guest: true,

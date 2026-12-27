@@ -1,9 +1,5 @@
 import { api } from "@/frontend/lib/api";
 
-export async function fetchAuthConfig() {
-  return api<{ demoAuth: boolean }>("/api/auth/config", { token: null });
-}
-
 export async function signInWithPassword(identifier: string, password: string) {
   return api<{ token: string }>("/api/auth/sign-in", {
     method: "POST",

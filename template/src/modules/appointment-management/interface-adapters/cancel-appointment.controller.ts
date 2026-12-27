@@ -29,6 +29,6 @@ function present({
 export const cancelAppointmentController =
   (cancel: CancelAppointment) => async (principal: Principal, id: unknown) => {
     const parsed = idInput.safeParse(id);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_cancellation");
     return present(await cancel(principal, parsed.data));
   };

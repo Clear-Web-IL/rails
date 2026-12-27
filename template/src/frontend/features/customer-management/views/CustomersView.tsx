@@ -39,7 +39,7 @@ export function CustomersView() {
         if (!cancelled) {
           setError(
             caught instanceof ApiError
-              ? localizeApiError(caught.message, t)
+              ? localizeApiError(caught, t)
               : t("customersFailed"),
           );
         }
@@ -79,7 +79,7 @@ export function CustomersView() {
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("customerSaveFailed"),
       );
     }

@@ -1,6 +1,6 @@
 # Application architecture
 
-**Current implementation (Sprint 14.6).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.14` generator includes Customer Management, the website foundation, production identity, branded site profiles, the frontend architecture, guest booking and verified identifiers.
+**Current implementation (Sprint 14.7 checkout).** The template is a modular monolith with a website shell. Paths below are relative to the generated project or `template/`. Generated applications also receive their own `ARCHITECTURE.md` and `AGENTS.md`. The published `0.1.0-alpha.14` generator includes Customer Management, the website foundation, production identity, branded site profiles, the frontend architecture, guest booking and verified identifiers. This checkout adds the shared error contract; it is not a new published release.
 
 The generator resolves a module graph, then materializes only the resolved modules. The default command still produces the full-stack application. The generator has no runtime role.
 
@@ -32,7 +32,7 @@ Protected routes require `Authorization: Bearer <token>`. Passwords are hashed w
 
 Guests verify an email or phone with OTP when `OTP_DELIVERY` is `memory` or `log`. Registered accounts sign in with a verified identifier and password. Guest sessions may manage only their own upcoming booked appointments. Historical guest appointments stay on the guest identity. A registered customer may transfer eligible upcoming guest appointments only after verifying that identifier. Customer Management remains optional.
 
-Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production disables those tokens and requires `DATABASE_URL`. Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds, guest }` for a valid token. `GET /api/health` is liveness. `GET /api/ready` checks production configuration and PostgreSQL when `DATABASE_URL` is set.
+Callers sign in with a verified identifier and password. Production requires `DATABASE_URL`. Public catalog and availability routes reveal no appointment rows. `GET /api/session` returns the server-resolved `{ id, role, workerIds, guest }` for a valid token. `GET /api/health` is liveness. `GET /api/ready` checks production configuration and PostgreSQL when `DATABASE_URL` is set.
 
 ## Availability
 
@@ -48,11 +48,11 @@ Demo tokens remain valid outside production, or when `DEMO_AUTH=1`. Production d
 
 ## Persistence
 
-One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql`, `drizzle/0009_accounts.sql` and `drizzle/0010_guest.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
+One PostgreSQL database is shared. Modules own their logical tables and adapters. Composition owns the connection, the `business` row and seed orchestration. The original SQL files `drizzle/0000_appointments.sql` through `drizzle/0003_access.sql` stay unchanged. Full-stack generation keeps that legacy history and appends `drizzle/0004_settings.sql`, `drizzle/0005_customers.sql`, `drizzle/0006_service_names.sql`, `drizzle/0007_worker_names.sql`, `drizzle/0008_cutoff_default.sql`, `drizzle/0009_accounts.sql`, `drizzle/0010_guest.sql` and `drizzle/0011_session_only.sql`. Service and worker rows keep the English `name` and store the Hebrew label in `name_he`. Selective subsets use a separate fresh-install history and must not apply it to a legacy database.
 
 ## Web application
 
-Browser routes live in `app/` and stay thin. They delegate to `src/frontend` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. Public pages use `app/(site)`. Customer pages use `app/(customer)`. Staff and administrator pages use `app/(staff)`. Shared UI lives in `src/frontend/components`. Public website views live in `src/frontend/website`. Each installed module owns `src/frontend/features/<id>` with a `public.ts` interface. Frontend composition binds those interfaces from resolved manifests. The sign-in page accepts email and password, shows demo tokens only when demo authentication is enabled, and stores the session token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is composed from resolved module manifests, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority. Backend-only generation omits the website shell. See `template/FRONTEND_ARCHITECTURE.md` and `template/UI.md`.
+Browser routes live in `app/` and stay thin. They delegate to `src/frontend` and call the HTTP APIs. They do not import `src/composition/container.ts`, because that container loads Node and PostgreSQL adapters. Public pages use `app/(site)`. Customer pages use `app/(customer)`. Staff and administrator pages use `app/(staff)`. Shared UI lives in `src/frontend/components`. Public website views live in `src/frontend/website`. Each installed module owns `src/frontend/features/<id>` with a `public.ts` interface. Frontend composition binds those interfaces from resolved manifests. The sign-in page accepts email and password and stores the session token in `sessionStorage`. `GET /api/session` resolves the caller. Navigation is composed from resolved module manifests, and every mutation still goes through the authorized routes. Times are formatted in the business time zone returned by `GET /api/services`. UI checks hide controls; the server remains the authority. Backend-only generation omits the website shell. See `template/FRONTEND_ARCHITECTURE.md` and `template/UI.md`.
 
 ## Allowed local imports
 
@@ -67,6 +67,10 @@ Browser routes live in `app/` and stay thin. They delegate to `src/frontend` and
 | module controllers | same-module use cases and entities, declared dependency public contracts, core |
 
 Cross-module imports must use a declared dependency and that module's `public.ts`. ESLint Boundaries, the module-import rule and regression fixtures reject private, reverse, cyclic and undeclared edges. Controllers must not import Next.js or React. Domain and application code must not use HTTP `Request` or `Response`.
+
+## Errors
+
+Modules own stable codes on the existing error classes. `app/api/errors.ts` maps those codes to HTTP once. Responses are `{ error, code, field? }`. Unexpected failures return HTTP 500 with `code: "unexpected"` and a safe message; the raw exception stays in structured logs. The browser client localizes by `code`, treats network, timeout and malformed responses as client failures, and does not retry a write whose outcome is unknown. A saved mutation stays successful when the following refresh fails. See [ERRORS.md](template/ERRORS.md).
 
 ## Extending the application
 

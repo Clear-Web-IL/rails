@@ -12,14 +12,15 @@ export const updateWorker =
   async (principal: Principal, id: string, update: WorkerUpdate) => {
     if (!canAdminister(principal)) throw new Forbidden();
     if (update.name === undefined && update.names === undefined) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("invalid_worker_update");
     }
     const current = await workers.getWorker(id);
     if (!current) throw new UnknownCatalog();
     try {
       applyWorkerUpdate(current, update);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_worker_update");
       throw error;
     }
     const updated = await workers.updateWorker(id, update);

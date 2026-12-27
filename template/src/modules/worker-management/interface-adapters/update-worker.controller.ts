@@ -20,6 +20,7 @@ export const updateWorkerController =
   async (principal: Principal, id: unknown, body: unknown) => {
     const parsedId = z.string().min(1).safeParse(id);
     const parsed = input.safeParse(body);
-    if (!parsedId.success || !parsed.success) throw new InvalidBooking();
+    if (!parsedId.success || !parsed.success)
+      throw new InvalidBooking("invalid_worker_update");
     return update(principal, parsedId.data, parsed.data);
   };

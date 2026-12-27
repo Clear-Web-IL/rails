@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { expect, it } from "vitest";
 import { POST as register } from "../../app/api/auth/register/route";
 import { POST as signIn } from "../../app/api/auth/sign-in/route";
@@ -5,7 +6,6 @@ import { POST as signOut } from "../../app/api/auth/sign-out/route";
 import { POST as recover } from "../../app/api/auth/recover/route";
 import { POST as reset } from "../../app/api/auth/reset/route";
 import { POST as createAccount } from "../../app/api/auth/accounts/route";
-import { GET as authConfig } from "../../app/api/auth/config/route";
 import { GET as session } from "../../app/api/session/route";
 import { GET as health } from "../../app/api/health/route";
 import { GET as ready } from "../../app/api/ready/route";
@@ -21,7 +21,15 @@ const json = (token?: string) => ({
 it("registers, signs in, recovers and rejects denied writes", async () => {
   expect((await health()).status).toBe(200);
   expect((await ready()).status).toBe(200);
-  expect(await (await authConfig()).json()).toMatchObject({ demoAuth: true });
+  expect(
+    (
+      await session(
+        new Request("http://localhost/api/session", {
+          headers: json("nope"),
+        }),
+      )
+    ).status,
+  ).toBe(401);
 
   const created = await register(
     new Request("http://localhost/api/auth/register", {
@@ -159,7 +167,7 @@ it("lets an administrator create a staff account and rejects other roles", async
   const created = await createAccount(
     new Request("http://localhost/api/auth/accounts", {
       method: "POST",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({
         email: "staff@example.test",
         password: "long-enough",
@@ -173,7 +181,7 @@ it("lets an administrator create a staff account and rejects other roles", async
   const customerDenied = await createAccount(
     new Request("http://localhost/api/auth/accounts", {
       method: "POST",
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
       body: JSON.stringify({
         email: "other@example.test",
         password: "long-enough",
@@ -195,4 +203,51 @@ it("lets an administrator create a staff account and rejects other roles", async
     }),
   );
   expect(missing.status).toBe(401);
+});
+
+it("returns stable codes for invalid credentials, short passwords and unknown recovery", async () => {
+  const denied = await signIn(
+    new Request("http://localhost/api/auth/sign-in", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify({
+        email: "nobody@example.test",
+        password: "long-enough",
+      }),
+    }),
+  );
+  expect(denied.status).toBe(401);
+  expect(await denied.json()).toMatchObject({ code: "invalid_credentials" });
+
+  const short = await register(
+    new Request("http://localhost/api/auth/register", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify(
+        await verifiedRegisterBody(
+          "short-password@example.test",
+          "short",
+          "Short",
+        ),
+      ),
+    }),
+  );
+  expect(short.status).toBe(400);
+  expect(await short.json()).toMatchObject({
+    code: "invalid_password",
+    field: "password",
+  });
+
+  const recovered = await recover(
+    new Request("http://localhost/api/auth/recover", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify({ email: "unknown-recovery@example.test" }),
+    }),
+  );
+  expect(recovered.status).toBe(200);
+  expect(await recovered.json()).toMatchObject({
+    message:
+      "If that email is registered, recovery instructions were created.",
+  });
 });

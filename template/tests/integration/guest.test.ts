@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { expect, it } from "vitest";
 import { POST as requestOtp } from "../../app/api/auth/otp/request/route";
 import { POST as verifyOtp } from "../../app/api/auth/otp/verify/route";
@@ -43,7 +44,7 @@ afterEach(async () => {
   await updateSettings(
     new Request("http://localhost/api/settings", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ guestBookingEnabled: true }),
     }),
   );
@@ -80,7 +81,7 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
       await updateSettings(
         new Request("http://localhost/api/settings", {
           method: "PATCH",
-          headers: json("local-admin"),
+          headers: json(await sessionToken("admin")),
           body: JSON.stringify({ guestBookingEnabled: false }),
         }),
       )
@@ -103,7 +104,7 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
   await updateSettings(
     new Request("http://localhost/api/settings", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ guestBookingEnabled: true }),
     }),
   );

@@ -34,7 +34,7 @@ export function WorkerAdminSection({
     } catch (caught) {
       onError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("workerSaveFailed"),
       );
     }
@@ -60,7 +60,7 @@ export function WorkerAdminSection({
     } catch (caught) {
       onError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("hoursSaveFailed"),
       );
     }

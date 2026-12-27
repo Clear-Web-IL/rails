@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
+import { feedbackMessage } from "@/frontend/lib/errors";
+import { Status } from "@/frontend/components/feedback/Status";
 import { resetPassword } from "../api/auth.api";
 
 export function ResetView() {
@@ -16,13 +18,17 @@ export function ResetView() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (password.length < 8 || password.length > 128) {
+      setError(t("errorInvalidPassword"));
+      return;
+    }
     setPending(true);
     setError("");
     try {
       await resetPassword(token, password);
       router.replace("/sign-in");
-    } catch {
-      setError(t("resetFailed"));
+    } catch (caught) {
+      setError(feedbackMessage(caught, t, "resetFailed"));
     } finally {
       setPending(false);
     }
@@ -58,9 +64,9 @@ export function ResetView() {
         </button>
       </form>
       {error ? (
-        <p className="error" data-testid="reset-error">
+        <Status kind="error" testId="reset-error">
           {error}
-        </p>
+        </Status>
       ) : null}
       <p>
         <Link href="/sign-in">{t("signIn")}</Link>

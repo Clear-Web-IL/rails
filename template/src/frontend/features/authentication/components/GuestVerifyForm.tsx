@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ApiError } from "@/frontend/lib/api";
+import { feedbackMessage } from "@/frontend/lib/errors";
+import { Status } from "@/frontend/components/feedback/Status";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
 import { requestOtp, verifyOtp } from "../api/auth.api";
@@ -36,8 +37,8 @@ export function GuestVerifyForm({
         setOtpHint(requested.otp);
         setCode(requested.otp);
       }
-    } catch {
-      setError(t("guestFailed"));
+    } catch (caught) {
+      setError(feedbackMessage(caught, t, "guestFailed"));
     } finally {
       setPending(false);
     }
@@ -52,9 +53,7 @@ export function GuestVerifyForm({
       if (verified.token) await signIn(verified.token);
       await onVerified(verified);
     } catch (caught) {
-      setError(
-        caught instanceof ApiError ? t("guestFailed") : t("guestFailed"),
-      );
+      setError(feedbackMessage(caught, t, "guestFailed"));
     } finally {
       setPending(false);
     }
@@ -109,9 +108,9 @@ export function GuestVerifyForm({
         </p>
       ) : null}
       {error ? (
-        <p className="error" data-testid="otp-error">
+        <Status kind="error" testId="otp-error">
           {error}
-        </p>
+        </Status>
       ) : null}
     </div>
   );

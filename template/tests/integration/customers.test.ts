@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { expect, it } from "vitest";
 import { GET as listCustomers } from "../../app/api/customers/route";
 import {
@@ -23,7 +24,7 @@ it("authorizes customer profile reads and writes", async () => {
 
   const own = await getOwn(
     new Request("http://localhost/api/customers/me", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
   );
   expect(own.status).toBe(200);
@@ -31,7 +32,7 @@ it("authorizes customer profile reads and writes", async () => {
 
   const hidden = await getCustomer(
     new Request("http://localhost/api/customers/yael", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
     params("yael"),
   );
@@ -39,14 +40,14 @@ it("authorizes customer profile reads and writes", async () => {
 
   const worker = await getOwn(
     new Request("http://localhost/api/customers/me", {
-      headers: json("local-noa"),
+      headers: json(await sessionToken("noa")),
     }),
   );
   expect(worker.status).toBe(403);
 
   const listed = await listCustomers(
     new Request("http://localhost/api/customers", {
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
     }),
   );
   expect(listed.status).toBe(200);
@@ -59,7 +60,7 @@ it("authorizes customer profile reads and writes", async () => {
 
   const deniedList = await listCustomers(
     new Request("http://localhost/api/customers", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
   );
   expect(deniedList.status).toBe(403);
@@ -67,7 +68,7 @@ it("authorizes customer profile reads and writes", async () => {
   const saved = await updateOwn(
     new Request("http://localhost/api/customers/me", {
       method: "PATCH",
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
       body: JSON.stringify({ displayName: "Dana Cohen" }),
     }),
   );
@@ -77,7 +78,7 @@ it("authorizes customer profile reads and writes", async () => {
   const hijack = await updateCustomer(
     new Request("http://localhost/api/customers/dana", {
       method: "PATCH",
-      headers: json("local-yael"),
+      headers: json(await sessionToken("yael")),
       body: JSON.stringify({ displayName: "Hijack" }),
     }),
     params("dana"),
@@ -87,7 +88,7 @@ it("authorizes customer profile reads and writes", async () => {
   const invalid = await updateOwn(
     new Request("http://localhost/api/customers/me", {
       method: "PATCH",
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
       body: JSON.stringify({ displayName: "" }),
     }),
   );
@@ -95,7 +96,7 @@ it("authorizes customer profile reads and writes", async () => {
 
   const unchanged = await getOwn(
     new Request("http://localhost/api/customers/me", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
   );
   expect(await unchanged.json()).toMatchObject({ displayName: "Dana Cohen" });
@@ -103,7 +104,7 @@ it("authorizes customer profile reads and writes", async () => {
   const adminSave = await updateCustomer(
     new Request("http://localhost/api/customers/yael", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ phone: "050-1111111" }),
     }),
     params("yael"),

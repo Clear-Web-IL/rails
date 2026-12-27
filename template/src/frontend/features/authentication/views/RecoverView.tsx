@@ -3,22 +3,27 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
+import { feedbackMessage } from "@/frontend/lib/errors";
+import { Status } from "@/frontend/components/feedback/Status";
 import { recoverAccount } from "../api/auth.api";
 
 export function RecoverView() {
   const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setPending(true);
+    setError("");
+    setMessage("");
     try {
       await recoverAccount(email);
       setMessage(t("recoverSent"));
-    } catch {
-      setMessage(t("recoverSent"));
+    } catch (caught) {
+      setError(feedbackMessage(caught, t, "recoverFailed"));
     } finally {
       setPending(false);
     }
@@ -48,6 +53,11 @@ export function RecoverView() {
         <p className="muted" data-testid="recover-message">
           {message}
         </p>
+      ) : null}
+      {error ? (
+        <Status kind="error" testId="recover-error">
+          {error}
+        </Status>
       ) : null}
       <p>
         <Link href="/reset">{t("resetPassword")}</Link>

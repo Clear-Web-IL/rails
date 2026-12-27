@@ -312,6 +312,7 @@ function writeFreshMigrations(destination, plan) {
   if (has(plan, "authentication")) {
     files.push(["0006_accounts", "0006_accounts.sql"]);
     files.push(["0007_guest", "0007_guest.sql"]);
+    files.push(["0008_session_only", "0008_session_only.sql"]);
   }
   const entries = files.map(([tag, file], idx) => {
     const sql = readFileSync(join(templateRoot, "drizzle/fresh", file), "utf8")
@@ -348,7 +349,6 @@ function apiKeep(plan) {
     keep.add("app/api/auth/recover/route.ts");
     keep.add("app/api/auth/reset/route.ts");
     keep.add("app/api/auth/accounts/route.ts");
-    keep.add("app/api/auth/config/route.ts");
     keep.add("app/api/auth/otp/request/route.ts");
     keep.add("app/api/auth/otp/verify/route.ts");
     keep.add("app/api/auth/identifiers/route.ts");
@@ -393,6 +393,8 @@ function pruneApp(destination, plan) {
   keep.add("app/globals.css");
   if (plan.profile === "full-stack") {
     for (const file of ui.files) keep.add(file);
+    keep.add("app/error.tsx");
+    keep.add("app/not-found.tsx");
     if (!has(plan, "authentication")) {
       keep.delete("src/frontend/composition/AuthViews.tsx");
     }
@@ -519,12 +521,14 @@ function pruneTests(destination, plan) {
     "tests/unit/module-boundaries.test.ts",
     "tests/unit/boundaries.test.ts",
     "tests/unit/env.test.ts",
+    "tests/unit/errors.test.ts",
   ]);
   if (has(plan, "authentication")) {
     keep.add("tests/unit/identity.test.ts");
     keep.add("tests/unit/accounts.test.ts");
     keep.add("tests/unit/guest.test.ts");
     keep.add("tests/otp.ts");
+    keep.add("tests/session.ts");
     if (has(plan, "appointment-management")) {
       keep.add("tests/unit/guest-booking.test.ts");
       keep.add("tests/integration/guest.test.ts");
@@ -545,6 +549,10 @@ function pruneTests(destination, plan) {
     keep.add("tests/browser/website.spec.ts");
     keep.add("tests/browser/helpers.ts");
     keep.add("tests/browser/auth.spec.ts");
+    keep.add("tests/unit/api-client.test.ts");
+    if (has(plan, "authentication")) {
+      keep.add("tests/browser/errors.spec.ts");
+    }
   }
   if (has(plan, "customer-management")) {
     keep.add("tests/unit/customers.test.ts");
@@ -942,7 +950,7 @@ ${flags.appointments ? '  module.bind("transferGuestAppointments").toHigherOrder
 function emitContainer(flags) {
   return `import { createContainer } from "@evyweb/ioctopus";
 import { connectDatabase, type Database } from "@/src/composition/db/connection";
-import { demoAuthEnabled, validateRuntimeEnv } from "@/src/core/env";
+import { validateRuntimeEnv } from "@/src/core/env";
 ${flags.appointments ? `import { MemoryAppointments } from "@/src/modules/appointment-management/infrastructure/memory-appointments.repository";
 import { PostgresAppointments } from "@/src/modules/appointment-management/infrastructure/postgres-appointments.repository";
 import { ComposedBookingCatalog } from "@/src/composition/booking-catalog";
@@ -976,12 +984,12 @@ function defaultAdapters() {
   if (!url) {
     return {
       config: new MemoryBusinessConfig(barbershop.timeZone),
-${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity({ demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
+${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity({ clock }),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
   }
   database = connectDatabase(url);
   return {
     config: new PostgresBusinessConfig(database),
-${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database, { demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
+${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database, { clock }),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
 }
 
 export function compose(options: ComposeOptions = {}) {
@@ -1022,7 +1030,40 @@ export const getInjection = <K extends keyof Registry>(key: K): Registry[K] =>
 
 function emitSeed(flags) {
   return `import type { Sql } from "postgres";
-${flags.auth ? 'import { hashToken } from "@/src/modules/authentication/infrastructure/token";\n' : ""}import { barbershop } from "@/src/composition/barbershop";
+${flags.auth ? 'import { hashPassword } from "@/src/modules/authentication/infrastructure/password";\n' : ""}import { barbershop } from "@/src/composition/barbershop";
+
+export async function attachLocalAccounts(client: Sql) {
+  if (process.env.NODE_ENV === "production") return;
+  const identities = await client\`select to_regclass('public.identities') as name\`;
+  const identifiers = await client\`
+    select to_regclass('public.identity_identifiers') as name
+  \`;
+  if (!identities[0]?.name || !identifiers[0]?.name) return;
+${
+  flags.auth
+    ? `  for (const identity of barbershop.identities) {
+    const passwordHash = await hashPassword(identity.password);
+    await client\`
+      update identities
+      set email = \${identity.email}, password_hash = \${passwordHash}
+      where id = \${identity.principal.id}
+        and (password_hash is null or email is null)
+    \`;
+    await client\`
+      insert into identity_identifiers (id, identity_id, kind, value, verified_at)
+      values (
+        \${identity.principal.id + "-email"},
+        \${identity.principal.id},
+        \${"email"},
+        \${identity.email},
+        \${0}
+      )
+      on conflict (kind, value) do nothing
+    \`;
+  }
+`
+    : ""
+}}
 
 export async function seedBarbershop(client: Sql) {
   await client\`
@@ -1058,16 +1099,16 @@ ${flags.services ? `  for (const service of barbershop.services) {
   }
 ` : ""}${flags.auth ? `  for (const identity of barbershop.identities) {
     await client\`
-      insert into identities (id, role, token_hash)
+      insert into identities (id, role)
       values (
         \${identity.principal.id},
-        \${identity.principal.role},
-        \${hashToken(identity.token)}
+        \${identity.principal.role}
       )
       on conflict (id) do nothing
     \`;
   }
-` : ""}}
+` : ""}  await attachLocalAccounts(client);
+}
 `;
 }
 
@@ -1106,7 +1147,7 @@ Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and buil
 
 ${
   has(plan, "authentication")
-    ? "Sign in with email and password. Local demo tokens work when demo authentication is enabled and are not production secrets.\n"
+    ? "Sign in with email and password. Local development accounts use password local-password and are not production secrets.\n"
     : "This selection has no authentication module.\n"
 }${
   has(plan, "customer-management")
@@ -1128,7 +1169,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
 
 This directory is a standalone generated application. Read [ARCHITECTURE.md](ARCHITECTURE.md) before editing. Installed modules: ${modules}.
 
-Use Node.js 24 and npm. Run \`npm run check\` before handing off changes.${
+Use Node.js 24 and npm. Run \`npm run check\` before handing off changes. Reuse the existing error classes and \`app/api/errors.ts\`. Localize failures by stable \`code\` and do not retry a write whose outcome is unknown.${
     plan.profile === "full-stack"
       ? " For UI changes also run \`npm run test:browser\`."
       : ""
@@ -1162,7 +1203,7 @@ ${
     ? "Booking, availability, cancellation and rescheduling stay installed with Appointment Management. Capability settings are authorized runtime configuration.\n"
     : "This selection omits Appointment Management, so booking routes and appointment tables are absent.\n"
 }
-Apply migrations with \`npm run db:migrate\`. Fresh histories must not be applied to an existing populated database.
+Apply migrations with \`npm run db:migrate\`. Fresh histories must not be applied to an existing populated database. API failures return \`{ error, code }\`. Unexpected failures return HTTP 500 without internal details. See [ERRORS.md](ERRORS.md).
 ${
   plan.profile === "full-stack"
     ? "\nBrowser routes in `app/` stay thin and delegate to `src/frontend`. Shared UI lives in `src/frontend/components`, `hooks`, `providers`, `lib`, `config`, `styles` and `i18n`. Public pages live in `src/frontend/website`. Each installed module owns `src/frontend/features/<id>` with views, components, hooks, API clients, messages and `public.ts`. Frontend composition binds those public interfaces from the resolved manifests. See [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) and [UI.md](UI.md).\n"
@@ -1468,7 +1509,8 @@ export const barbershop = {
   identities: ${
     flags.auth
       ? `seededIdentities.map((entry) => ({
-    token: entry.token,
+    email: entry.email,
+    password: entry.password,
     principal: { id: entry.identity.id, role: entry.identity.role, workerIds: [] },
   }))`
       : "[]"
@@ -1501,6 +1543,7 @@ export function materialize(plan, destination, name) {
     "UI.md",
     "PRODUCTION.md",
     "FRONTEND_ARCHITECTURE.md",
+    "ERRORS.md",
     "public",
   ]) {
     copyEntry(source, destination, entry);

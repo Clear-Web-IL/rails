@@ -50,9 +50,9 @@ export function useAppointments() {
     setMoveStart("");
   };
 
-  const load = async () => {
+  const load = async (keepLocal = false) => {
     setLoading(true);
-    setError("");
+    if (!keepLocal) setError("");
     try {
       const [mine, catalog, staff, settings] = await Promise.all([
         fetchAppointments(),
@@ -75,14 +75,18 @@ export function useAppointments() {
           setMoveStart("");
           return null;
         }
-        return current;
-      });
+          return current;
+        });
+      return true;
     } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
-          : t("appointmentsFailed"),
-      );
+      if (!keepLocal) {
+        setError(
+          caught instanceof ApiError
+            ? localizeApiError(caught, t)
+            : t("appointmentsFailed"),
+        );
+      }
+      return false;
     } finally {
       setLoading(false);
     }
@@ -109,12 +113,17 @@ export function useAppointments() {
     try {
       await cancelAppointment(id);
       if (movingId === id) clearMove();
+      setAppointments((current) =>
+        current.map((item) =>
+          item.id === id ? { ...item, status: "cancelled" } : item,
+        ),
+      );
       setNotice(t("cancelledNotice"));
-      await load();
+      if (!(await load(true))) setError(t("refreshFailed"));
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("cancelFailed"),
       );
     } finally {
@@ -160,7 +169,7 @@ export function useAppointments() {
         setMoveSlots([]);
         setError(
           caught instanceof ApiError
-            ? localizeApiError(caught.message, t)
+            ? localizeApiError(caught, t)
             : t("timesFailed"),
         );
       }
@@ -173,14 +182,17 @@ export function useAppointments() {
     setError("");
     setNotice("");
     try {
-      await moveAppointment(appointment.id, moveStart);
+      const moved = await moveAppointment(appointment.id, moveStart);
+      setAppointments((current) =>
+        current.map((item) => (item.id === moved.id ? moved : item)),
+      );
       setNotice(t("movedNotice"));
       clearMove();
-      await load();
+      if (!(await load(true))) setError(t("refreshFailed"));
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("moveFailed"),
       );
     } finally {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { serviceLabel } from "@/frontend/lib/names";
 import { Status } from "@/frontend/components/ui";
+import { feedbackMessage } from "@/frontend/lib/errors";
 import { fetchServices } from "../api/services.api";
 import type { Service } from "../types/service";
 
@@ -19,8 +20,8 @@ export function ServicesView() {
       try {
         const catalog = await fetchServices();
         if (!cancelled) setServices(catalog.services);
-      } catch {
-        if (!cancelled) setError(t("error"));
+      } catch (caught) {
+        if (!cancelled) setError(feedbackMessage(caught, t, "error"));
       } finally {
         if (!cancelled) setLoading(false);
       }

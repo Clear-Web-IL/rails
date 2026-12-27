@@ -14,7 +14,6 @@ export const identities = pgTable(
   {
     id: text("id").primaryKey(),
     role: text("role").notNull(),
-    tokenHash: text("token_hash").unique(),
     email: text("email").unique(),
     passwordHash: text("password_hash"),
     guest: boolean("guest").notNull().default(false),

@@ -15,6 +15,7 @@
   "bookingPending": "מזמין…",
   "slotTaken": "השעה נתפסה במהלך ההזמנה. בחרו שעה אחרת.",
   "bookFailed": "לא ניתן להזמין את התור.",
+  "bookedRefreshFailed": "התור הוזמן, אך לא ניתן לרענן את השעות הפנויות.",
   "bookedNotice": "הוזמן {start}–{end} עם {worker}.",
   "signInToAppointments": "היכנסו כדי לראות תורים.",
   "customersOnlyAppointments": "לקוחות מנהלים כאן את התורים שלהם.",

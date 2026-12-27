@@ -40,7 +40,7 @@ export const signInController =
     const parsed = credentials.safeParse(body);
     if (!parsed.success) throw new InvalidAccount();
     const identifier = parsed.data.identifier ?? parsed.data.email;
-    if (!identifier) throw new InvalidAccount();
+    if (!identifier) throw new InvalidAccount("invalid_identifier", "identifier");
     return signIn(identifier, parsed.data.password);
   };
 

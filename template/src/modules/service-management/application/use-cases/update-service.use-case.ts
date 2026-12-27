@@ -19,14 +19,15 @@ export const updateService =
       update.names === undefined &&
       update.durationMinutes === undefined
     ) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("invalid_service_update");
     }
     const current = await services.getService(id);
     if (!current) throw new UnknownCatalog();
     try {
       applyServiceUpdate(current, update);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_service_update");
       throw error;
     }
     const updated = await services.updateService(id, update);

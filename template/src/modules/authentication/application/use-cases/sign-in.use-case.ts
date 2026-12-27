@@ -14,14 +14,14 @@ export const signInWithPassword =
     try {
       normalized = normalizeIdentifier(kind, identifier);
     } catch {
-      throw new Unauthenticated();
+      throw new Unauthenticated("invalid_credentials");
     }
     const identity = await identities.authenticateIdentifier(
       kind,
       normalized,
       password,
     );
-    if (!identity) throw new Unauthenticated();
+    if (!identity) throw new Unauthenticated("invalid_credentials");
     const token = await identities.createSession(
       identity.id,
       clock() + SESSION_TTL_MS,

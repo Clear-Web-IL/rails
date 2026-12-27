@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn, signOut } from "./helpers";
+import { futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 const defaults = {
   bookingEnabled: true,
@@ -15,7 +15,7 @@ async function saveSettings(
 ) {
   const response = await page.request.patch("/api/settings", {
     headers: {
-      Authorization: "Bearer local-admin",
+      Authorization: "Bearer " + (await sessionToken(page, "admin")) + "",
       "Content-Type": "application/json",
     },
     data,
@@ -29,7 +29,7 @@ test("lets an administrator disable booking and hides cancel when cancellation i
   const slot = futureSlot({ weekday: 3, week: 2 });
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -38,7 +38,7 @@ test("lets an administrator disable booking and hides cancel when cancellation i
   const appointment = await created.json();
 
   try {
-    await signIn(page, "local-admin");
+    await signIn(page, "admin");
     await page.goto("/admin");
     await page.getByTestId("setting-booking").uncheck();
     await page.getByTestId("setting-cancellation").uncheck();
@@ -48,7 +48,7 @@ test("lets an administrator disable booking and hides cancel when cancellation i
     );
 
     await signOut(page);
-    await signIn(page, "local-dana");
+    await signIn(page, "dana");
     await page.goto("/book");
     await expect(page.getByTestId("booking-disabled")).toBeVisible();
     await page.goto("/appointments");
