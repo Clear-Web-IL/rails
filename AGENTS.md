@@ -1,24 +1,32 @@
 # Working on Rails
 
-Read PRODUCT_SPEC.md, ARCHITECTURE.md, MODULE_ARCHITECTURE.md and ROADMAP.md before editing. Work from the assigned sprint issue and distinguish completed baseline behavior from planned requirements. Work in template/ for changes that must reach generated applications. Keep create.mjs independent of application code.
+This branch is a Clean Architecture rebuild of the appointment booking product. Read [ARCHITECTURE.md](ARCHITECTURE.md) before editing.
 
-- Follow the booking flow for new operations. Keep rules in module entities, ports in module application and concrete bindings in composition.
-- Preserve the dependency checks. Add a failing regression test before changing a rule.
-- Follow the local check policy in CONTRIBUTING.md and template/AGENTS.md. For a code change, run `npm run check` in template/. That script clears `DATABASE_URL`. Install from the lockfile when `node_modules` is missing or the lockfile changed. For UI changes also run `npm run test:browser`. Browser tests use their own port, build output and database. For persistence or migration changes, migrate and run `npm run test:db`. After a failed browser run, diagnose the environment before retrying. If the second run fails the same way, stop and report. When the page already shows the intended behavior, say so and list any remaining checks. For generator changes run `npm run pack:check -- --smoke`. Reserve full `npm run pack:check`, every generated variant, Windows pack verification and a clean registry install for a release tag or an explicit release verification.
-- Report which checks ran and any unverified behavior, then stop. Authentication, the browser UI and a verified authenticated pilot live in this repository. Do not expose the unauthenticated baseline publicly. Implement identity resolution in an adapter, authorization in application/domain rules, and UI through HTTP adapters that call controllers/use cases; retain the dependency checks and add negative permission tests. Modules own stable error codes. Map them once in the existing HTTP adapter and localize them in the shared frontend client. Do not add a second error system or a class for each failure.
-- For each issue, record the evidence for its acceptance criteria before closing it. Update the product spec, root and generated documentation and roadmap when a delivered capability changes. Do not claim a release until a clean install of the published version is verified.
+- Keep the layer folders: `app`, `di`, `src/interface-adapters`, `src/application`, `src/entities`, `src/infrastructure`.
+- Define models with Zod in `src/entities/models` and infer types from those schemas.
+- Put use cases in `src/application/use-cases`. Put repository and service interfaces beside them.
+- Implement repositories and services in `src/infrastructure`.
+- Controllers validate input, call use cases, and present results.
+- Pages and route handlers call `getInjection` from `di/container.ts`.
+- Preserve ESLint Boundaries. Add a failing test before changing a rule.
+- After a code change, run `npm run check`.
 
-## Mandatory frontend architecture (Sprint 14.5 onward)
+The previous modular generator is not on this branch. Do not restore it unless asked.
 
-- Before any frontend or UI-generation change, read and follow [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md). Its directory structure, view/section/feature ownership, allowed dependency matrix, localization and selective-generation rules are mandatory. Do not invent alternate folder conventions or a second module graph.
-- Sprint 14.5 must migrate existing UI to the specification and align generated FRONTEND_ARCHITECTURE.md, AGENTS.md, ARCHITECTURE.md and UI.md. Every generated full-stack app must carry the specification and require compliance; backend-only apps omit frontend-specific guidance.
-- Enforce the specification through ESLint, static architecture tests with negative fixtures, CI and generated-profile checks. Sprint 14.5 compliance and the verified `@clearweb/create-rails@0.1.0-alpha.11` generated-app evidence are recorded. Sprint 14.6 guest booking is verified from `@clearweb/create-rails@0.1.0-alpha.14`.
+<!-- BEGIN:nextjs-agent-rules -->
 
-## Module migration work (Sprints 9–14)
+## This is NOT the Next.js you know
 
-- Follow [Module-first Clean Architecture](MODULE_ARCHITECTURE.md). Preserve the full Sprint 8 behavior and existing layer checks. Sprint 9 extraction is complete. Sprint 10 selective generation was published as `@clearweb/create-rails@0.1.0-alpha.4`. The current verified release is `@clearweb/create-rails@0.1.0-alpha.14`, which includes Sprint 11 Customer Management, the Sprint 12 website foundation, Sprint 13 production identity, Sprint 14 branded profiles, Sprint 14.5 frontend architecture and Sprint 14.6 guest booking. The previous verified release is `@clearweb/create-rails@0.1.0-alpha.11`. Compose UI from resolved manifests with `composeUi`. Do not claim a later modular release until a clean registry install of that version is verified.
-- Each module owns its entities, use cases, ports, adapters, tests, persistence and DI; declare direct dependencies in its manifest and use only public contracts across boundaries. Keep core technical and composition limited to wiring; no reverse imports or hidden dependencies. Missing, cyclic and undeclared dependencies must fail CI; add negative fixtures alongside valid cases.
-- Preserve SQL migration history, prior data, atomic booking and authorization semantics. Module selection is generation-time; capability settings are validated server-side at runtime without dropping code or data. Do not expand business scope during the extraction.
-- Update generated AGENTS.md and ARCHITECTURE.md as actual paths change, with the same enforced rules. Keep generated guidance accurate to the extracted module paths. Do not claim publication based on this plan alone.
-- Generated applications are independent source snapshots. Sprint 9 preserves the full authenticated baseline's original SQL migration history and populated data with append-only migrations. Sprint 10 may generate a separate fresh-install history for module-selective apps; never apply that history to a legacy database, reset data, auto-upgrade, or add/remove modules in an existing generated app.
-- Sprint 9 implements one reusable framework-independent manifest and graph validator. Sprint 10 reuses that validator for recursive selection and resolution. Do not introduce a second validator or duplicated dependency metadata.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
