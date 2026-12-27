@@ -114,8 +114,8 @@ jobs:
       - name: Restore Next.js build cache
         uses: actions/cache@v4
         with:
-          path: template/.next/cache
-          key: ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/eslint-rules/**', 'template/tsconfig.json', 'template/eslint.config.mjs', 'template/rails.config.json') }}
+          path: template/.next-playwright/cache
+          key: ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-${{ hashFiles('template/app/**', 'template/src/**', 'template/eslint-rules/**', 'template/tsconfig.json', 'template/eslint.config.mjs', 'template/next.config.mjs', 'template/rails.config.json') }}
           restore-keys: |
             ${{ runner.os }}-node24-nextjs-browser-${{ hashFiles('template/package-lock.json') }}-
       - name: Run browser journey tests

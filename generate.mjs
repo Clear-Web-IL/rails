@@ -522,6 +522,7 @@ function pruneTests(destination, plan) {
     "tests/unit/boundaries.test.ts",
     "tests/unit/env.test.ts",
     "tests/unit/errors.test.ts",
+    "tests/unit/browser-database.test.ts",
   ]);
   if (has(plan, "authentication")) {
     keep.add("tests/unit/identity.test.ts");
@@ -1143,7 +1144,7 @@ ${
     : "This backend profile has no website shell.\n"
 }
 
-Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and build. Run \`npm start\` for the built application.
+Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and build. That script clears \`DATABASE_URL\`. Run \`npm start\` for the built application.
 
 ${
   has(plan, "authentication")
@@ -1169,11 +1170,11 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
 
 This directory is a standalone generated application. Read [ARCHITECTURE.md](ARCHITECTURE.md) before editing. Installed modules: ${modules}.
 
-Use Node.js 24 and npm. Run \`npm run check\` before handing off changes. Reuse the existing error classes and \`app/api/errors.ts\`. Localize failures by stable \`code\` and do not retry a write whose outcome is unknown.${
+Use Node.js 24 and npm. Run \`npm run check\` before handing off changes. That script clears \`DATABASE_URL\`. Reuse the existing error classes and \`app/api/errors.ts\`. Localize failures by stable \`code\` and do not retry a write whose outcome is unknown.${
     plan.profile === "full-stack"
-      ? " For UI changes also run \`npm run test:browser\`."
+      ? " For UI changes also run \`npm run test:browser\`. Browser tests use their own port, build output and database."
       : ""
-  } When persistence, schema or migrations change, run \`npm run db:migrate\` and \`npm run test:db\`. After the matching checks pass, stop. Keep business rules in module entities, ports in module application and concrete bindings in \`src/composition\`. Preserve ESLint boundary checks. Do not add or remove modules in this generated snapshot. Runtime capability settings do not install modules.
+  } When persistence, schema or migrations change, run \`npm run db:migrate\` and \`npm run test:db\`. \`npm run test:db\` reads \`DATABASE_URL\` from the environment or \`.env\`. After a failed browser run, diagnose the environment before retrying. If the second run fails the same way, stop and report. After the matching checks pass, stop. Keep business rules in module entities, ports in module application and concrete bindings in \`src/composition\`. Preserve ESLint boundary checks. Do not add or remove modules in this generated snapshot. Runtime capability settings do not install modules.
 
 ${
   has(plan, "appointment-management")
@@ -1539,6 +1540,7 @@ export function materialize(plan, destination, name) {
     "env.example",
     "drizzle",
     "playwright.config.ts",
+    "next.config.mjs",
     "scripts",
     "UI.md",
     "PRODUCTION.md",
