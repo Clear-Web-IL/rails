@@ -53,6 +53,28 @@ export const createGuestAccountSchema = z
 
 export type CreateGuestAccount = z.infer<typeof createGuestAccountSchema>;
 
+export const signInAccountSchema = z
+  .object({
+    email: z.string(),
+    phone: z.string(),
+    password: z.string().min(1),
+  })
+  .refine((account) => account.email.length > 0 || account.phone.length > 0, {
+    message: "Email or phone is required",
+  });
+
+export type SignInAccount = z.infer<typeof signInAccountSchema>;
+
+export function identifierFromContact(contact: {
+  email: string;
+  phone: string;
+}): { kind: "email" | "phone"; value: string } {
+  if (contact.email) {
+    return { kind: "email", value: contact.email };
+  }
+  return { kind: "phone", value: contact.phone };
+}
+
 export const updateAccountSchema = accountFieldsSchema
   .pick({
     displayName: true,

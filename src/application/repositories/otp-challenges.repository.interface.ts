@@ -16,4 +16,13 @@ export interface IOtpChallengesRepository {
     value: string,
     purpose: OtpPurpose,
   ): Promise<boolean>;
+  consume(
+    kind: IdentifierKind,
+    value: string,
+    purpose: OtpPurpose,
+    now: number,
+    maxAttempts: number,
+    expectedCodeHash: string,
+    matches: boolean,
+  ): Promise<"ok" | "missing" | "expired" | "locked" | "mismatch">;
 }

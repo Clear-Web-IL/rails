@@ -16,7 +16,8 @@ const seededAccounts: Account[] = [
     email: "noa@example.test",
     phone: "",
     displayName: "Noa",
-    passwordHash: "seeded",
+    passwordHash:
+      "964a3ce1bf9be8de2ac79344a3acfc43:5ab7b05916ffd7b4c111641b61b727538f33f1eabc67eac17dd7d1a426000602",
     guest: false,
     roles: ["worker"],
     createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
@@ -26,7 +27,8 @@ const seededAccounts: Account[] = [
     email: "omar@example.test",
     phone: "",
     displayName: "Omar",
-    passwordHash: "seeded",
+    passwordHash:
+      "964a3ce1bf9be8de2ac79344a3acfc43:5ab7b05916ffd7b4c111641b61b727538f33f1eabc67eac17dd7d1a426000602",
     guest: false,
     roles: ["worker", "administrator"],
     createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
@@ -107,6 +109,24 @@ export class AccountsRepository implements IAccountsRepository {
 
     const updated = accountSchema.parse({
       ...current,
+      passwordHash,
+    });
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
+  async convertToRegistered(
+    id: string,
+    passwordHash: string,
+  ): Promise<Account | null> {
+    const current = this.accounts.get(id);
+    if (!current) {
+      return null;
+    }
+
+    const updated = accountSchema.parse({
+      ...current,
+      guest: false,
       passwordHash,
     });
     this.accounts.set(id, updated);

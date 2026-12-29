@@ -91,6 +91,24 @@ export class AccountsRepositoryMock implements IAccountsRepository {
     return updated;
   }
 
+  async convertToRegistered(
+    id: string,
+    passwordHash: string,
+  ): Promise<Account | null> {
+    const current = this.accounts.get(id);
+    if (!current) {
+      return null;
+    }
+
+    const updated = accountSchema.parse({
+      ...current,
+      guest: false,
+      passwordHash,
+    });
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
   async delete(id: string): Promise<boolean> {
     return this.accounts.delete(id);
   }

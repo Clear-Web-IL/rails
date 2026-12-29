@@ -44,6 +44,10 @@ In-memory repositories also exist for accounts, appointments, sessions, settings
 
 `src/entities/models` currently defines `Health`, `Account`, `Service`, `Worker`, `Appointment`, `Session`, `Principal`, `Settings`, `OtpChallenge`, and `Cookie`. `Account` is the login record and may hold several roles. `Worker` owns weekly hours, `accountId`, and `serviceIds`. `Principal` is the request caller context, not a stored row.
 
+## Application layer
+
+Use cases cover catalog writes, settings, availability, booking, and auth. Booking and reschedule require an open worker slot. Availability is hidden while booking is disabled. Register and guest creation consume a matching OTP. Account use cases also update a profile, change a password, convert a guest, add an identifier, sign in with OTP, transfer guest appointments, and remove expired guests. Service ports include `IClockService`, `IPasswordHasher`, `IOtpService`, and `IOtpDeliveryService`. The container binds those use cases and services. Controllers and routes still expose only health and catalog listing.
+
 ## Next booking work
 
-Add availability and booking on top of the catalog. Keep HTTP and storage out of entities and use cases.
+Add controllers and routes for the new use cases. Keep HTTP and storage out of entities and use cases.

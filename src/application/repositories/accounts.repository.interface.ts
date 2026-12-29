@@ -13,5 +13,9 @@ export interface IAccountsRepository {
     id: string,
     passwordHash: string | null,
   ): Promise<Account | null>;
+  convertToRegistered(
+    id: string,
+    passwordHash: string,
+  ): Promise<Account | null>;
   delete(id: string): Promise<boolean>;
 }

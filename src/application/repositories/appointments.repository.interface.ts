@@ -9,6 +9,7 @@ export type AppointmentUpdate = {
   start?: number;
   end?: number;
   status?: AppointmentStatus;
+  ownerId?: string | null;
 };
 
 export interface IAppointmentsRepository {
@@ -17,6 +18,12 @@ export interface IAppointmentsRepository {
   listByWorkerId(workerId: string): Promise<Appointment[]>;
   listByOwnerId(ownerId: string): Promise<Appointment[]>;
   create(appointment: NewAppointment): Promise<Appointment>;
+  createIfAvailable(appointment: NewAppointment): Promise<Appointment | null>;
   update(id: string, update: AppointmentUpdate): Promise<Appointment | null>;
+  rescheduleIfAvailable(
+    id: string,
+    start: number,
+    end: number,
+  ): Promise<Appointment | null | "conflict">;
   delete(id: string): Promise<boolean>;
 }

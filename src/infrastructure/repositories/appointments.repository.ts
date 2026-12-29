@@ -5,6 +5,7 @@ import type {
 } from "@/src/application/repositories/appointments.repository.interface";
 import {
   appointmentSchema,
+  overlaps,
   type Appointment,
 } from "@/src/entities/models/appointment";
 
@@ -41,6 +42,60 @@ export class AppointmentsRepository implements IAppointmentsRepository {
     });
     this.appointments.set(created.id, created);
     return created;
+  }
+
+  async createIfAvailable(
+    appointment: NewAppointment,
+  ): Promise<Appointment | null> {
+    if (this.hasBookedOverlap(appointment.workerId, appointment, null)) {
+      return null;
+    }
+    const created = appointmentSchema.parse({
+      ...appointment,
+      id: crypto.randomUUID(),
+    });
+    this.appointments.set(created.id, created);
+    return created;
+  }
+
+  async rescheduleIfAvailable(
+    id: string,
+    start: number,
+    end: number,
+  ): Promise<Appointment | null | "conflict"> {
+    const current = this.appointments.get(id);
+    if (!current) {
+      return null;
+    }
+    if (this.hasBookedOverlap(current.workerId, { start, end }, current.id)) {
+      return "conflict";
+    }
+    const updated = appointmentSchema.parse({
+      ...current,
+      start,
+      end,
+    });
+    this.appointments.set(id, updated);
+    return updated;
+  }
+
+  private hasBookedOverlap(
+    workerId: string,
+    interval: { start: number; end: number },
+    ignoreId: string | null,
+  ): boolean {
+    for (const appointment of this.appointments.values()) {
+      if (appointment.workerId !== workerId || appointment.status !== "booked") {
+        continue;
+      }
+      if (ignoreId && appointment.id === ignoreId) {
+        continue;
+      }
+      if (overlaps(appointment, interval)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   async update(
