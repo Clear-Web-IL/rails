@@ -40,6 +40,28 @@ it("accepts a registered account and a guest account", () => {
   ).toBe(true);
 });
 
+it.each([["worker"], ["administrator"], ["customer", "worker"]])(
+  "rejects guest staff roles (%s)",
+  (...roles) => {
+    expect(accountSchema.safeParse({
+      id: "guest",
+      email: "guest@example.test",
+      phone: "",
+      displayName: "Guest",
+      guest: true,
+      passwordHash: null,
+      roles,
+      createdAt,
+    }).success).toBe(false);
+    expect(principalSchema.safeParse({
+      id: "guest",
+      guest: true,
+      roles,
+      workerIds: [],
+    }).success).toBe(false);
+  },
+);
+
 it("rejects a short password and a guest with a password hash", () => {
   expect(() =>
     createAccountSchema.parse({
@@ -55,6 +77,37 @@ it("rejects a short password and a guest with a password hash", () => {
       email: "",
       phone: "",
       displayName: "Guest",
+    }),
+  ).toThrow();
+
+  expect(() =>
+    createAccountSchema.parse({
+      email: "dana@example.test",
+      phone: "0500000000",
+      displayName: "Dana",
+      password: "password1",
+    }),
+  ).toThrow();
+
+  expect(
+    createAccountSchema.parse({
+      email: "Dana@example.test",
+      phone: "",
+      displayName: "Dana",
+      password: "password1",
+    }).email,
+  ).toBe("dana@example.test");
+
+  expect(() =>
+    accountSchema.parse({
+      id: "dana",
+      email: "not-an-email",
+      phone: "",
+      displayName: "Dana",
+      passwordHash: "hashed",
+      guest: false,
+      roles: ["customer"],
+      createdAt,
     }),
   ).toThrow();
 
@@ -110,6 +163,14 @@ it("accepts session, principal, settings, otp, and cookie models", () => {
       purpose: "guest",
     }).purpose,
   ).toBe("guest");
+
+  expect(() =>
+    requestOtpSchema.parse({
+      kind: "email",
+      value: "not-an-email",
+      purpose: "guest",
+    }),
+  ).toThrow();
 
   expect(
     cookieSchema.parse({

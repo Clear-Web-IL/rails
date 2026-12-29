@@ -34,8 +34,13 @@ export default [
         { mode: "full", type: "entities", pattern: "src/entities/**/*" },
         {
           mode: "full",
+          type: "seed",
+          pattern: "src/infrastructure/seed/**/*",
+        },
+        {
+          mode: "full",
           type: "infrastructure",
-          pattern: "src/infrastructure/**/*",
+          pattern: "src/infrastructure/{repositories,services}/**/*",
         },
         { mode: "full", type: "di", pattern: "di/**/*" },
       ],
@@ -59,11 +64,16 @@ export default [
               ],
             },
             {
+              from: "seed",
+              allow: ["entities"],
+            },
+            {
               from: "infrastructure",
               allow: [
                 "service-interfaces",
                 "repository-interfaces",
                 "entities",
+                "seed",
               ],
             },
             {

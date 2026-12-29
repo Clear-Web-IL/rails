@@ -8,17 +8,20 @@ import {
 } from "@/src/entities/models/settings";
 
 export class SettingsRepository implements ISettingsRepository {
-  private settings = settingsSchema.parse(defaultSettings);
+  constructor(private readonly rows = new Map<string, Settings>()) {
+    this.rows.set("settings", settingsSchema.parse(defaultSettings));
+  }
 
   async get(): Promise<Settings> {
-    return settingsSchema.parse(this.settings);
+    return settingsSchema.parse(this.rows.get("settings"));
   }
 
   async update(update: UpdateSettings): Promise<Settings> {
-    this.settings = settingsSchema.parse({
-      ...this.settings,
+    const settings = settingsSchema.parse({
+      ...this.rows.get("settings"),
       ...updateSettingsSchema.parse(update),
     });
-    return settingsSchema.parse(this.settings);
+    this.rows.set("settings", settings);
+    return { ...settings };
   }
 }

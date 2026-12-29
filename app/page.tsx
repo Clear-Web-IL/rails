@@ -1,6 +1,9 @@
+import { connection } from "next/server";
+
 import { getInjection } from "@/di/container";
 
 export default async function HomePage() {
+  await connection();
   const health = await getInjection("IGetHealthController")();
   const catalog = await getInjection("IGetServicesController")();
   const staff = await getInjection("IGetWorkersController")();

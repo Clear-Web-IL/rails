@@ -5,5 +5,7 @@ export type IGetWorkersUseCase = ReturnType<typeof getWorkersUseCase>;
 
 export const getWorkersUseCase =
   (workersRepository: IWorkersRepository) => async (): Promise<Worker[]> => {
-    return workersRepository.list();
+    return (await workersRepository.list()).filter(
+      (worker) => worker.hours.length > 0,
+    );
   };

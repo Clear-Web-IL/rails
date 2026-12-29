@@ -1,11 +1,14 @@
 import type { IAccountsRepository } from "@/src/application/repositories/accounts.repository.interface";
+import type { IAppointmentsRepository } from "@/src/application/repositories/appointments.repository.interface";
 import type { IServicesRepository } from "@/src/application/repositories/services.repository.interface";
 import type { IWorkersRepository } from "@/src/application/repositories/workers.repository.interface";
+import type { IClockService } from "@/src/application/services/clock.service.interface";
 import {
   AuthorizationError,
   ConflictError,
   NotFoundError,
 } from "@/src/entities/errors/common";
+import { canBeWorker } from "@/src/entities/models/account";
 import {
   canAdminister,
   type Principal,
@@ -19,6 +22,8 @@ export const updateWorkerUseCase =
     workersRepository: IWorkersRepository,
     accountsRepository: IAccountsRepository,
     servicesRepository: IServicesRepository,
+    appointmentsRepository: IAppointmentsRepository,
+    clockService: IClockService,
   ) =>
   async (
     principal: Principal,
@@ -39,10 +44,7 @@ export const updateWorkerUseCase =
       if (!account) {
         throw new NotFoundError("Account not found");
       }
-      if (
-        !account.roles.includes("worker") &&
-        !account.roles.includes("administrator")
-      ) {
+      if (!canBeWorker(account)) {
         throw new AuthorizationError("Account cannot be a worker");
       }
       const workers = await workersRepository.list();
@@ -56,10 +58,31 @@ export const updateWorkerUseCase =
       }
     }
 
-    if (update.serviceIds) {
-      for (const serviceId of update.serviceIds) {
+    const serviceIds = update.serviceIds;
+    if (serviceIds) {
+      for (const serviceId of serviceIds) {
         if (!(await servicesRepository.getById(serviceId))) {
           throw new NotFoundError("Service not found");
+        }
+      }
+
+      const removedServices = current.serviceIds.filter(
+        (serviceId) => !serviceIds.includes(serviceId),
+      );
+      if (removedServices.length > 0) {
+        const appointments = await appointmentsRepository.listByWorkerId(id);
+        const now = clockService.now();
+        if (
+          appointments.some(
+            (appointment) =>
+              appointment.status === "booked" &&
+              appointment.end > now &&
+              removedServices.includes(appointment.serviceId),
+          )
+        ) {
+          throw new ConflictError(
+            "Booked appointments still use a removed service",
+          );
         }
       }
     }

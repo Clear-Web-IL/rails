@@ -6,9 +6,11 @@ import type { ISettingsRepository } from "@/src/application/repositories/setting
 import type { IAccountsRepository } from "@/src/application/repositories/accounts.repository.interface";
 import type { IWorkersRepository } from "@/src/application/repositories/workers.repository.interface";
 import type { IClockService } from "@/src/application/services/clock.service.interface";
+import type { IOtpConsumer } from "@/src/application/services/otp-consumer.service.interface";
 import type { IOtpDeliveryService } from "@/src/application/services/otp-delivery.service.interface";
 import type { IOtpService } from "@/src/application/services/otp.service.interface";
 import type { IPasswordHasher } from "@/src/application/services/password-hasher.service.interface";
+import type { IUnitOfWork } from "@/src/application/services/unit-of-work.service.interface";
 import type { ICancelAppointmentUseCase } from "@/src/application/use-cases/appointments/cancel-appointment.use-case";
 import type { ICreateAppointmentUseCase } from "@/src/application/use-cases/appointments/create-appointment.use-case";
 import type { IGetAppointmentUseCase } from "@/src/application/use-cases/appointments/get-appointment.use-case";
@@ -20,7 +22,9 @@ import type { IChangePasswordUseCase } from "@/src/application/use-cases/auth/ch
 import type { ICleanupExpiredGuestsUseCase } from "@/src/application/use-cases/auth/cleanup-expired-guests.use-case";
 import type { IConvertGuestUseCase } from "@/src/application/use-cases/auth/convert-guest.use-case";
 import type { ICreateGuestUseCase } from "@/src/application/use-cases/auth/create-guest.use-case";
+import type { IGetAccountUseCase } from "@/src/application/use-cases/auth/get-account.use-case";
 import type { IGetPrincipalUseCase } from "@/src/application/use-cases/auth/get-principal.use-case";
+import type { IListAccountsUseCase } from "@/src/application/use-cases/auth/list-accounts.use-case";
 import type { IRegisterUseCase } from "@/src/application/use-cases/auth/register.use-case";
 import type { IRequestOtpUseCase } from "@/src/application/use-cases/auth/request-otp.use-case";
 import type { ISignInUseCase } from "@/src/application/use-cases/auth/sign-in.use-case";
@@ -47,10 +51,12 @@ import type { IGetServicesController } from "@/src/interface-adapters/controller
 import type { IGetWorkersController } from "@/src/interface-adapters/controllers/workers/get-workers.controller";
 
 export const DI_SYMBOLS = {
+  IUnitOfWork: Symbol.for("IUnitOfWork"),
   IClockService: Symbol.for("IClockService"),
   IPasswordHasher: Symbol.for("IPasswordHasher"),
   IOtpService: Symbol.for("IOtpService"),
   IOtpDeliveryService: Symbol.for("IOtpDeliveryService"),
+  IOtpConsumer: Symbol.for("IOtpConsumer"),
   IGetHealthUseCase: Symbol.for("IGetHealthUseCase"),
   IGetHealthController: Symbol.for("IGetHealthController"),
   IServicesRepository: Symbol.for("IServicesRepository"),
@@ -88,6 +94,8 @@ export const DI_SYMBOLS = {
   ISignOutUseCase: Symbol.for("ISignOutUseCase"),
   IRequestOtpUseCase: Symbol.for("IRequestOtpUseCase"),
   IGetPrincipalUseCase: Symbol.for("IGetPrincipalUseCase"),
+  IGetAccountUseCase: Symbol.for("IGetAccountUseCase"),
+  IListAccountsUseCase: Symbol.for("IListAccountsUseCase"),
   IUpdateAccountUseCase: Symbol.for("IUpdateAccountUseCase"),
   IChangePasswordUseCase: Symbol.for("IChangePasswordUseCase"),
   IConvertGuestUseCase: Symbol.for("IConvertGuestUseCase"),
@@ -97,10 +105,12 @@ export const DI_SYMBOLS = {
 } as const;
 
 export interface DI_RETURN_TYPES {
+  IUnitOfWork: IUnitOfWork;
   IClockService: IClockService;
   IPasswordHasher: IPasswordHasher;
   IOtpService: IOtpService;
   IOtpDeliveryService: IOtpDeliveryService;
+  IOtpConsumer: IOtpConsumer;
   IGetHealthUseCase: IGetHealthUseCase;
   IGetHealthController: IGetHealthController;
   IServicesRepository: IServicesRepository;
@@ -138,6 +148,8 @@ export interface DI_RETURN_TYPES {
   ISignOutUseCase: ISignOutUseCase;
   IRequestOtpUseCase: IRequestOtpUseCase;
   IGetPrincipalUseCase: IGetPrincipalUseCase;
+  IGetAccountUseCase: IGetAccountUseCase;
+  IListAccountsUseCase: IListAccountsUseCase;
   IUpdateAccountUseCase: IUpdateAccountUseCase;
   IChangePasswordUseCase: IChangePasswordUseCase;
   IConvertGuestUseCase: IConvertGuestUseCase;

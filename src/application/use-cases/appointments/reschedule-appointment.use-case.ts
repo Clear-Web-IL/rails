@@ -7,16 +7,18 @@ import {
   AuthorizationError,
   BookingRuleError,
   ConflictError,
+  InputParseError,
   NotFoundError,
 } from "@/src/entities/errors/common";
 import { isOpenSlot, openSlots } from "@/src/entities/models/availability";
 import {
   appointmentInterval,
+  appointmentTimestampSchema,
   type Appointment,
   type RescheduleAppointment,
 } from "@/src/entities/models/appointment";
 import {
-  canAdminister,
+  canManageAppointment,
   type Principal,
 } from "@/src/entities/models/principal";
 import { calendarDateInTimeZone } from "@/src/entities/models/zoned-time";
@@ -24,17 +26,6 @@ import { calendarDateInTimeZone } from "@/src/entities/models/zoned-time";
 export type IRescheduleAppointmentUseCase = ReturnType<
   typeof rescheduleAppointmentUseCase
 >;
-
-function canManage(
-  principal: Principal,
-  appointment: Appointment,
-): boolean {
-  return (
-    canAdminister(principal) ||
-    appointment.ownerId === principal.id ||
-    principal.workerIds.includes(appointment.workerId)
-  );
-}
 
 export const rescheduleAppointmentUseCase =
   (
@@ -49,6 +40,10 @@ export const rescheduleAppointmentUseCase =
     id: string,
     input: RescheduleAppointment,
   ): Promise<Appointment> => {
+    if (!appointmentTimestampSchema.safeParse(input.start).success) {
+      throw new InputParseError("Invalid appointment start timestamp");
+    }
+
     const settings = await settingsRepository.get();
     if (!settings.rescheduleEnabled) {
       throw new BookingRuleError("Reschedule is disabled");
@@ -58,7 +53,7 @@ export const rescheduleAppointmentUseCase =
     if (!appointment) {
       throw new NotFoundError("Appointment not found");
     }
-    if (!canManage(principal, appointment)) {
+    if (!canManageAppointment(principal, appointment)) {
       throw new AuthorizationError("Cannot reschedule this appointment");
     }
     if (appointment.status !== "booked") {
@@ -74,6 +69,9 @@ export const rescheduleAppointmentUseCase =
     const worker = await workersRepository.getById(appointment.workerId);
     if (!worker) {
       throw new NotFoundError("Worker not found");
+    }
+    if (!worker.serviceIds.includes(appointment.serviceId)) {
+      throw new BookingRuleError("Worker does not offer this service");
     }
     const service = await servicesRepository.getById(appointment.serviceId);
     if (!service) {
@@ -103,10 +101,12 @@ export const rescheduleAppointmentUseCase =
     }
 
     const updated = await appointmentsRepository.rescheduleIfAvailable(
-      id,
-      interval.start,
-      interval.end,
+      appointment,
+      interval,
     );
+    if (updated === "changed") {
+      throw new ConflictError("Appointment changed before rescheduling");
+    }
     if (updated === "conflict") {
       throw new ConflictError("That time is no longer available");
     }

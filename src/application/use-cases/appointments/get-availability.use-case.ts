@@ -4,10 +4,8 @@ import type { ISettingsRepository } from "@/src/application/repositories/setting
 import type { IWorkersRepository } from "@/src/application/repositories/workers.repository.interface";
 import type { IClockService } from "@/src/application/services/clock.service.interface";
 import { BookingRuleError, NotFoundError } from "@/src/entities/errors/common";
-import { openSlots } from "@/src/entities/models/availability";
+import { openSlots, resolveBookingWorker } from "@/src/entities/models/availability";
 import type { Interval } from "@/src/entities/models/appointment";
-import type { Settings } from "@/src/entities/models/settings";
-import type { Worker } from "@/src/entities/models/worker";
 
 export type AvailabilityQuery = {
   workerId?: string;
@@ -16,40 +14,6 @@ export type AvailabilityQuery = {
 };
 
 export type IGetAvailabilityUseCase = ReturnType<typeof getAvailabilityUseCase>;
-
-async function resolveWorker(
-  workersRepository: IWorkersRepository,
-  settings: Settings,
-  workerId: string | undefined,
-  serviceId: string,
-): Promise<Worker> {
-  if (settings.workerMode === "single") {
-    const workers = await workersRepository.list();
-    if (workers.length !== 1) {
-      throw new BookingRuleError("Single worker mode needs one worker");
-    }
-    const only = workers[0];
-    if (!only || (workerId && workerId !== only.id)) {
-      throw new BookingRuleError("This business has one worker");
-    }
-    if (!only.serviceIds.includes(serviceId)) {
-      throw new BookingRuleError("Worker does not offer this service");
-    }
-    return only;
-  }
-
-  if (!workerId) {
-    throw new BookingRuleError("Worker is required");
-  }
-  const worker = await workersRepository.getById(workerId);
-  if (!worker) {
-    throw new NotFoundError("Worker not found");
-  }
-  if (!worker.serviceIds.includes(serviceId)) {
-    throw new BookingRuleError("Worker does not offer this service");
-  }
-  return worker;
-}
 
 export const getAvailabilityUseCase =
   (
@@ -68,8 +32,8 @@ export const getAvailabilityUseCase =
     if (!service) {
       throw new NotFoundError("Service not found");
     }
-    const worker = await resolveWorker(
-      workersRepository,
+    const worker = resolveBookingWorker(
+      await workersRepository.list(),
       settings,
       query.workerId,
       service.id,

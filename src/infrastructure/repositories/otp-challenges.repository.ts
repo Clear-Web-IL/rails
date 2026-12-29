@@ -15,7 +15,7 @@ function challengeKey(
 }
 
 export class OtpChallengesRepository implements IOtpChallengesRepository {
-  private readonly challenges = new Map<string, OtpChallenge>();
+  constructor(private readonly challenges = new Map<string, OtpChallenge>()) {}
 
   async get(
     kind: IdentifierKind,
@@ -32,7 +32,7 @@ export class OtpChallengesRepository implements IOtpChallengesRepository {
       challengeKey(saved.kind, saved.value, saved.purpose),
       saved,
     );
-    return saved;
+    return { ...saved };
   }
 
   async delete(

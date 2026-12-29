@@ -5,6 +5,7 @@ import type {
 import { DatabaseOperationError } from "@/src/entities/errors/common";
 import {
   accountSchema,
+  normalizeEmail,
   updateAccountSchema,
   type Account,
   type UpdateAccount,
@@ -33,7 +34,9 @@ export class AccountsRepositoryMock implements IAccountsRepository {
     }
 
     return (
-      [...this.accounts.values()].find((account) => account.email === email) ??
+      [...this.accounts.values()].find(
+        (account) => account.email === normalizeEmail(email),
+      ) ??
       null
     );
   }
@@ -99,6 +102,9 @@ export class AccountsRepositoryMock implements IAccountsRepository {
     if (!current) {
       return null;
     }
+    if (!current.guest) {
+      throw new DatabaseOperationError("Only guests can convert an account");
+    }
 
     const updated = accountSchema.parse({
       ...current,
@@ -118,7 +124,7 @@ export class AccountsRepositoryMock implements IAccountsRepository {
       if (existing.id === account.id) {
         continue;
       }
-      if (account.email && existing.email === account.email) {
+      if (account.email && existing.email === normalizeEmail(account.email)) {
         throw new DatabaseOperationError("Email is already in use");
       }
       if (account.phone && existing.phone === account.phone) {

@@ -6,6 +6,7 @@ import { getAppointmentUseCase } from "@/src/application/use-cases/appointments/
 import { getAvailabilityUseCase } from "@/src/application/use-cases/appointments/get-availability.use-case";
 import { listAppointmentsUseCase } from "@/src/application/use-cases/appointments/list-appointments.use-case";
 import { rescheduleAppointmentUseCase } from "@/src/application/use-cases/appointments/reschedule-appointment.use-case";
+import { transactional } from "@/di/transactional";
 import { DI_SYMBOLS } from "@/di/types";
 
 export function createAppointmentsModule() {
@@ -22,13 +23,18 @@ export function createAppointmentsModule() {
     ]);
   appointmentsModule
     .bind(DI_SYMBOLS.ICreateAppointmentUseCase)
-    .toHigherOrderFunction(createAppointmentUseCase, [
-      DI_SYMBOLS.IWorkersRepository,
-      DI_SYMBOLS.IServicesRepository,
-      DI_SYMBOLS.IAppointmentsRepository,
-      DI_SYMBOLS.ISettingsRepository,
-      DI_SYMBOLS.IClockService,
-    ]);
+    .toHigherOrderFunction(
+      transactional(createAppointmentUseCase, { retryOnVersionConflict: true }),
+      [
+        DI_SYMBOLS.IUnitOfWork,
+        DI_SYMBOLS.IWorkersRepository,
+        DI_SYMBOLS.IServicesRepository,
+        DI_SYMBOLS.IAppointmentsRepository,
+        DI_SYMBOLS.ISettingsRepository,
+        DI_SYMBOLS.IAccountsRepository,
+        DI_SYMBOLS.IClockService,
+      ],
+    );
   appointmentsModule
     .bind(DI_SYMBOLS.IGetAppointmentUseCase)
     .toHigherOrderFunction(getAppointmentUseCase, [
@@ -41,14 +47,16 @@ export function createAppointmentsModule() {
     ]);
   appointmentsModule
     .bind(DI_SYMBOLS.ICancelAppointmentUseCase)
-    .toHigherOrderFunction(cancelAppointmentUseCase, [
+    .toHigherOrderFunction(transactional(cancelAppointmentUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IAppointmentsRepository,
       DI_SYMBOLS.ISettingsRepository,
       DI_SYMBOLS.IClockService,
     ]);
   appointmentsModule
     .bind(DI_SYMBOLS.IRescheduleAppointmentUseCase)
-    .toHigherOrderFunction(rescheduleAppointmentUseCase, [
+    .toHigherOrderFunction(transactional(rescheduleAppointmentUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IAppointmentsRepository,
       DI_SYMBOLS.IWorkersRepository,
       DI_SYMBOLS.IServicesRepository,

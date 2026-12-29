@@ -5,40 +5,22 @@ import type {
 import { DatabaseOperationError } from "@/src/entities/errors/common";
 import {
   accountSchema,
+  normalizeEmail,
   updateAccountSchema,
   type Account,
   type UpdateAccount,
 } from "@/src/entities/models/account";
-
-const seededAccounts: Account[] = [
-  accountSchema.parse({
-    id: "account-noa",
-    email: "noa@example.test",
-    phone: "",
-    displayName: "Noa",
-    passwordHash:
-      "964a3ce1bf9be8de2ac79344a3acfc43:5ab7b05916ffd7b4c111641b61b727538f33f1eabc67eac17dd7d1a426000602",
-    guest: false,
-    roles: ["worker"],
-    createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
-  }),
-  accountSchema.parse({
-    id: "account-omar",
-    email: "omar@example.test",
-    phone: "",
-    displayName: "Omar",
-    passwordHash:
-      "964a3ce1bf9be8de2ac79344a3acfc43:5ab7b05916ffd7b4c111641b61b727538f33f1eabc67eac17dd7d1a426000602",
-    guest: false,
-    roles: ["worker", "administrator"],
-    createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
-  }),
-];
+import { seededAccounts } from "@/src/infrastructure/seed/catalog.seed";
 
 export class AccountsRepository implements IAccountsRepository {
-  private readonly accounts = new Map(
-    seededAccounts.map((account) => [account.id, accountSchema.parse(account)]),
-  );
+  constructor(
+    private readonly accounts = new Map<string, Account>(),
+    seed: readonly Account[] = seededAccounts,
+  ) {
+    for (const account of seed) {
+      this.accounts.set(account.id, accountSchema.parse(account));
+    }
+  }
 
   async list(): Promise<Account[]> {
     return [...this.accounts.values()]
@@ -56,8 +38,9 @@ export class AccountsRepository implements IAccountsRepository {
       return null;
     }
 
+    const normalized = normalizeEmail(email);
     const account = [...this.accounts.values()].find(
-      (entry) => entry.email === email,
+      (entry) => entry.email === normalized,
     );
     return account ? accountSchema.parse(account) : null;
   }
@@ -80,7 +63,7 @@ export class AccountsRepository implements IAccountsRepository {
     });
     this.assertUniqueIdentifiers(created);
     this.accounts.set(created.id, created);
-    return created;
+    return accountSchema.parse(created);
   }
 
   async update(id: string, update: UpdateAccount): Promise<Account | null> {
@@ -95,7 +78,7 @@ export class AccountsRepository implements IAccountsRepository {
     });
     this.assertUniqueIdentifiers(updated);
     this.accounts.set(id, updated);
-    return updated;
+    return accountSchema.parse(updated);
   }
 
   async updatePasswordHash(
@@ -112,7 +95,7 @@ export class AccountsRepository implements IAccountsRepository {
       passwordHash,
     });
     this.accounts.set(id, updated);
-    return updated;
+    return accountSchema.parse(updated);
   }
 
   async convertToRegistered(
@@ -123,6 +106,9 @@ export class AccountsRepository implements IAccountsRepository {
     if (!current) {
       return null;
     }
+    if (!current.guest) {
+      throw new DatabaseOperationError("Only guests can convert an account");
+    }
 
     const updated = accountSchema.parse({
       ...current,
@@ -130,7 +116,7 @@ export class AccountsRepository implements IAccountsRepository {
       passwordHash,
     });
     this.accounts.set(id, updated);
-    return updated;
+    return accountSchema.parse(updated);
   }
 
   async delete(id: string): Promise<boolean> {
@@ -142,7 +128,7 @@ export class AccountsRepository implements IAccountsRepository {
       if (existing.id === account.id) {
         continue;
       }
-      if (account.email && existing.email === account.email) {
+      if (account.email && existing.email === normalizeEmail(account.email)) {
         throw new DatabaseOperationError("Email is already in use");
       }
       if (account.phone && existing.phone === account.phone) {

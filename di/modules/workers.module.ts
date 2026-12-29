@@ -6,14 +6,13 @@ import { getWorkerUseCase } from "@/src/application/use-cases/workers/get-worker
 import { getWorkersUseCase } from "@/src/application/use-cases/workers/get-workers.use-case";
 import { replaceWorkerHoursUseCase } from "@/src/application/use-cases/workers/replace-worker-hours.use-case";
 import { updateWorkerUseCase } from "@/src/application/use-cases/workers/update-worker.use-case";
-import { WorkersRepository } from "@/src/infrastructure/repositories/workers.repository";
 import { getWorkersController } from "@/src/interface-adapters/controllers/workers/get-workers.controller";
+import { transactional } from "@/di/transactional";
 import { DI_SYMBOLS } from "@/di/types";
 
 export function createWorkersModule() {
   const workersModule = createModule();
 
-  workersModule.bind(DI_SYMBOLS.IWorkersRepository).toClass(WorkersRepository);
   workersModule
     .bind(DI_SYMBOLS.IGetWorkersUseCase)
     .toHigherOrderFunction(getWorkersUseCase, [DI_SYMBOLS.IWorkersRepository]);
@@ -22,25 +21,39 @@ export function createWorkersModule() {
     .toHigherOrderFunction(getWorkerUseCase, [DI_SYMBOLS.IWorkersRepository]);
   workersModule
     .bind(DI_SYMBOLS.ICreateWorkerUseCase)
-    .toHigherOrderFunction(createWorkerUseCase, [
+    .toHigherOrderFunction(transactional(createWorkerUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IWorkersRepository,
       DI_SYMBOLS.IAccountsRepository,
       DI_SYMBOLS.IServicesRepository,
+      DI_SYMBOLS.ISettingsRepository,
     ]);
   workersModule
     .bind(DI_SYMBOLS.IUpdateWorkerUseCase)
-    .toHigherOrderFunction(updateWorkerUseCase, [
+    .toHigherOrderFunction(transactional(updateWorkerUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IWorkersRepository,
       DI_SYMBOLS.IAccountsRepository,
       DI_SYMBOLS.IServicesRepository,
+      DI_SYMBOLS.IAppointmentsRepository,
+      DI_SYMBOLS.IClockService,
     ]);
   workersModule
     .bind(DI_SYMBOLS.IDeleteWorkerUseCase)
-    .toHigherOrderFunction(deleteWorkerUseCase, [DI_SYMBOLS.IWorkersRepository]);
+    .toHigherOrderFunction(transactional(deleteWorkerUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
+      DI_SYMBOLS.IWorkersRepository,
+      DI_SYMBOLS.IAppointmentsRepository,
+      DI_SYMBOLS.ISettingsRepository,
+    ]);
   workersModule
     .bind(DI_SYMBOLS.IReplaceWorkerHoursUseCase)
-    .toHigherOrderFunction(replaceWorkerHoursUseCase, [
+    .toHigherOrderFunction(transactional(replaceWorkerHoursUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IWorkersRepository,
+      DI_SYMBOLS.IAppointmentsRepository,
+      DI_SYMBOLS.ISettingsRepository,
+      DI_SYMBOLS.IClockService,
     ]);
   workersModule
     .bind(DI_SYMBOLS.IGetWorkersController)

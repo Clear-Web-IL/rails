@@ -4,13 +4,15 @@ import type { IWorkersRepository } from "@/src/application/repositories/workers.
 import type { IClockService } from "@/src/application/services/clock.service.interface";
 import type { IPasswordHasher } from "@/src/application/services/password-hasher.service.interface";
 import { AuthenticationError } from "@/src/entities/errors/common";
-import type { SignInAccount } from "@/src/entities/models/account";
-import type { Principal } from "@/src/entities/models/principal";
-import type { Session } from "@/src/entities/models/session";
+import {
+  identifierFromContact,
+  signInAccountSchema,
+  type SignInAccount,
+} from "@/src/entities/models/account";
+import { principalFromAccount, type Principal } from "@/src/entities/models/principal";
+import { SESSION_TTL_MS, type Session } from "@/src/entities/models/session";
 
 export type ISignInUseCase = ReturnType<typeof signInUseCase>;
-
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const signInUseCase =
   (
@@ -23,14 +25,17 @@ export const signInUseCase =
   async (
     input: SignInAccount,
   ): Promise<{ principal: Principal; session: Session }> => {
-    const account = input.email
-      ? await accountsRepository.getByEmail(input.email)
-      : await accountsRepository.getByPhone(input.phone);
+    const parsed = signInAccountSchema.parse(input);
+    const identifier = identifierFromContact(parsed);
+    const account =
+      identifier.kind === "email"
+        ? await accountsRepository.getByEmail(identifier.value)
+        : await accountsRepository.getByPhone(identifier.value);
 
     if (!account || account.guest || !account.passwordHash) {
       throw new AuthenticationError("Invalid credentials");
     }
-    if (!(await passwordHasher.verify(input.password, account.passwordHash))) {
+    if (!(await passwordHasher.verify(parsed.password, account.passwordHash))) {
       throw new AuthenticationError("Invalid credentials");
     }
 
@@ -39,15 +44,5 @@ export const signInUseCase =
       expiresAt: clockService.now() + SESSION_TTL_MS,
     });
     const workers = await workersRepository.list();
-    return {
-      principal: {
-        id: account.id,
-        roles: account.roles,
-        workerIds: workers
-          .filter((worker) => worker.accountId === account.id)
-          .map((worker) => worker.id),
-        guest: account.guest,
-      },
-      session,
-    };
+    return { principal: principalFromAccount(account, workers), session };
   };

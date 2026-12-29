@@ -8,7 +8,7 @@ import {
 } from "@/src/entities/models/session";
 
 export class SessionsRepository implements ISessionsRepository {
-  private readonly sessions = new Map<string, Session>();
+  constructor(private readonly sessions = new Map<string, Session>()) {}
 
   async getById(id: string): Promise<Session | null> {
     const session = this.sessions.get(id);
@@ -28,7 +28,7 @@ export class SessionsRepository implements ISessionsRepository {
       id: crypto.randomUUID(),
     });
     this.sessions.set(created.id, created);
-    return created;
+    return { ...created };
   }
 
   async delete(id: string): Promise<boolean> {

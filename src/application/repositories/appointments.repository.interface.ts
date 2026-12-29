@@ -1,16 +1,8 @@
-import type {
-  Appointment,
-  AppointmentStatus,
-} from "@/src/entities/models/appointment";
+import type { Appointment, Interval } from "@/src/entities/models/appointment";
 
 export type NewAppointment = Omit<Appointment, "id">;
-
-export type AppointmentUpdate = {
-  start?: number;
-  end?: number;
-  status?: AppointmentStatus;
-  ownerId?: string | null;
-};
+export type AppointmentUpdate = Pick<Appointment, "ownerId">;
+export type AppointmentChangeResult = Appointment | null | "changed";
 
 export interface IAppointmentsRepository {
   list(): Promise<Appointment[]>;
@@ -20,10 +12,11 @@ export interface IAppointmentsRepository {
   create(appointment: NewAppointment): Promise<Appointment>;
   createIfAvailable(appointment: NewAppointment): Promise<Appointment | null>;
   update(id: string, update: AppointmentUpdate): Promise<Appointment | null>;
+  // Compare the observed booking state and apply the change atomically.
+  cancelIfUnchanged(expected: Appointment): Promise<AppointmentChangeResult>;
   rescheduleIfAvailable(
-    id: string,
-    start: number,
-    end: number,
-  ): Promise<Appointment | null | "conflict">;
+    expected: Appointment,
+    interval: Interval,
+  ): Promise<AppointmentChangeResult | "conflict">;
   delete(id: string): Promise<boolean>;
 }

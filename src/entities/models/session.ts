@@ -7,3 +7,5 @@ export const sessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof sessionSchema>;
+
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;

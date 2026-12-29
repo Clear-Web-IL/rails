@@ -5,22 +5,11 @@ import {
 } from "@/src/entities/errors/common";
 import type { Appointment } from "@/src/entities/models/appointment";
 import {
-  canAdminister,
+  canManageAppointment,
   type Principal,
 } from "@/src/entities/models/principal";
 
 export type IGetAppointmentUseCase = ReturnType<typeof getAppointmentUseCase>;
-
-function canManage(
-  principal: Principal,
-  appointment: Appointment,
-): boolean {
-  return (
-    canAdminister(principal) ||
-    appointment.ownerId === principal.id ||
-    principal.workerIds.includes(appointment.workerId)
-  );
-}
 
 export const getAppointmentUseCase =
   (appointmentsRepository: IAppointmentsRepository) =>
@@ -29,7 +18,7 @@ export const getAppointmentUseCase =
     if (!appointment) {
       throw new NotFoundError("Appointment not found");
     }
-    if (!canManage(principal, appointment)) {
+    if (!canManageAppointment(principal, appointment)) {
       throw new AuthorizationError("Cannot view this appointment");
     }
     return appointment;

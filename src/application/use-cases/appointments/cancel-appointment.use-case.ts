@@ -4,28 +4,18 @@ import type { IClockService } from "@/src/application/services/clock.service.int
 import {
   AuthorizationError,
   BookingRuleError,
+  ConflictError,
   NotFoundError,
 } from "@/src/entities/errors/common";
 import type { Appointment } from "@/src/entities/models/appointment";
 import {
-  canAdminister,
+  canManageAppointment,
   type Principal,
 } from "@/src/entities/models/principal";
 
 export type ICancelAppointmentUseCase = ReturnType<
   typeof cancelAppointmentUseCase
 >;
-
-function canManage(
-  principal: Principal,
-  appointment: Appointment,
-): boolean {
-  return (
-    canAdminister(principal) ||
-    appointment.ownerId === principal.id ||
-    principal.workerIds.includes(appointment.workerId)
-  );
-}
 
 export const cancelAppointmentUseCase =
   (
@@ -43,7 +33,7 @@ export const cancelAppointmentUseCase =
     if (!appointment) {
       throw new NotFoundError("Appointment not found");
     }
-    if (!canManage(principal, appointment)) {
+    if (!canManageAppointment(principal, appointment)) {
       throw new AuthorizationError("Cannot cancel this appointment");
     }
     if (appointment.status === "cancelled") {
@@ -56,9 +46,11 @@ export const cancelAppointmentUseCase =
       throw new BookingRuleError("Cancellation cutoff has passed");
     }
 
-    const cancelled = await appointmentsRepository.update(id, {
-      status: "cancelled",
-    });
+    const cancelled =
+      await appointmentsRepository.cancelIfUnchanged(appointment);
+    if (cancelled === "changed") {
+      throw new ConflictError("Appointment changed before cancellation");
+    }
     if (!cancelled) {
       throw new NotFoundError("Appointment not found");
     }

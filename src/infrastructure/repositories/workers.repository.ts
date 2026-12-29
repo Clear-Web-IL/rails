@@ -8,41 +8,14 @@ import {
   type UpdateWorker,
   type Worker,
 } from "@/src/entities/models/worker";
-
-const tueToSat = (startHour: number, endHour: number) =>
-  [2, 3, 4, 5, 6].map((weekday) => ({
-    weekday: weekday as 2 | 3 | 4 | 5 | 6,
-    startMinute: startHour * 60,
-    endMinute: endHour * 60,
-  }));
-
-const seededWorkers: Worker[] = [
-  workerSchema.parse({
-    id: "noa",
-    accountId: "account-noa",
-    serviceIds: ["cut", "style"],
-    names: { en: "Noa", he: "נועה" },
-    hours: tueToSat(9, 17),
-    phone: "",
-    image: "",
-    bio: "",
-  }),
-  workerSchema.parse({
-    id: "omar",
-    accountId: "account-omar",
-    serviceIds: ["cut"],
-    names: { en: "Omar", he: "עומר" },
-    hours: tueToSat(11, 19),
-    phone: "",
-    image: "",
-    bio: "",
-  }),
-];
+import { seededWorkers } from "@/src/infrastructure/seed/catalog.seed";
 
 export class WorkersRepository implements IWorkersRepository {
-  private readonly workers = new Map(
-    seededWorkers.map((worker) => [worker.id, workerSchema.parse(worker)]),
-  );
+  constructor(private readonly workers = new Map<string, Worker>()) {
+    for (const worker of seededWorkers) {
+      this.workers.set(worker.id, workerSchema.parse(worker));
+    }
+  }
 
   async list(): Promise<Worker[]> {
     return [...this.workers.values()]
@@ -62,7 +35,7 @@ export class WorkersRepository implements IWorkersRepository {
       hours: [],
     });
     this.workers.set(created.id, created);
-    return created;
+    return workerSchema.parse(created);
   }
 
   async update(id: string, update: UpdateWorker): Promise<Worker | null> {
@@ -76,7 +49,7 @@ export class WorkersRepository implements IWorkersRepository {
       ...updateWorkerSchema.parse(update),
     });
     this.workers.set(id, updated);
-    return updated;
+    return workerSchema.parse(updated);
   }
 
   async replaceHours(id: string, hours: Hours[]): Promise<Worker | null> {
@@ -90,7 +63,7 @@ export class WorkersRepository implements IWorkersRepository {
       hours,
     });
     this.workers.set(id, updated);
-    return updated;
+    return workerSchema.parse(updated);
   }
 
   async delete(id: string): Promise<boolean> {

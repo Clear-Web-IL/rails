@@ -1,16 +1,19 @@
 import type {
+  AppointmentChangeResult,
   AppointmentUpdate,
   IAppointmentsRepository,
   NewAppointment,
 } from "@/src/application/repositories/appointments.repository.interface";
+import { ConflictError } from "@/src/entities/errors/common";
 import {
   appointmentSchema,
   overlaps,
   type Appointment,
+  type Interval,
 } from "@/src/entities/models/appointment";
 
 export class AppointmentsRepository implements IAppointmentsRepository {
-  private readonly appointments = new Map<string, Appointment>();
+  constructor(private readonly appointments = new Map<string, Appointment>()) {}
 
   async list(): Promise<Appointment[]> {
     return [...this.appointments.values()]
@@ -36,12 +39,10 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   }
 
   async create(appointment: NewAppointment): Promise<Appointment> {
-    const created = appointmentSchema.parse({
-      ...appointment,
-      id: crypto.randomUUID(),
-    });
-    this.appointments.set(created.id, created);
-    return created;
+    if (this.hasBookedOverlap(appointment.workerId, appointment, null)) {
+      throw new ConflictError("That time is no longer available");
+    }
+    return this.write(appointment);
   }
 
   async createIfAvailable(
@@ -50,33 +51,58 @@ export class AppointmentsRepository implements IAppointmentsRepository {
     if (this.hasBookedOverlap(appointment.workerId, appointment, null)) {
       return null;
     }
-    const created = appointmentSchema.parse({
-      ...appointment,
-      id: crypto.randomUUID(),
-    });
-    this.appointments.set(created.id, created);
-    return created;
+    return this.write(appointment);
   }
 
-  async rescheduleIfAvailable(
-    id: string,
-    start: number,
-    end: number,
-  ): Promise<Appointment | null | "conflict"> {
-    const current = this.appointments.get(id);
+  private write(appointment: NewAppointment): Appointment {
+    return this.store({ ...appointment, id: crypto.randomUUID() });
+  }
+
+  private store(appointment: Appointment): Appointment {
+    const stored = appointmentSchema.parse(appointment);
+    this.appointments.set(stored.id, stored);
+    return { ...stored };
+  }
+
+  private unchangedBooking(expected: Appointment): AppointmentChangeResult {
+    const current = this.appointments.get(expected.id);
     if (!current) {
       return null;
     }
-    if (this.hasBookedOverlap(current.workerId, { start, end }, current.id)) {
+    if (
+      current.status !== "booked" ||
+      expected.status !== "booked" ||
+      current.ownerId !== expected.ownerId ||
+      current.start !== expected.start ||
+      current.end !== expected.end
+    ) {
+      return "changed";
+    }
+    return current;
+  }
+
+  async cancelIfUnchanged(
+    expected: Appointment,
+  ): Promise<AppointmentChangeResult> {
+    const current = this.unchangedBooking(expected);
+    if (!current || current === "changed") {
+      return current;
+    }
+    return this.store({ ...current, status: "cancelled" });
+  }
+
+  async rescheduleIfAvailable(
+    expected: Appointment,
+    interval: Interval,
+  ): Promise<AppointmentChangeResult | "conflict"> {
+    const current = this.unchangedBooking(expected);
+    if (!current || current === "changed") {
+      return current;
+    }
+    if (this.hasBookedOverlap(current.workerId, interval, current.id)) {
       return "conflict";
     }
-    const updated = appointmentSchema.parse({
-      ...current,
-      start,
-      end,
-    });
-    this.appointments.set(id, updated);
-    return updated;
+    return this.store({ ...current, start: interval.start, end: interval.end });
   }
 
   private hasBookedOverlap(
@@ -107,12 +133,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
       return null;
     }
 
-    const updated = appointmentSchema.parse({
-      ...current,
-      ...update,
-    });
-    this.appointments.set(id, updated);
-    return updated;
+    return this.store({ ...current, ownerId: update.ownerId });
   }
 
   async delete(id: string): Promise<boolean> {

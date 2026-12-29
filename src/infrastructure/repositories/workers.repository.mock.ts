@@ -8,36 +8,7 @@ import {
   type UpdateWorker,
   type Worker,
 } from "@/src/entities/models/worker";
-
-const tueToSat = (startHour: number, endHour: number) =>
-  [2, 3, 4, 5, 6].map((weekday) => ({
-    weekday: weekday as 2 | 3 | 4 | 5 | 6,
-    startMinute: startHour * 60,
-    endMinute: endHour * 60,
-  }));
-
-const seededWorkers: Worker[] = [
-  workerSchema.parse({
-    id: "noa",
-    accountId: "account-noa",
-    serviceIds: ["cut", "style"],
-    names: { en: "Noa", he: "נועה" },
-    hours: tueToSat(9, 17),
-    phone: "",
-    image: "",
-    bio: "",
-  }),
-  workerSchema.parse({
-    id: "omar",
-    accountId: "account-omar",
-    serviceIds: ["cut"],
-    names: { en: "Omar", he: "עומר" },
-    hours: tueToSat(11, 19),
-    phone: "",
-    image: "",
-    bio: "",
-  }),
-];
+import { seededWorkers } from "@/src/infrastructure/seed/catalog.seed";
 
 export class WorkersRepositoryMock implements IWorkersRepository {
   private readonly workers: Map<string, Worker>;

@@ -1,4 +1,5 @@
 import type { IAppointmentsRepository } from "@/src/application/repositories/appointments.repository.interface";
+import { canBeWorker } from "@/src/entities/models/account";
 import type { Appointment } from "@/src/entities/models/appointment";
 import {
   canAdminister,
@@ -17,9 +18,10 @@ export const listAppointmentsUseCase =
     }
 
     const owned = await appointmentsRepository.listByOwnerId(principal.id);
+    const workerIds = canBeWorker(principal) ? principal.workerIds : [];
     const staff = (
       await Promise.all(
-        principal.workerIds.map((workerId) =>
+        workerIds.map((workerId) =>
           appointmentsRepository.listByWorkerId(workerId),
         ),
       )

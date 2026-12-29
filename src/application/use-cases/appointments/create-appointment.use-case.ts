@@ -1,3 +1,4 @@
+import type { IAccountsRepository } from "@/src/application/repositories/accounts.repository.interface";
 import type { IAppointmentsRepository } from "@/src/application/repositories/appointments.repository.interface";
 import type { IServicesRepository } from "@/src/application/repositories/services.repository.interface";
 import type { ISettingsRepository } from "@/src/application/repositories/settings.repository.interface";
@@ -7,56 +8,26 @@ import {
   AuthorizationError,
   BookingRuleError,
   ConflictError,
+  InputParseError,
   NotFoundError,
 } from "@/src/entities/errors/common";
-import { isOpenSlot, openSlots } from "@/src/entities/models/availability";
+import {
+  isOpenSlot,
+  openSlots,
+  resolveBookingWorker,
+} from "@/src/entities/models/availability";
 import {
   appointmentInterval,
+  appointmentTimestampSchema,
   type Appointment,
   type CreateAppointment,
 } from "@/src/entities/models/appointment";
-import {
-  isGuest,
-  type Principal,
-} from "@/src/entities/models/principal";
-import type { Settings } from "@/src/entities/models/settings";
-import type { Worker } from "@/src/entities/models/worker";
+import type { Principal } from "@/src/entities/models/principal";
 import { calendarDateInTimeZone } from "@/src/entities/models/zoned-time";
 
 export type ICreateAppointmentUseCase = ReturnType<
   typeof createAppointmentUseCase
 >;
-
-async function resolveWorker(
-  workersRepository: IWorkersRepository,
-  settings: Settings,
-  workerId: string,
-  serviceId: string,
-): Promise<Worker> {
-  if (settings.workerMode === "single") {
-    const workers = await workersRepository.list();
-    if (workers.length !== 1) {
-      throw new BookingRuleError("Single worker mode needs one worker");
-    }
-    const only = workers[0];
-    if (!only || workerId !== only.id) {
-      throw new BookingRuleError("This business has one worker");
-    }
-    if (!only.serviceIds.includes(serviceId)) {
-      throw new BookingRuleError("Worker does not offer this service");
-    }
-    return only;
-  }
-
-  const worker = await workersRepository.getById(workerId);
-  if (!worker) {
-    throw new NotFoundError("Worker not found");
-  }
-  if (!worker.serviceIds.includes(serviceId)) {
-    throw new BookingRuleError("Worker does not offer this service");
-  }
-  return worker;
-}
 
 export const createAppointmentUseCase =
   (
@@ -64,17 +35,26 @@ export const createAppointmentUseCase =
     servicesRepository: IServicesRepository,
     appointmentsRepository: IAppointmentsRepository,
     settingsRepository: ISettingsRepository,
+    accountsRepository: IAccountsRepository,
     clockService: IClockService,
   ) =>
   async (
     principal: Principal,
     input: CreateAppointment,
   ): Promise<Appointment> => {
+    if (!appointmentTimestampSchema.safeParse(input.start).success) {
+      throw new InputParseError("Invalid appointment start timestamp");
+    }
+
     const settings = await settingsRepository.get();
     if (!settings.bookingEnabled) {
       throw new BookingRuleError("Booking is disabled");
     }
-    if (isGuest(principal) && !settings.guestBookingEnabled) {
+    const owner = await accountsRepository.getById(principal.id);
+    if (!owner) {
+      throw new NotFoundError("Account not found");
+    }
+    if (owner.guest && !settings.guestBookingEnabled) {
       throw new AuthorizationError("Guest booking is disabled");
     }
 
@@ -82,8 +62,8 @@ export const createAppointmentUseCase =
     if (!service) {
       throw new NotFoundError("Service not found");
     }
-    const worker = await resolveWorker(
-      workersRepository,
+    const worker = resolveBookingWorker(
+      await workersRepository.list(),
       settings,
       input.workerId,
       service.id,
@@ -92,6 +72,7 @@ export const createAppointmentUseCase =
     if (input.start < clockService.now()) {
       throw new BookingRuleError("Cannot book a time in the past");
     }
+    const interval = appointmentInterval(input.start, service.durationMinutes);
 
     const booked = (
       await appointmentsRepository.listByWorkerId(worker.id)
@@ -109,10 +90,10 @@ export const createAppointmentUseCase =
     }
 
     const created = await appointmentsRepository.createIfAvailable({
-      ...appointmentInterval(input.start, service.durationMinutes),
+      ...interval,
       workerId: worker.id,
       serviceId: service.id,
-      ownerId: principal.id,
+      ownerId: owner.id,
       status: "booked",
       createdAt: clockService.now(),
     });

@@ -40,4 +40,12 @@ it("rejects a duplicate email", async () => {
   await expect(
     repository.create({ ...dana, phone: "0500000001" }),
   ).rejects.toBeInstanceOf(DatabaseOperationError);
+
+  await expect(
+    repository.create({
+      ...dana,
+      email: "Dana@example.test",
+      phone: "0500000002",
+    }),
+  ).rejects.toBeInstanceOf(DatabaseOperationError);
 });

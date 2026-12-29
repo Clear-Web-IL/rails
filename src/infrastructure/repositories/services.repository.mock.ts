@@ -7,25 +7,7 @@ import {
   type Service,
   type UpdateService,
 } from "@/src/entities/models/service";
-
-const seededServices: Service[] = [
-  serviceSchema.parse({
-    id: "cut",
-    names: { en: "Cut", he: "תספורת" },
-    durationMinutes: 30,
-    price: 80,
-    image: "",
-    description: "",
-  }),
-  serviceSchema.parse({
-    id: "style",
-    names: { en: "Cut and style", he: "תספורת ועיצוב" },
-    durationMinutes: 45,
-    price: 120,
-    image: "",
-    description: "",
-  }),
-];
+import { seededServices } from "@/src/infrastructure/seed/catalog.seed";
 
 export class ServicesRepositoryMock implements IServicesRepository {
   private readonly services: Map<string, Service>;

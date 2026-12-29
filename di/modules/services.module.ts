@@ -5,14 +5,13 @@ import { deleteServiceUseCase } from "@/src/application/use-cases/services/delet
 import { getServiceUseCase } from "@/src/application/use-cases/services/get-service.use-case";
 import { getServicesUseCase } from "@/src/application/use-cases/services/get-services.use-case";
 import { updateServiceUseCase } from "@/src/application/use-cases/services/update-service.use-case";
-import { ServicesRepository } from "@/src/infrastructure/repositories/services.repository";
 import { getServicesController } from "@/src/interface-adapters/controllers/services/get-services.controller";
+import { transactional } from "@/di/transactional";
 import { DI_SYMBOLS } from "@/di/types";
 
 export function createServicesModule() {
   const servicesModule = createModule();
 
-  servicesModule.bind(DI_SYMBOLS.IServicesRepository).toClass(ServicesRepository);
   servicesModule
     .bind(DI_SYMBOLS.IGetServicesUseCase)
     .toHigherOrderFunction(getServicesUseCase, [
@@ -29,12 +28,16 @@ export function createServicesModule() {
     ]);
   servicesModule
     .bind(DI_SYMBOLS.IUpdateServiceUseCase)
-    .toHigherOrderFunction(updateServiceUseCase, [
+    .toHigherOrderFunction(transactional(updateServiceUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IServicesRepository,
+      DI_SYMBOLS.IAppointmentsRepository,
+      DI_SYMBOLS.IClockService,
     ]);
   servicesModule
     .bind(DI_SYMBOLS.IDeleteServiceUseCase)
-    .toHigherOrderFunction(deleteServiceUseCase, [
+    .toHigherOrderFunction(transactional(deleteServiceUseCase), [
+      DI_SYMBOLS.IUnitOfWork,
       DI_SYMBOLS.IServicesRepository,
       DI_SYMBOLS.IWorkersRepository,
       DI_SYMBOLS.IAppointmentsRepository,
