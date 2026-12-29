@@ -33,6 +33,8 @@ export type WorkerNames = z.infer<typeof workerNamesSchema>;
 
 export const workerSchema = z.object({
   id: z.string().min(1),
+  accountId: z.string().min(1),
+  serviceIds: z.array(z.string().min(1)),
   names: workerNamesSchema,
   hours: z.array(hoursSchema).superRefine((hours, context) => {
     const seen = new Set<number>();

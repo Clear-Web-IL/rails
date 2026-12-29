@@ -19,6 +19,8 @@ const cut = {
 
 const noa = {
   id: "noa",
+  accountId: "account-noa",
+  serviceIds: ["cut", "style"],
   names: { en: "Noa", he: "נועה" },
   hours: [{ weekday: 2 as const, startMinute: 9 * 60, endMinute: 17 * 60 }],
   phone: "",

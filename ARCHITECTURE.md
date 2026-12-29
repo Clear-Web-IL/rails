@@ -1,6 +1,6 @@
 # Application architecture
 
-This application follows the Clean Architecture layout from [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture). The product is appointment booking. This checkout is the skeleton: layers, Zod entities, dependency injection, boundary lint, and one health slice.
+This application follows the Clean Architecture layout from [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture). The product is appointment booking. This checkout has layers, Zod entities, dependency injection, boundary lint, a health slice, and a public catalog slice.
 
 ## Layers
 
@@ -32,14 +32,18 @@ ESLint Boundaries enforces those rules. Pages and route handlers call `getInject
 
 Models live in `src/entities/models`. Each model exports a Zod schema and an inferred type. Errors live in `src/entities/errors`. Controllers throw `InputParseError` when request data fails schema validation.
 
-## Current slice
+## Current slices
 
 `GET /api/health` resolves `IGetHealthController`. The controller calls `getHealthUseCase`. The use case reads `IClockService` and returns a `Health` model.
 
+`GET /api/services` resolves `IGetServicesController`. The use case lists services from `IServicesRepository` and returns the business time zone. `GET /api/workers` resolves `IGetWorkersController` and lists workers, including weekly hours. Both catalogs use in-memory repositories seeded with `cut`, `style`, `noa`, and `omar`. `IServicesRepository` supports list, get, create, update, and delete. `IWorkersRepository` supports the same writes plus `replaceHours`.
+
+In-memory repositories also exist for accounts, appointments, sessions, settings, and OTP challenges. `IAccountsRepository` looks up accounts by id, email, or phone. `IAppointmentsRepository` lists by worker or owner. `ISettingsRepository` stores the single settings record. `Principal`, `Cookie`, and `Health` have no repositories.
+
 ## Models
 
-`src/entities/models` currently defines `Health`, `User`, `Service`, `Worker`, `Appointment`, `Session`, `Principal`, `Settings`, `OtpChallenge`, and `Cookie`. `User` is the customer record, including display name and phone. `Worker` owns weekly hours. `Principal` is the request caller context, not a stored row.
+`src/entities/models` currently defines `Health`, `Account`, `Service`, `Worker`, `Appointment`, `Session`, `Principal`, `Settings`, `OtpChallenge`, and `Cookie`. `Account` is the login record and may hold several roles. `Worker` owns weekly hours, `accountId`, and `serviceIds`. `Principal` is the request caller context, not a stored row.
 
 ## Next booking work
 
-Add repository interfaces, use cases, controllers, and routes for the catalog and booking slices. Keep HTTP and storage out of entities and use cases.
+Add availability and booking on top of the catalog. Keep HTTP and storage out of entities and use cases.

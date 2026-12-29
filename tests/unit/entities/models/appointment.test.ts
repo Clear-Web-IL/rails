@@ -30,6 +30,7 @@ it("accepts a booked appointment", () => {
     serviceId: "cut",
     ownerId: "dana",
     status: "booked" as const,
+    createdAt: start,
     ...appointmentInterval(start, 30),
   };
 

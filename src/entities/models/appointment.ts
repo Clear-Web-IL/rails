@@ -22,6 +22,7 @@ export const appointmentSchema = intervalSchema.and(
     serviceId: z.string().min(1),
     ownerId: z.string().min(1).nullable(),
     status: appointmentStatusSchema,
+    createdAt: z.number().finite(),
   }),
 );
 

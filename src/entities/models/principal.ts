@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-export const roleSchema = z.enum(["customer", "worker", "administrator"]);
+import { roleSchema } from "@/src/entities/models/account";
 
-export type Role = z.infer<typeof roleSchema>;
+export { roleSchema, type Role } from "@/src/entities/models/account";
 
 export const principalSchema = z.object({
   id: z.string().min(1),
-  role: roleSchema,
+  roles: z.array(roleSchema).min(1),
   workerIds: z.array(z.string().min(1)),
   guest: z.boolean(),
 });
@@ -18,5 +18,5 @@ export function isGuest(principal: Principal): boolean {
 }
 
 export function canAdminister(principal: Principal): boolean {
-  return principal.role === "administrator";
+  return principal.roles.includes("administrator");
 }

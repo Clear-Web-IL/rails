@@ -2,6 +2,8 @@ import { getInjection } from "@/di/container";
 
 export default async function HomePage() {
   const health = await getInjection("IGetHealthController")();
+  const catalog = await getInjection("IGetServicesController")();
+  const staff = await getInjection("IGetWorkersController")();
 
   return (
     <main>
@@ -10,6 +12,21 @@ export default async function HomePage() {
       <p>
         Health: {health.status} at {health.checkedAt}
       </p>
+      <p>Time zone: {catalog.timeZone}</p>
+      <h2>Services</h2>
+      <ul>
+        {catalog.services.map((service) => (
+          <li key={service.id}>
+            {service.names.en} · {service.durationMinutes} min · {service.price}
+          </li>
+        ))}
+      </ul>
+      <h2>Workers</h2>
+      <ul>
+        {staff.workers.map((worker) => (
+          <li key={worker.id}>{worker.names.en}</li>
+        ))}
+      </ul>
     </main>
   );
 }

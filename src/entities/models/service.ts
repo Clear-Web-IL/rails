@@ -22,8 +22,8 @@ export const createServiceSchema = serviceSchema.omit({ id: true });
 
 export type CreateService = z.infer<typeof createServiceSchema>;
 
-export const updateServiceSchema = createServiceSchema.partial().refine(
-  (update) => Object.keys(update).length > 0,
-);
+export const updateServiceSchema = createServiceSchema
+  .partial()
+  .refine((update) => Object.keys(update).length > 0);
 
 export type UpdateService = z.infer<typeof updateServiceSchema>;
