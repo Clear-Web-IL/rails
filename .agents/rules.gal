@@ -1,0 +1,19 @@
+[[guidance]]
+say = "Follow AGENTS.md and ARCHITECTURE.md. Keep new architecture rules in RAILS and add a failing test first."
+
+[[control]]
+on = { effect = "write", target = "eslint.config.mjs" }
+decide = "ask"
+say = "Show the failing architecture test and ask a RAILS maintainer to review the lint configuration."
+
+[[control]]
+on = { effect = "write", target = "tools/eslint/api-controller.mjs" }
+decide = "ask"
+say = "Show the regression test and ask a RAILS maintainer to review the controller rule."
+
+[[control]]
+on = { effect = "finish" }
+decide = { program = "rails-check" }
+say = "Fix the failing RAILS check before handing over. Run npm run check for the full diagnostic."
+
+[end]
