@@ -2,7 +2,7 @@
 
 Appointment booking application rebuilt on Clean Architecture.
 
-This branch follows [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture):
+This application follows [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture):
 
 - `src/entities` — Zod models and errors
 - `src/application` — use cases and ports
@@ -11,7 +11,7 @@ This branch follows [nikolovlazar/nextjs-clean-architecture](https://github.com/
 - `di` — ioctopus container
 - `app` — Next.js pages and routes
 
-The previous generator and modular template remain on `sprint-14-7-reliability`. This branch does not publish a package.
+The previous generator and modular template are preserved at the [`sprint-14.7` tag](https://github.com/Clear-Web-IL/rails/tree/sprint-14.7). The rebuilt application does not publish a package.
 
 ## Entities
 
