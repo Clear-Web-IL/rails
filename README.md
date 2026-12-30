@@ -1,45 +1,93 @@
-# Rails by Clear Web
+# Rails
 
-Generate a standalone Next.js booking application with TypeScript and Clean Architecture. The example seeds a two-worker barbershop with 30- and 45-minute services, weekly hours and a business time zone. It stores bookings in memory by default and can persist them in PostgreSQL. A booked appointment can be cancelled or moved until the configured change cutoff, which defaults to the start time. The current source authenticates email-and-password accounts, scopes customer, worker and administrator access, and includes a browser UI for those roles.
+Appointment booking application rebuilt on Clean Architecture.
 
-This checkout extracts the authenticated template into [module-first Clean Architecture](MODULE_ARCHITECTURE.md): independently testable business modules with explicit dependencies, public contracts and enforceable boundaries. The generator resolves module selection and records runtime capability settings.
+This application follows [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture):
 
-## Published package
+- `src/entities` — Zod models and errors
+- `src/application` — use cases and ports
+- `src/infrastructure` — adapters
+- `src/interface-adapters` — controllers
+- `di` — ioctopus container
+- `app` — Next.js pages and routes
 
-Use Node.js 24 and npm. The verified public package is `0.1.0-alpha.14`. From an empty directory:
+The previous generator and modular template are preserved at the [`sprint-14.7` tag](https://github.com/Clear-Web-IL/rails/tree/sprint-14.7). The rebuilt application does not publish a package.
 
-```sh
-npx @clearweb/create-rails@0.1.0-alpha.14 my-booking-app
-cd my-booking-app
-npm start
+## Entities
+
+One person signs in as an `Account` and may hold several roles. A worker who is also an administrator has both roles on that account and one linked `Worker` catalog row.
+
+```mermaid
+erDiagram
+  Account ||--o{ Session : "signs in"
+  Account ||--o| Worker : "accountId"
+  Account ||--o{ Appointment : "ownerId"
+  Worker ||--o{ Appointment : "workerId"
+  Worker }o--o{ Service : "serviceIds"
+  Service ||--o{ Appointment : "serviceId"
+  Account ||--o{ OtpChallenge : "email or phone"
 ```
 
-Open `http://localhost:3000`, sign in with email and password, and follow the generated README. Print a future working slot with `node scripts/example-slot.mjs`, then book that start as Dana. Do not expose the in-memory process to public traffic.
+### Stored entities
 
-`@clearweb/create-rails@0.1.0-alpha.14` was published from `2b37500` and verified with a clean registry install of `examples/barbershop.json`, `examples/clinic.json`, customer-only, appointment-only and backend-only generation. Each generated app passed install, architecture and build. The barbershop, customer-only and appointment-only apps passed their browser tests. The clinic app starts in Hebrew; its generated suite still expects English default copy, and clinic public, customer and administrator pages were verified in the browser. Synthetic staging is at `https://rails-sprint14-6-staging.vercel.app`. The `alpha` dist-tag currently points at that version. The previous `0.1.0-alpha.11` package remains the Sprint 14.5 frontend-ready generator, published from `1602228`. The previous `0.1.0-alpha.9` package remains the Sprint 14 branded generator, published from `c898d0a`. The previous `0.1.0-alpha.6` package remains the Sprint 13 production-ready modular alpha, published from `982ca8c`. The previous `0.1.0-alpha.4` package remains the Sprint 10 modular alpha. The previous `0.1.0-alpha.3` package remains the Sprint 8.5 layered full-stack alpha. The previous `0.1.0-alpha.2` package remains the unauthenticated Sprint 6.5 backend and still accepts an unauthenticated booking.
+| Entity | Role | Key fields |
+| --- | --- | --- |
+| `Account` | Login and customer record | `id`, `email`, `phone`, `displayName`, `passwordHash` (null for guests), `guest`, `roles[]`, `createdAt` |
+| `Worker` | Bookable catalog profile | `id`, `accountId`, `serviceIds[]`, `names`, `hours[]`, `phone`, `image`, `bio` |
+| `Service` | Bookable offering | `id`, `names`, `durationMinutes`, `price`, `image`, `description` |
+| `Appointment` | Booking | `id`, `start`, `end`, `workerId`, `serviceId`, `ownerId`, `status`, `createdAt` |
+| `Session` | Signed-in account | `id`, `accountId`, `expiresAt` |
+| `Settings` | Business rules | `timeZone`, capability flags, `changeCutoffMinutes`, `workerMode`, guest flags |
+| `OtpChallenge` | One-time code | `kind`, `value`, `purpose`, `codeHash`, `expiresAt`, `attempts` |
 
-## Authenticated checkout
+`roles` on `Account` are `customer`, `worker`, and `administrator`. Guests are accounts with `guest: true` and `passwordHash: null`. Guest cleanup uses `Account.createdAt` and `Settings.guestRetentionDays`.
 
-The generator refuses existing paths, installs dependencies from the generated lockfile, and prints the project path. Choose a name starting with a lowercase letter and containing only lowercase letters, digits and hyphens.
+`Worker.hours` is a weekly list of `{ weekday, startMinute, endMinute }`. One weekday appears at most once. `Worker.serviceIds` lists the services that worker provides. A booking is valid only when the worker offers that service.
 
-```sh
-git clone https://github.com/Clear-Web-IL/rails.git
-node rails/create.mjs studio
-cd studio
+`Appointment.ownerId` is the customer `Account.id`. It may be null only if a booking has no owner.
+
+### Request and transport shapes
+
+These are not stored rows:
+
+| Shape | Role |
+| --- | --- |
+| `Principal` | Caller context built from the account: `id`, `roles`, `workerIds`, `guest` |
+| `Cookie` | Session transport |
+| `Health` | Liveness payload |
+| `Hours` | Nested on `Worker` |
+| `Interval` | `start` / `end` used by appointments and availability |
+
+## Run
+
+Use Node.js 24.
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` to browse the catalog and see available times. Seeded workers cannot sign in, and customer account provisioning is not exposed yet.
+
+To try booking manually, stop any running dev server and start it with a local test password. In PowerShell:
+
+```powershell
+$env:RAILS_TEST_PASSWORD = '<choose a local test password>'
+npx next dev --hostname localhost
+```
+
+Sign in as `customer@example.test` with that password. The test account is only created when the password is set at development server startup. For automated coverage, run:
+
+```bash
+npm test -- tests/integration/booking-routes.test.ts
+```
+
+Bookings and sessions are stored in memory and disappear when the server restarts.
+
+## Check
+
+```bash
 npm run check
-npm start
 ```
 
-The default command still generates the full-stack website. The generator also accepts `--modules authentication`, `--modules customer-management`, `--modules none`, `--modules appointment-management`, `--profile backend`, `--database memory|postgres`, `--language en|he`, `--time-zone Area/City`, `--config file` and `--interactive`. Selecting Appointment Management adds its required modules. Selecting Customer Management adds Authentication only. Invalid graphs fail before a destination is created. The published `0.1.0-alpha.14` package includes Customer Management, the Sprint 12 website, Sprint 13 production identity, Sprint 14 branded profiles, the Sprint 14.5 frontend architecture and Sprint 14.6 guest booking. See [Customization](CUSTOMIZE.md).
-
-Open `http://localhost:3000` for the public website, sign in with email and password, and follow the generated [booking example](template/README.md). Print a future working slot with `node scripts/example-slot.mjs`, then book that start as Dana. The generated app runs independently of the checkout.
-
-A first booking should take about five minutes on a machine that already has Node.js 24. Most of that time is the dependency install.
-
-## Development
-
-See the [roadmap](ROADMAP.md) for release status. A verification pilot of this checkout is at `https://rails-sprint8-pilot.vercel.app` with PostgreSQL, migrations and authentication enabled. Staging for the published `0.1.0-alpha.6` generator is at `https://rails-sprint13-staging.vercel.app`. Staging for the published `0.1.0-alpha.11` generator is at `https://rails-sprint14-5-staging.vercel.app`. Staging for the published `0.1.0-alpha.14` generator is at `https://rails-sprint14-6-staging.vercel.app`. Do not expose the in-memory local process to public traffic. The published package is `0.1.0-alpha.14`.
-
-[Architecture](ARCHITECTURE.md) · [Module architecture](MODULE_ARCHITECTURE.md) · [Product specification](PRODUCT_SPEC.md) · [Roadmap](ROADMAP.md) · [Customization](CUSTOMIZE.md) · [Contributing](CONTRIBUTING.md)
-
-Licensed under [Apache 2.0](LICENSE).
+See [ARCHITECTURE.md](ARCHITECTURE.md).
