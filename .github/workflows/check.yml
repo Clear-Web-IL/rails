@@ -52,7 +52,7 @@ jobs:
           npm run dev &
           trap 'kill $!' EXIT
           eval "$(node scripts/example-slot.mjs --shell)"
-          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1); }')
+          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1);')
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments | grep -F "$SLOT_END"
       - name: Dry-run the packed generator
         run: |
@@ -185,7 +185,7 @@ jobs:
           node node_modules/next/dist/bin/next start -p 3000 &
           pid=$!
           trap 'kill $pid' EXIT
-          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1); }')
+          TOKEN=$(node --input-type=module -e 'for (let i = 0; i < 15; i++) { try { const response = await fetch("http://localhost:3000/api/auth/sign-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: "dana@example.test", password: "local-password" }) }); if (response.ok) { process.stdout.write((await response.json()).token); process.exit(0); } } catch {} await new Promise((resolve) => setTimeout(resolve, 1000)); } process.exit(1);')
           code=$(curl --retry 15 --retry-connrefused --retry-delay 1 -sS -o /tmp/conflict.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"start\":\"$SLOT_START\",\"serviceId\":\"cut\",\"workerId\":\"noa\"}" http://localhost:3000/api/appointments)
           test "$code" = "409"
           curl -fsS "http://localhost:3000/api/availability?serviceId=cut&workerId=omar&date=$SLOT_DATE" | grep -F "$SLOT_START"
