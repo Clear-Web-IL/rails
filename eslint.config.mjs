@@ -1,5 +1,6 @@
 import boundaries from "eslint-plugin-boundaries";
 import parser from "@typescript-eslint/parser";
+import apiController from "./tools/eslint/api-controller.mjs";
 
 export default [
   {
@@ -98,5 +99,13 @@ export default [
         },
       ],
     },
+  },
+  {
+    files: ["app/api/**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    plugins: { rails: { rules: { "api-controller": apiController } } },
+    rules: { "rails/api-controller": "error" },
   },
 ];

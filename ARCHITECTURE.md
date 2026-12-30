@@ -29,6 +29,14 @@ Dependencies point inward:
 
 ESLint Boundaries enforces those rules. Pages and route handlers call `getInjection`. They do not import use cases, repositories, or infrastructure.
 
+In `app/api`, resolve controllers through `getInjection`. For example, the health
+route asks for `IGetHealthController` and the controller calls the use case.
+The `rails/api-controller` lint rule checks that every possible key in a
+typed call to the container names a controller, including keys held in
+variables. Keep these calls typed so the checker can resolve them. This
+additional convention covers API handlers and their helpers. Pages keep
+their existing dependency rules.
+
 ## Entities
 
 Models live in `src/entities/models`. Each model exports a Zod schema and an inferred type. Errors live in `src/entities/errors`. Controllers throw `InputParseError` when request data fails schema validation. Guest accounts are customer-only; staff roles and worker profiles require a registered account. Account reads and profile mutations return a credential-free `AccountProfile`.
