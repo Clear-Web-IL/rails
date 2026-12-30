@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
+import { signIn } from "./helpers";
 
 test("serves the public website and keeps private pages out of the index", async ({
   page,
@@ -105,9 +106,7 @@ test("shows catalog service names in the selected language", async ({ page }) =>
 test("shows worker names in the selected language", async ({ page }) => {
   await page.goto("/sign-in");
   if ((await page.getByTestId("sign-in-email").count()) === 0) return;
-  await page.getByTestId("sign-in-token").waitFor();
-  await page.getByTestId("sign-in-token").fill("local-dana");
-  await page.getByTestId("sign-in-submit").click();
+  await signIn(page, "dana");
   const workerSelect = page.getByTestId("worker-select");
   if ((await workerSelect.count()) === 0) return;
   await expect(workerSelect).toContainText("Noa");
@@ -161,5 +160,7 @@ test("sends a contact form message through the configured delivery adapter", asy
 test("lets an anonymous visitor open guest booking", async ({ page }) => {
   const response = await page.goto("/book");
   if (response?.status() === 404) return;
+  await expect(page.getByTestId("service-select")).toBeVisible();
+  await expect(page.getByTestId("guest-verify-modal")).toBeVisible();
   await expect(page.getByTestId("otp-identifier")).toBeVisible();
 });

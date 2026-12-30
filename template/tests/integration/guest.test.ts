@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { expect, it } from "vitest";
 import { POST as requestOtp } from "../../app/api/auth/otp/request/route";
 import { POST as verifyOtp } from "../../app/api/auth/otp/verify/route";
@@ -43,7 +44,7 @@ afterEach(async () => {
   await updateSettings(
     new Request("http://localhost/api/settings", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ guestBookingEnabled: true }),
     }),
   );
@@ -53,6 +54,36 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
   const slot = futureSlot();
   const session = await guestSession("http-guest-" + Date.now() + "@example.test");
   expect(session.principal.guest).toBe(true);
+
+  const registered = await requestOtp(
+    new Request("http://localhost/api/auth/otp/request", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify({
+        kind: "email",
+        value: "dana@example.test",
+        purpose: "guest",
+      }),
+    }),
+  );
+  expect(registered.status).toBe(202);
+  const registeredBody = await registered.json();
+  const registeredSession = await verifyOtp(
+    new Request("http://localhost/api/auth/otp/verify", {
+      method: "POST",
+      headers: json(),
+      body: JSON.stringify({
+        kind: "email",
+        value: "dana@example.test",
+        purpose: "guest",
+        code: registeredBody.otp,
+      }),
+    }),
+  );
+  expect(registeredSession.status).toBe(200);
+  expect(await registeredSession.json()).toMatchObject({
+    principal: { id: "dana", role: "customer", guest: false },
+  });
 
   const created = await book(
     new Request("http://localhost/api/appointments", {
@@ -80,7 +111,7 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
       await updateSettings(
         new Request("http://localhost/api/settings", {
           method: "PATCH",
-          headers: json("local-admin"),
+          headers: json(await sessionToken("admin")),
           body: JSON.stringify({ guestBookingEnabled: false }),
         }),
       )
@@ -103,7 +134,7 @@ it("lets a guest book and denies profile access and disabled guest booking", asy
   await updateSettings(
     new Request("http://localhost/api/settings", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ guestBookingEnabled: true }),
     }),
   );

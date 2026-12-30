@@ -1,4 +1,4 @@
-import { demoAuthEnabled, validateRuntimeEnv } from "@/src/core/env";
+import { validateRuntimeEnv } from "@/src/core/env";
 import { connectDatabase } from "@/src/composition/db/connection";
 
 export async function GET() {
@@ -6,8 +6,11 @@ export async function GET() {
     validateRuntimeEnv();
     const url = process.env.DATABASE_URL;
     if (!url) {
-      if (process.env.NODE_ENV === "production" && !demoAuthEnabled()) {
-        return Response.json({ ready: false }, { status: 503 });
+      if (process.env.NODE_ENV === "production") {
+        return Response.json(
+          { ready: false, code: "unavailable" },
+          { status: 503 },
+        );
       }
       return Response.json({ ready: true, storage: "memory" });
     }
@@ -19,6 +22,6 @@ export async function GET() {
     }
     return Response.json({ ready: true, storage: "postgres" });
   } catch {
-    return Response.json({ ready: false }, { status: 503 });
+    return Response.json({ ready: false, code: "unavailable" }, { status: 503 });
   }
 }

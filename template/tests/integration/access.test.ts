@@ -1,12 +1,13 @@
+import { sessionToken } from "../session";
 import { afterEach, expect, it } from "vitest";
 import { GET as availability } from "../../app/api/availability/route";
 import { GET as listAppointments, POST as book } from "../../app/api/appointments/route";
 import { GET as getAppointment, PATCH as reschedule } from "../../app/api/appointments/[id]/route";
 import { POST as cancel } from "../../app/api/appointments/[id]/cancel/route";
-import { GET as listServices } from "../../app/api/services/route";
-import { PATCH as updateService } from "../../app/api/services/[id]/route";
-import { GET as listWorkers } from "../../app/api/workers/route";
-import { PATCH as updateWorker } from "../../app/api/workers/[id]/route";
+import { GET as listServices, POST as createService } from "../../app/api/services/route";
+import { DELETE as deleteService, PATCH as updateService } from "../../app/api/services/[id]/route";
+import { GET as listWorkers, POST as createWorker } from "../../app/api/workers/route";
+import { DELETE as deleteWorker, PATCH as updateWorker } from "../../app/api/workers/[id]/route";
 import { PUT as replaceHours } from "../../app/api/workers/[id]/hours/route";
 import { GET as listSchedule } from "../../app/api/schedules/[workerId]/appointments/route";
 import { GET as session } from "../../app/api/session/route";
@@ -50,7 +51,7 @@ it("keeps catalog and availability public and rejects missing credentials on pro
   );
   const signedIn = await session(
     new Request("http://localhost/api/session", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
   );
   expect(signedIn.status).toBe(200);
@@ -94,14 +95,14 @@ it("keeps catalog and availability public and rejects missing credentials on pro
 
 it("lets a customer manage only owned appointments and hides other records", async () => {
   setClock(() => Date.parse("2027-01-13T07:00:00Z"));
-  const created = await create("local-dana", "2027-01-13T10:00:00Z");
+  const created = await create(await sessionToken("dana"), "2027-01-13T10:00:00Z");
   expect(created.status).toBe(201);
   const appointment = await created.json();
   expect(appointment.ownerId).toBe("dana");
 
   const mine = await listAppointments(
     new Request("http://localhost/api/appointments", {
-      headers: json("local-dana"),
+      headers: json(await sessionToken("dana")),
     }),
   );
   expect(mine.status).toBe(200);
@@ -111,7 +112,7 @@ it("lets a customer manage only owned appointments and hides other records", asy
 
   const otherList = await listAppointments(
     new Request("http://localhost/api/appointments", {
-      headers: json("local-yael"),
+      headers: json(await sessionToken("yael")),
     }),
   );
   expect(
@@ -124,7 +125,7 @@ it("lets a customer manage only owned appointments and hides other records", asy
     (
       await getAppointment(
         new Request("http://localhost/api/appointments/" + appointment.id, {
-          headers: json("local-yael"),
+          headers: json(await sessionToken("yael")),
         }),
         { params: Promise.resolve({ id: appointment.id }) },
       )
@@ -133,7 +134,7 @@ it("lets a customer manage only owned appointments and hides other records", asy
   expect(
     (
       await cancel(
-        new Request("http://localhost/cancel", { headers: json("local-yael") }),
+        new Request("http://localhost/cancel", { headers: json(await sessionToken("yael")) }),
         { params: Promise.resolve({ id: appointment.id }) },
       )
     ).status,
@@ -142,7 +143,7 @@ it("lets a customer manage only owned appointments and hides other records", asy
     (
       await getAppointment(
         new Request("http://localhost/api/appointments/" + appointment.id, {
-          headers: json("local-dana"),
+          headers: json(await sessionToken("dana")),
         }),
         { params: Promise.resolve({ id: appointment.id }) },
       )
@@ -152,13 +153,13 @@ it("lets a customer manage only owned appointments and hides other records", asy
 
 it("scopes staff schedules and denies cross-worker management", async () => {
   setClock(() => Date.parse("2027-01-14T07:00:00Z"));
-  const created = await create("local-dana", "2027-01-14T10:00:00Z", "noa");
+  const created = await create(await sessionToken("dana"), "2027-01-14T10:00:00Z", "noa");
   const appointment = await created.json();
 
   const own = await listSchedule(
     new Request(
       "http://localhost/api/schedules/noa/appointments?from=2027-01-14&to=2027-01-14",
-      { headers: json("local-noa") },
+      { headers: json(await sessionToken("noa")) },
     ),
     { params: Promise.resolve({ workerId: "noa" }) },
   );
@@ -177,7 +178,7 @@ it("scopes staff schedules and denies cross-worker management", async () => {
       await listSchedule(
         new Request(
           "http://localhost/api/schedules/noa/appointments?from=2027-01-14&to=2027-01-14",
-          { headers: json("local-omar") },
+          { headers: json(await sessionToken("omar")) },
         ),
         { params: Promise.resolve({ workerId: "noa" }) },
       )
@@ -188,7 +189,7 @@ it("scopes staff schedules and denies cross-worker management", async () => {
       await listSchedule(
         new Request(
           "http://localhost/api/schedules/noa/appointments?from=2027-01-14&to=2027-01-14",
-          { headers: json("local-dana") },
+          { headers: json(await sessionToken("dana")) },
         ),
         { params: Promise.resolve({ workerId: "noa" }) },
       )
@@ -197,7 +198,7 @@ it("scopes staff schedules and denies cross-worker management", async () => {
   expect(
     (
       await cancel(
-        new Request("http://localhost/cancel", { headers: json("local-omar") }),
+        new Request("http://localhost/cancel", { headers: json(await sessionToken("omar")) }),
         { params: Promise.resolve({ id: appointment.id }) },
       )
     ).status,
@@ -206,7 +207,7 @@ it("scopes staff schedules and denies cross-worker management", async () => {
     (
       await getAppointment(
         new Request("http://localhost/api/appointments/" + appointment.id, {
-          headers: json("local-dana"),
+          headers: json(await sessionToken("dana")),
         }),
         { params: Promise.resolve({ id: appointment.id }) },
       )
@@ -216,7 +217,7 @@ it("scopes staff schedules and denies cross-worker management", async () => {
 
 it("lets an administrator manage catalog settings without rewriting stored intervals", async () => {
   setClock(() => Date.parse("2027-01-15T07:00:00Z"));
-  const created = await create("local-dana", "2027-01-15T10:00:00Z");
+  const created = await create(await sessionToken("dana"), "2027-01-15T10:00:00Z");
   const appointment = await created.json();
 
   expect(
@@ -224,7 +225,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
       await updateService(
         new Request("http://localhost/api/services/cut", {
           method: "PATCH",
-          headers: json("local-dana"),
+          headers: json(await sessionToken("dana")),
           body: JSON.stringify({ durationMinutes: 40 }),
         }),
         { params: Promise.resolve({ id: "cut" }) },
@@ -236,7 +237,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
       await updateService(
         new Request("http://localhost/api/services/cut", {
           method: "PATCH",
-          headers: json("local-noa"),
+          headers: json(await sessionToken("noa")),
           body: JSON.stringify({ name: "Haircut" }),
         }),
         { params: Promise.resolve({ id: "cut" }) },
@@ -259,7 +260,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   const renamed = await updateService(
     new Request("http://localhost/api/services/cut", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ name: "Haircut", durationMinutes: 40 }),
     }),
     { params: Promise.resolve({ id: "cut" }) },
@@ -274,7 +275,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   const hebrew = await updateService(
     new Request("http://localhost/api/services/cut", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ names: { he: "גזירה" } }),
     }),
     { params: Promise.resolve({ id: "cut" }) },
@@ -291,7 +292,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
       await updateService(
         new Request("http://localhost/api/services/cut", {
           method: "PATCH",
-          headers: json("local-admin"),
+          headers: json(await sessionToken("admin")),
           body: JSON.stringify({ durationMinutes: 0 }),
         }),
         { params: Promise.resolve({ id: "cut" }) },
@@ -302,7 +303,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   const hours = await replaceHours(
     new Request("http://localhost/api/workers/noa/hours", {
       method: "PUT",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({
         hours: [{ weekday: 2, startMinute: 10 * 60, endMinute: 16 * 60 }],
       }),
@@ -315,7 +316,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
       await updateWorker(
         new Request("http://localhost/api/workers/noa", {
           method: "PATCH",
-          headers: json("local-dana"),
+          headers: json(await sessionToken("dana")),
           body: JSON.stringify({ names: { he: "נעה" } }),
         }),
         { params: Promise.resolve({ id: "noa" }) },
@@ -325,7 +326,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   const renamedWorker = await updateWorker(
     new Request("http://localhost/api/workers/noa", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ names: { he: "נעה" } }),
     }),
     { params: Promise.resolve({ id: "noa" }) },
@@ -339,7 +340,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   await updateWorker(
     new Request("http://localhost/api/workers/noa", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({ names: { en: "Noa", he: "נועה" } }),
     }),
     { params: Promise.resolve({ id: "noa" }) },
@@ -349,7 +350,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
       await replaceHours(
         new Request("http://localhost/api/workers/noa/hours", {
           method: "PUT",
-          headers: json("local-admin"),
+          headers: json(await sessionToken("admin")),
           body: JSON.stringify({
             hours: [{ weekday: 2, startMinute: 16 * 60, endMinute: 10 * 60 }],
           }),
@@ -361,7 +362,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
 
   const stored = await getAppointment(
     new Request("http://localhost/api/appointments/" + appointment.id, {
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
     }),
     { params: Promise.resolve({ id: appointment.id }) },
   );
@@ -385,7 +386,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   await updateService(
     new Request("http://localhost/api/services/cut", {
       method: "PATCH",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({
         name: "Cut",
         names: { en: "Cut", he: "תספורת" },
@@ -397,7 +398,7 @@ it("lets an administrator manage catalog settings without rewriting stored inter
   await replaceHours(
     new Request("http://localhost/api/workers/noa/hours", {
       method: "PUT",
-      headers: json("local-admin"),
+      headers: json(await sessionToken("admin")),
       body: JSON.stringify({
         hours: [2, 3, 4, 5, 6].map((weekday) => ({
           weekday,
@@ -412,14 +413,14 @@ it("lets an administrator manage catalog settings without rewriting stored inter
 
 it("lets assigned staff cancel within the same cutoff and leaves denied writes unchanged", async () => {
   setClock(() => Date.parse("2027-01-16T07:00:00Z"));
-  const created = await create("local-yael", "2027-01-16T10:00:00Z");
+  const created = await create(await sessionToken("yael"), "2027-01-16T10:00:00Z");
   const appointment = await created.json();
   expect(
     (
       await reschedule(
         new Request("http://localhost/appointments", {
           method: "PATCH",
-          headers: json("local-omar"),
+          headers: json(await sessionToken("omar")),
           body: JSON.stringify({ start: "2027-01-16T11:00:00Z" }),
         }),
         { params: Promise.resolve({ id: appointment.id }) },
@@ -427,7 +428,7 @@ it("lets assigned staff cancel within the same cutoff and leaves denied writes u
     ).status,
   ).toBe(403);
   const cancelled = await cancel(
-    new Request("http://localhost/cancel", { headers: json("local-noa") }),
+    new Request("http://localhost/cancel", { headers: json(await sessionToken("noa")) }),
     { params: Promise.resolve({ id: appointment.id }) },
   );
   expect(cancelled.status).toBe(200);
@@ -458,10 +459,250 @@ it("keeps capability settings public to read and administrator-only to change", 
       await updateSettings(
         new Request("http://localhost/api/settings", {
           method: "PATCH",
-          headers: json("local-dana"),
+          headers: json(await sessionToken("dana")),
           body: JSON.stringify({ cancellationEnabled: false }),
         }),
       )
     ).status,
   ).toBe(403);
+});
+
+it("lets only an administrator add or remove unused catalog items", async () => {
+  expect(
+    (
+      await createService(
+        new Request("http://localhost/api/services", {
+          method: "POST",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({
+            names: { en: "Beard trim", he: "עיצוב זקן" },
+            durationMinutes: 20,
+          }),
+        }),
+      )
+    ).status,
+  ).toBe(403);
+
+  const createdService = await createService(
+    new Request("http://localhost/api/services", {
+      method: "POST",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        names: { en: "Beard trim", he: "עיצוב זקן" },
+        durationMinutes: 20,
+      }),
+    }),
+  );
+  expect(createdService.status).toBe(201);
+  const service = await createdService.json();
+  expect(service).toMatchObject({
+    name: "Beard trim",
+    durationMinutes: 20,
+  });
+
+  const createdWorker = await createWorker(
+    new Request("http://localhost/api/workers", {
+      method: "POST",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ names: { en: "Leah", he: "לאה" } }),
+    }),
+  );
+  expect(createdWorker.status).toBe(201);
+  const worker = await createdWorker.json();
+  expect(worker).toMatchObject({ name: "Leah", hours: [] });
+
+  expect(
+    (
+      await deleteService(
+        new Request("http://localhost/api/services/" + service.id, {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: service.id }) },
+      )
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await deleteWorker(
+        new Request("http://localhost/api/workers/" + worker.id, {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: worker.id }) },
+      )
+    ).status,
+  ).toBe(200);
+
+  setClock(() => Date.parse("2027-01-15T07:00:00Z"));
+  const booked = await create(await sessionToken("dana"), "2027-01-15T12:00:00Z");
+  expect(booked.status).toBe(201);
+  expect(
+    (
+      await deleteService(
+        new Request("http://localhost/api/services/cut", {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: "cut" }) },
+      )
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await deleteWorker(
+        new Request("http://localhost/api/workers/noa", {
+          method: "DELETE",
+          headers: json(await sessionToken("admin")),
+        }),
+        { params: Promise.resolve({ id: "noa" }) },
+      )
+    ).status,
+  ).toBe(409);
+});
+
+it("lets an administrator store worker phone, image and bio", async () => {
+  const listed = await listWorkers();
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    workers: expect.arrayContaining([
+      expect.objectContaining({
+        id: "noa",
+        phone: "",
+        image: "",
+        bio: "",
+      }),
+    ]),
+  });
+
+  const updated = await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        phone: "050-4444444",
+        image: "https://example.test/noa.png",
+        bio: "Senior barber.",
+      }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toMatchObject({
+    id: "noa",
+    phone: "050-4444444",
+    image: "https://example.test/noa.png",
+    bio: "Senior barber.",
+  });
+
+  expect(
+    (
+      await updateWorker(
+        new Request("http://localhost/api/workers/noa", {
+          method: "PATCH",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({ phone: "050-0000000" }),
+        }),
+        { params: Promise.resolve({ id: "noa" }) },
+      )
+    ).status,
+  ).toBe(403);
+
+  const invalid = await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ phone: "call me" }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+  expect(invalid.status).toBe(400);
+  const afterInvalid = await listWorkers();
+  expect(await afterInvalid.json()).toMatchObject({
+    workers: expect.arrayContaining([
+      expect.objectContaining({ id: "noa", phone: "050-4444444" }),
+    ]),
+  });
+
+  await updateWorker(
+    new Request("http://localhost/api/workers/noa", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ phone: "", image: "", bio: "" }),
+    }),
+    { params: Promise.resolve({ id: "noa" }) },
+  );
+});
+
+it("lets an administrator store service price, image and description", async () => {
+  const listed = await listServices();
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    services: expect.arrayContaining([
+      expect.objectContaining({
+        id: "cut",
+        price: 0,
+        image: "",
+        description: "",
+      }),
+    ]),
+  });
+
+  const updated = await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({
+        price: 80,
+        image: "https://example.test/cut.png",
+        description: "Classic haircut.",
+      }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toMatchObject({
+    id: "cut",
+    price: 80,
+    image: "https://example.test/cut.png",
+    description: "Classic haircut.",
+  });
+
+  expect(
+    (
+      await updateService(
+        new Request("http://localhost/api/services/cut", {
+          method: "PATCH",
+          headers: json(await sessionToken("dana")),
+          body: JSON.stringify({ price: 10 }),
+        }),
+        { params: Promise.resolve({ id: "cut" }) },
+      )
+    ).status,
+  ).toBe(403);
+
+  const invalid = await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ price: -1 }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
+  expect(invalid.status).toBe(400);
+  const afterInvalid = await listServices();
+  expect(await afterInvalid.json()).toMatchObject({
+    services: expect.arrayContaining([
+      expect.objectContaining({ id: "cut", price: 80 }),
+    ]),
+  });
+
+  await updateService(
+    new Request("http://localhost/api/services/cut", {
+      method: "PATCH",
+      headers: json(await sessionToken("admin")),
+      body: JSON.stringify({ price: 0, image: "", description: "" }),
+    }),
+    { params: Promise.resolve({ id: "cut" }) },
+  );
 });

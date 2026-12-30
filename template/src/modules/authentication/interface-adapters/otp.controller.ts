@@ -8,7 +8,7 @@ import type { Principal } from "@/src/modules/authentication/entities/principal"
 const requestBody = z.object({
   kind: z.enum(["email", "phone"]),
   value: z.string(),
-  purpose: z.enum(["guest", "register", "add-identifier", "transfer"]),
+  purpose: z.enum(["guest", "sign-in", "register", "add-identifier", "transfer"]),
 });
 
 const verifyBody = requestBody.extend({

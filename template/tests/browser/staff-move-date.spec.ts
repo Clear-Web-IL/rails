@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn } from "./helpers";
+import { futureSlot, signIn, sessionToken } from "./helpers";
 
 const slot = futureSlot({ weekday: 4, week: 6 });
 const other = futureSlot({ weekday: 5, week: 6 });
@@ -7,7 +7,7 @@ const other = futureSlot({ weekday: 5, week: 6 });
 test("lets staff move a booking onto another date", async ({ page }) => {
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -16,7 +16,7 @@ test("lets staff move a booking onto another date", async ({ page }) => {
   const appointment = await created.json();
 
   try {
-    await signIn(page, "local-noa");
+    await signIn(page, "noa");
     await page.getByTestId("schedule-date").fill(slot.date);
     await expect(
       page.getByTestId("schedule-row-" + appointment.id),
@@ -34,7 +34,7 @@ test("lets staff move a booking onto another date", async ({ page }) => {
     ).toContainText(other.localStart);
   } finally {
     await page.request.post("/api/appointments/" + appointment.id + "/cancel", {
-      headers: { Authorization: "Bearer local-admin" },
+      headers: { Authorization: "Bearer " + (await sessionToken(page, "admin")) + "" },
     });
   }
 });

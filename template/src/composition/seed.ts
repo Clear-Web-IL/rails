@@ -1,6 +1,35 @@
 import type { Sql } from "postgres";
-import { hashToken } from "@/src/modules/authentication/infrastructure/token";
+import { hashPassword } from "@/src/modules/authentication/infrastructure/password";
 import { barbershop } from "@/src/composition/barbershop";
+
+export async function attachLocalAccounts(client: Sql) {
+  if (process.env.NODE_ENV === "production") return;
+  const identities = await client`select to_regclass('public.identities') as name`;
+  const identifiers = await client`
+    select to_regclass('public.identity_identifiers') as name
+  `;
+  if (!identities[0]?.name || !identifiers[0]?.name) return;
+  for (const identity of barbershop.identities) {
+    const passwordHash = await hashPassword(identity.password);
+    await client`
+      update identities
+      set email = ${identity.email}, password_hash = ${passwordHash}
+      where id = ${identity.principal.id}
+        and (password_hash is null or email is null)
+    `;
+    await client`
+      insert into identity_identifiers (id, identity_id, kind, value, verified_at)
+      values (
+        ${identity.principal.id + "-email"},
+        ${identity.principal.id},
+        ${"email"},
+        ${identity.email},
+        ${0}
+      )
+      on conflict (kind, value) do nothing
+    `;
+  }
+}
 
 export async function seedBarbershop(client: Sql) {
   await client`
@@ -48,11 +77,10 @@ export async function seedBarbershop(client: Sql) {
   }
   for (const identity of barbershop.identities) {
     await client`
-      insert into identities (id, role, token_hash)
+      insert into identities (id, role)
       values (
         ${identity.principal.id},
-        ${identity.principal.role},
-        ${hashToken(identity.token)}
+        ${identity.principal.role}
       )
       on conflict (id) do nothing
     `;
@@ -64,4 +92,5 @@ export async function seedBarbershop(client: Sql) {
       `;
     }
   }
+  await attachLocalAccounts(client);
 }

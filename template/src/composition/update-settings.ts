@@ -12,7 +12,8 @@ export const updateSettings =
     try {
       return await config.updateSettings(patch);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_settings_update");
       throw error;
     }
   };

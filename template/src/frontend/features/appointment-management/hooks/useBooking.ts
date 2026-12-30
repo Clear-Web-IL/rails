@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/frontend/lib/api";
-import { localizeApiError } from "@/frontend/lib/errors";
+import { feedbackMessage, localizeApiError } from "@/frontend/lib/errors";
 import { todayInZone } from "@/frontend/lib/format";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
@@ -52,8 +52,8 @@ export function useBooking() {
         setServiceId(catalog.services[0]?.id ?? "");
         setWorkerId(staff.workers[0]?.id ?? "");
         setDate((current) => current || todayInZone(catalog.timeZone));
-      } catch {
-        if (!cancelled) setError(t("catalogFailed"));
+      } catch (caught) {
+        if (!cancelled) setError(feedbackMessage(caught, t, "catalogFailed"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -111,20 +111,38 @@ export function useBooking() {
 
   const confirm = async () => {
     if (!slot || pending) return;
+    if (!principal) {
+      setError(t("signInToBook"));
+      return;
+    }
     setPending(true);
     setError("");
     setConfirmed(null);
     try {
       const appointment = await bookAppointment({ start: slot, serviceId, workerId });
       setConfirmed(appointment);
-      await refreshSlots();
+      try {
+        await refreshSlots();
+      } catch {
+        setError(t("bookedRefreshFailed"));
+      }
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
         setError(t("slotTaken"));
-        await refreshSlots();
+        try {
+          await refreshSlots();
+        } catch {
+          setError(t("slotTaken"));
+        }
       } else if (caught instanceof ApiError) {
-        setError(localizeApiError(caught.message, t));
-        if (caught.status === 400) await refreshSlots();
+        setError(localizeApiError(caught, t));
+        if (caught.status === 400) {
+          try {
+            await refreshSlots();
+          } catch {
+            /* keep the booking error */
+          }
+        }
       } else {
         setError(t("bookFailed"));
       }

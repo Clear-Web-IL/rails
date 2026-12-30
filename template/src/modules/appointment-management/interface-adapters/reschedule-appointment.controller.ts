@@ -30,10 +30,10 @@ export const rescheduleAppointmentController =
   (reschedule: RescheduleAppointment) =>
   async (principal: Principal, id: unknown, body: unknown) => {
     const parsedId = z.uuid().safeParse(id);
-    if (!parsedId.success) throw new InvalidBooking();
+    if (!parsedId.success) throw new InvalidBooking("invalid_reschedule");
     const parsed = input.safeParse(body);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_reschedule");
     const start = Date.parse(parsed.data.start);
-    if (!Number.isFinite(start)) throw new InvalidBooking();
+    if (!Number.isFinite(start)) throw new InvalidBooking("invalid_start");
     return present(await reschedule(principal, parsedId.data, start));
   };

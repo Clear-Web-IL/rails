@@ -1,4 +1,5 @@
 export { GuestVerifyForm } from "./components/GuestVerifyForm";
+export { BookingAuthPanel } from "./components/BookingAuthPanel";
 export { addIdentifier, transferGuestAppointments } from "./api/auth.api";
 export { SignInView } from "./views/SignInView";
 export { RegisterView } from "./views/RegisterView";

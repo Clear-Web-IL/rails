@@ -14,18 +14,24 @@ export const OTP_MESSAGE =
   "If that identifier can receive a code, a verification code was created.";
 
 export type IdentifierKind = "email" | "phone";
-export type OtpPurpose = "guest" | "register" | "add-identifier" | "transfer";
+export type OtpPurpose =
+  | "guest"
+  | "sign-in"
+  | "register"
+  | "add-identifier"
+  | "transfer";
 
 export function normalizeEmail(email: string): string {
   const value = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || value.length > 120) {
-    throw new InvalidAccount();
+    throw new InvalidAccount("invalid_identifier", "email");
   }
   return value;
 }
 
 export function assertPassword(password: string): string {
-  if (password.length < 8 || password.length > 128) throw new InvalidAccount();
+  if (password.length < 8 || password.length > 128)
+    throw new InvalidAccount("invalid_password", "password");
   return password;
 }
 
@@ -38,7 +44,8 @@ export function normalizePhone(phone: string): string {
   const national = normalized.startsWith("+")
     ? normalized.slice(1)
     : normalized;
-  if (national.length < 8 || national.length > 15) throw new InvalidAccount();
+  if (national.length < 8 || national.length > 15)
+    throw new InvalidAccount("invalid_identifier", "phone");
   return normalized.startsWith("+") ? normalized : "+" + national;
 }
 

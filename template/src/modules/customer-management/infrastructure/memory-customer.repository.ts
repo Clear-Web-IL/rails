@@ -23,4 +23,8 @@ export class MemoryCustomers implements CustomerRepository {
     this.profiles.set(saved.id, saved);
     return { ...saved };
   }
+
+  async deleteProfile(id: string) {
+    return this.profiles.delete(id);
+  }
 }

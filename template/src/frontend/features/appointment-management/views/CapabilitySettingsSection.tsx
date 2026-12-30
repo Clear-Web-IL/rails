@@ -37,80 +37,125 @@ export function CapabilitySettingsSection({
         } catch (caught) {
           onError(
             caught instanceof ApiError
-              ? localizeApiError(caught.message, t)
+              ? localizeApiError(caught, t)
               : t("capabilitiesSaveFailed"),
           );
         }
       }}
     >
       <h2>{t("capabilities")}</h2>
-      <label>
-        <input
-          type="checkbox"
-          name="bookingEnabled"
-          data-testid="setting-booking"
-          defaultChecked={settings.bookingEnabled}
-        />
-        {t("bookingEnabled")}
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          name="cancellationEnabled"
-          data-testid="setting-cancellation"
-          defaultChecked={settings.cancellationEnabled}
-        />
-        {t("cancellationEnabled")}
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          name="rescheduleEnabled"
-          data-testid="setting-reschedule"
-          defaultChecked={settings.rescheduleEnabled}
-        />
-        {t("rescheduleEnabled")}
-      </label>
-      <label>
-        {t("cutoffMinutes")}
-        <input
-          type="number"
-          min={0}
-          name="changeCutoffMinutes"
-          data-testid="setting-cutoff"
-          defaultValue={settings.changeCutoffMinutes}
-        />
-      </label>
-      <label>
-        {t("workerMode")}
-        <select
-          name="workerMode"
-          data-testid="setting-worker-mode"
-          defaultValue={settings.workerMode}
-        >
-          <option value="multiple">{t("multipleWorkers")}</option>
-          <option value="single">{t("singleWorker")}</option>
-        </select>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          name="guestBookingEnabled"
-          data-testid="setting-guest-booking"
-          defaultChecked={settings.guestBookingEnabled}
-        />
-        {t("guestBookingEnabled")}
-      </label>
-      <label>
-        {t("guestRetentionDays")}
-        <input
-          type="number"
-          min={1}
-          name="guestRetentionDays"
-          data-testid="setting-guest-retention"
-          defaultValue={settings.guestRetentionDays}
-        />
-      </label>
+      <table className="settings-table" data-testid="capability-table">
+        <thead>
+          <tr>
+            <th>{t("capabilitySetting")}</th>
+            <th>{t("capabilityValue")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-booking">{t("bookingEnabled")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-booking"
+                type="checkbox"
+                name="bookingEnabled"
+                data-testid="setting-booking"
+                defaultChecked={settings.bookingEnabled}
+              />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-cancellation">{t("cancellationEnabled")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-cancellation"
+                type="checkbox"
+                name="cancellationEnabled"
+                data-testid="setting-cancellation"
+                defaultChecked={settings.cancellationEnabled}
+              />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-reschedule">{t("rescheduleEnabled")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-reschedule"
+                type="checkbox"
+                name="rescheduleEnabled"
+                data-testid="setting-reschedule"
+                defaultChecked={settings.rescheduleEnabled}
+              />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-cutoff">{t("cutoffMinutes")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-cutoff"
+                type="number"
+                min={0}
+                name="changeCutoffMinutes"
+                data-testid="setting-cutoff"
+                defaultValue={settings.changeCutoffMinutes}
+              />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-worker-mode">{t("workerMode")}</label>
+            </th>
+            <td>
+              <select
+                id="setting-worker-mode"
+                name="workerMode"
+                data-testid="setting-worker-mode"
+                defaultValue={settings.workerMode}
+              >
+                <option value="multiple">{t("multipleWorkers")}</option>
+                <option value="single">{t("singleWorker")}</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-guest-booking">{t("guestBookingEnabled")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-guest-booking"
+                type="checkbox"
+                name="guestBookingEnabled"
+                data-testid="setting-guest-booking"
+                defaultChecked={settings.guestBookingEnabled}
+              />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <label htmlFor="setting-guest-retention">{t("guestRetentionDays")}</label>
+            </th>
+            <td>
+              <input
+                id="setting-guest-retention"
+                type="number"
+                min={1}
+                name="guestRetentionDays"
+                data-testid="setting-guest-retention"
+                defaultValue={settings.guestRetentionDays}
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <button data-testid="save-capabilities" type="submit">
         {t("saveCapabilities")}
       </button>

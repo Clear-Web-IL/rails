@@ -201,6 +201,28 @@ try {
     serviceId: "cut",
     workerId: "noa",
   });
+  let token = "";
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const signedIn = await fetch("http://127.0.0.1:" + port + "/api/auth/sign-in", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          identifier: "dana@example.test",
+          password: "local-password",
+        }),
+      });
+      if (signedIn.ok) {
+        token = (await signedIn.json()).token;
+        break;
+      }
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  if (!token) {
+    throw new Error("Expected the generated app to sign in the local customer.");
+  }
   let created;
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
@@ -208,7 +230,7 @@ try {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: "Bearer local-dana",
+          authorization: "Bearer " + token,
         },
         body,
       });
@@ -228,7 +250,7 @@ try {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: "Bearer local-dana",
+      authorization: "Bearer " + token,
     },
     body,
   });

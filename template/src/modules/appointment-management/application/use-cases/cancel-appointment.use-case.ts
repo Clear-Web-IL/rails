@@ -28,7 +28,7 @@ export const cancelAppointment =
     if (access === "hide") throw new UnknownAppointment();
     if (access === "deny") throw new Forbidden();
     const settings = config ? await config.settings() : defaultSettings;
-    if (!settings.cancellationEnabled) throw new ChangeRejected();
+    if (!settings.cancellationEnabled) throw new ChangeRejected("cancel_rejected");
     if (
       !allowed(
         appointment,
@@ -36,10 +36,10 @@ export const cancelAppointment =
         settings.changeCutoffMinutes * 60_000,
       )
     ) {
-      throw new ChangeRejected();
+      throw new ChangeRejected("cancel_rejected");
     }
     const cancelled = await repository.cancel(id);
-    if (!cancelled) throw new ChangeRejected();
+    if (!cancelled) throw new ChangeRejected("cancel_rejected");
     return cancelled;
   };
 

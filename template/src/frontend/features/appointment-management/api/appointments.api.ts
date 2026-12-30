@@ -55,11 +55,11 @@ export async function fetchAppointment(id: string) {
 }
 
 export async function cancelAppointment(id: string) {
-  return api("/api/appointments/" + id + "/cancel", { method: "POST" });
+  return api<Appointment>("/api/appointments/" + id + "/cancel", { method: "POST" });
 }
 
 export async function moveAppointment(id: string, start: string) {
-  return api("/api/appointments/" + id, {
+  return api<Appointment>("/api/appointments/" + id, {
     method: "PATCH",
     body: JSON.stringify({ start }),
   });

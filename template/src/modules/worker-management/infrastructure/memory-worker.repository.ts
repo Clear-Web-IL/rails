@@ -1,4 +1,5 @@
 import type {
+  WorkerCreate,
   WorkerRepository,
   WorkerUpdate,
 } from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
@@ -16,6 +17,7 @@ function copy(worker: Worker): Worker {
     worker.name,
     worker.hours.map((hours) => ({ ...hours })),
     worker.names,
+    worker,
   );
 }
 
@@ -33,6 +35,18 @@ export class MemoryWorkers implements WorkerRepository {
     return worker ? copy(worker) : null;
   }
 
+  async createWorker(worker: WorkerCreate) {
+    const created = namedWorker(
+      worker.id,
+      worker.names.en,
+      [],
+      worker.names,
+      worker,
+    );
+    this.workers.set(created.id, created);
+    return copy(created);
+  }
+
   async updateWorker(id: string, update: WorkerUpdate) {
     const current = this.workers.get(id);
     if (!current) return null;
@@ -44,8 +58,18 @@ export class MemoryWorkers implements WorkerRepository {
   async replaceWorkerHours(id: string, hours: readonly Hours[]) {
     const current = this.workers.get(id);
     if (!current) return null;
-    const updated = namedWorker(current.id, current.name, hours, current.names);
+    const updated = namedWorker(
+      current.id,
+      current.name,
+      hours,
+      current.names,
+      current,
+    );
     this.workers.set(id, updated);
     return copy(updated);
+  }
+
+  async deleteWorker(id: string) {
+    return this.workers.delete(id);
   }
 }

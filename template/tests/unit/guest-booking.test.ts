@@ -19,7 +19,7 @@ import { defaultSettings } from "@/src/core/config";
 it("lets a guest see only upcoming appointments and hides historical rows", async () => {
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
-  const identities = new MemoryIdentity({ demo: false, clock: () => 1_000 });
+  const identities = new MemoryIdentity({ clock: () => 1_000 });
   const requested = await requestOtp(identities, () => 1_000, createOtpDelivery())({
     kind: "email",
     value: "guest-book@example.test",
@@ -74,7 +74,7 @@ it("rejects guest booking when the capability is disabled and transfers only upc
   process.env.OTP_DELIVERY = "memory";
   resetOtpLimits();
   let now = 3_000;
-  const identities = new MemoryIdentity({ demo: false, clock: () => now });
+  const identities = new MemoryIdentity({ clock: () => now });
   const repository = new MemoryAppointments();
   const guestOtp = await requestOtp(identities, () => now, createOtpDelivery())({
     kind: "email",

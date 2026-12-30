@@ -82,16 +82,53 @@ try {
     `;
     if (!existing.length) {
       await client`
-        insert into identities (id, role, token_hash, email, password_hash)
+        insert into identities (id, role, email, password_hash)
         values (
           ${"bootstrap-admin"},
           ${"administrator"},
-          ${null},
           ${bootstrapEmail},
           ${await hashPassword(bootstrapPassword)}
         )
         on conflict (id) do nothing
       `;
+      await client`
+        insert into identity_identifiers (id, identity_id, kind, value, verified_at)
+        values (
+          ${"bootstrap-admin-email"},
+          ${"bootstrap-admin"},
+          ${"email"},
+          ${bootstrapEmail},
+          ${0}
+        )
+        on conflict (kind, value) do nothing
+      `;
+    }
+  }
+  if (process.env.NODE_ENV !== "production") {
+    const identifiers = await client`
+      select to_regclass('public.identity_identifiers') as name
+    `;
+    if (identities[0]?.name && identifiers[0]?.name) {
+      const localAccounts = [
+        ["dana", "dana@example.test"],
+        ["yael", "yael@example.test"],
+        ["noa-staff", "noa@example.test"],
+        ["omar-staff", "omar@example.test"],
+        ["admin", "admin@example.test"],
+      ];
+      for (const [id, email] of localAccounts) {
+        await client`
+          update identities
+          set email = ${email}, password_hash = ${await hashPassword("local-password")}
+          where id = ${id}
+            and (password_hash is null or email is null)
+        `;
+        await client`
+          insert into identity_identifiers (id, identity_id, kind, value, verified_at)
+          values (${id + "-email"}, ${id}, ${"email"}, ${email}, ${0})
+          on conflict (kind, value) do nothing
+        `;
+      }
     }
   }
   console.log("Migrations applied.");

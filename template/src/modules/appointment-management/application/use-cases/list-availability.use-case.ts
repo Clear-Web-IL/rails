@@ -41,12 +41,13 @@ export const listAvailability =
     const settings = config ? await config.settings() : defaultSettings;
     const service = await catalog.getService(request.serviceId);
     const worker = await catalog.getWorker(request.workerId);
-    if (!service || !worker) throw new InvalidBooking();
+    if (!service || !worker) throw new InvalidBooking("missing_catalog");
     if (settings.workerMode === "single") {
       const [primary] = [...(await catalog.listWorkers())].sort((a, b) =>
         a.id.localeCompare(b.id),
       );
-      if (!primary || primary.id !== worker.id) throw new InvalidBooking();
+      if (!primary || primary.id !== worker.id)
+        throw new InvalidBooking("worker_mode");
     }
     try {
       const booked = await repository.list(worker.id);
@@ -69,7 +70,8 @@ export const listAvailability =
         ...(clock ? { now: clock() } : {}),
       });
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_availability");
       throw error;
     }
   };

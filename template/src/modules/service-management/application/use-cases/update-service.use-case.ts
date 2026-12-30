@@ -4,11 +4,11 @@ import {
   UnknownCatalog,
 } from "@/src/core/errors";
 import { canAdminister, type Principal } from "@/src/modules/authentication/public";
-import { applyServiceUpdate } from "@/src/modules/service-management/entities/service";
-import type {
-  ServiceRepository,
-  ServiceUpdate,
-} from "@/src/modules/service-management/application/repositories/service.repository.interface";
+import {
+  applyServiceUpdate,
+  type ServiceUpdate,
+} from "@/src/modules/service-management/entities/service";
+import type { ServiceRepository } from "@/src/modules/service-management/application/repositories/service.repository.interface";
 
 export const updateService =
   (services: ServiceRepository) =>
@@ -17,16 +17,20 @@ export const updateService =
     if (
       update.name === undefined &&
       update.names === undefined &&
-      update.durationMinutes === undefined
+      update.durationMinutes === undefined &&
+      update.price === undefined &&
+      update.image === undefined &&
+      update.description === undefined
     ) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("invalid_service_update");
     }
     const current = await services.getService(id);
     if (!current) throw new UnknownCatalog();
     try {
       applyServiceUpdate(current, update);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_service_update");
       throw error;
     }
     const updated = await services.updateService(id, update);

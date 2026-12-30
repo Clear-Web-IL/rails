@@ -1,7 +1,10 @@
 CREATE TABLE IF NOT EXISTS workers (
   id text PRIMARY KEY,
   name text NOT NULL,
-  name_he text NOT NULL DEFAULT ''
+  name_he text NOT NULL DEFAULT '',
+  phone text NOT NULL DEFAULT '',
+  image text NOT NULL DEFAULT '',
+  bio text NOT NULL DEFAULT ''
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS worker_hours (

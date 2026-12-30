@@ -312,6 +312,7 @@ function writeFreshMigrations(destination, plan) {
   if (has(plan, "authentication")) {
     files.push(["0006_accounts", "0006_accounts.sql"]);
     files.push(["0007_guest", "0007_guest.sql"]);
+    files.push(["0008_session_only", "0008_session_only.sql"]);
   }
   const entries = files.map(([tag, file], idx) => {
     const sql = readFileSync(join(templateRoot, "drizzle/fresh", file), "utf8")
@@ -348,7 +349,6 @@ function apiKeep(plan) {
     keep.add("app/api/auth/recover/route.ts");
     keep.add("app/api/auth/reset/route.ts");
     keep.add("app/api/auth/accounts/route.ts");
-    keep.add("app/api/auth/config/route.ts");
     keep.add("app/api/auth/otp/request/route.ts");
     keep.add("app/api/auth/otp/verify/route.ts");
     keep.add("app/api/auth/identifiers/route.ts");
@@ -393,6 +393,8 @@ function pruneApp(destination, plan) {
   keep.add("app/globals.css");
   if (plan.profile === "full-stack") {
     for (const file of ui.files) keep.add(file);
+    keep.add("app/error.tsx");
+    keep.add("app/not-found.tsx");
     if (!has(plan, "authentication")) {
       keep.delete("src/frontend/composition/AuthViews.tsx");
     }
@@ -401,6 +403,9 @@ function pruneApp(destination, plan) {
     }
     if (!has(plan, "service-management") || !has(plan, "worker-management")) {
       keep.delete("src/frontend/composition/AdminView.tsx");
+    }
+    if (!has(plan, "customer-management") || !has(plan, "appointment-management")) {
+      keep.delete("src/frontend/composition/CustomersAdminView.tsx");
     }
   } else {
     keep.add("app/page.tsx");
@@ -508,6 +513,7 @@ html, body { margin: 0; min-height: 100%; }
     writeUiContributions(destination, ui);
     writeMessages(destination, plan);
     writeAdminView(destination, plan);
+    writeCustomersPage(destination, plan);
     writeCompositionPublic(destination, plan);
   }
 }
@@ -519,12 +525,15 @@ function pruneTests(destination, plan) {
     "tests/unit/module-boundaries.test.ts",
     "tests/unit/boundaries.test.ts",
     "tests/unit/env.test.ts",
+    "tests/unit/errors.test.ts",
+    "tests/unit/browser-database.test.ts",
   ]);
   if (has(plan, "authentication")) {
     keep.add("tests/unit/identity.test.ts");
     keep.add("tests/unit/accounts.test.ts");
     keep.add("tests/unit/guest.test.ts");
     keep.add("tests/otp.ts");
+    keep.add("tests/session.ts");
     if (has(plan, "appointment-management")) {
       keep.add("tests/unit/guest-booking.test.ts");
       keep.add("tests/integration/guest.test.ts");
@@ -545,6 +554,10 @@ function pruneTests(destination, plan) {
     keep.add("tests/browser/website.spec.ts");
     keep.add("tests/browser/helpers.ts");
     keep.add("tests/browser/auth.spec.ts");
+    keep.add("tests/unit/api-client.test.ts");
+    if (has(plan, "authentication")) {
+      keep.add("tests/browser/errors.spec.ts");
+    }
   }
   if (has(plan, "customer-management")) {
     keep.add("tests/unit/customers.test.ts");
@@ -714,7 +727,23 @@ export type IdentifyPrincipal = ReturnType<typeof identifyPrincipal>;
       prune(join(composition, "booking-catalog.ts"));
       prune(join(composition, "update-settings.ts"));
     }
-    if (!customers) prune(join(composition, "register-customer.ts"));
+    if (!customers) {
+      prune(join(composition, "register-customer.ts"));
+      prune(join(composition, "remove-customer.ts"));
+      prune(join(composition, "customer-usage.ts"));
+    } else if (!appointments) {
+      writeFileSync(
+        join(composition, "customer-usage.ts"),
+        `import type { CustomerUsage } from "@/src/modules/customer-management/public";
+
+export const unusedCustomer: CustomerUsage = {
+  async customerInUse() {
+    return false;
+  },
+};
+`,
+      );
+    }
     if (!appointments) prune(join(composition, "transfer-guest-appointments.ts"));
     if (!workers) prune(join(composition, "create-staff-account.ts"));
   }
@@ -741,9 +770,13 @@ import type { createAccountController, recoverAccountController, registerAccount
 import type { GetOwnProfile, GetProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import type { ListProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import type { UpdateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import type { DeleteCustomer } from "@/src/modules/customer-management/application/use-cases/delete-customer.use-case";
+import type { CustomerUsage } from "@/src/modules/customer-management/public";
 import type { getOwnProfileController, getProfileController } from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
 import type { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
 import type { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
+import type { deleteCustomerController } from "@/src/modules/customer-management/interface-adapters/delete-customer.controller";
+import type { RemoveCustomer } from "@/src/composition/remove-customer";
 `
       : ""
   }${
@@ -773,8 +806,13 @@ import type { CapabilitySettings } from "@/src/core/config";
       ? `import type { ServiceRepository } from "@/src/modules/service-management/public";
 import type { ListServices } from "@/src/modules/service-management/application/use-cases/list-services.use-case";
 import type { UpdateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import type { CreateService } from "@/src/modules/service-management/application/use-cases/create-service.use-case";
+import type { DeleteService } from "@/src/modules/service-management/application/use-cases/delete-service.use-case";
+import type { ServiceUsage } from "@/src/modules/service-management/public";
 import type { listServicesController } from "@/src/modules/service-management/interface-adapters/list-services.controller";
 import type { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import type { createServiceController } from "@/src/modules/service-management/interface-adapters/create-service.controller";
+import type { deleteServiceController } from "@/src/modules/service-management/interface-adapters/delete-service.controller";
 `
       : ""
   }${
@@ -783,9 +821,14 @@ import type { updateServiceController } from "@/src/modules/service-management/i
 import type { ListWorkers } from "@/src/modules/worker-management/application/use-cases/list-workers.use-case";
 import type { ReplaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
 import type { UpdateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
+import type { CreateWorker } from "@/src/modules/worker-management/application/use-cases/create-worker.use-case";
+import type { DeleteWorker } from "@/src/modules/worker-management/application/use-cases/delete-worker.use-case";
+import type { WorkerUsage } from "@/src/modules/worker-management/public";
 import type { listWorkersController } from "@/src/modules/worker-management/interface-adapters/list-workers.controller";
 import type { replaceWorkerHoursController } from "@/src/modules/worker-management/interface-adapters/replace-worker-hours.controller";
 import type { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
+import type { createWorkerController } from "@/src/modules/worker-management/interface-adapters/create-worker.controller";
+import type { deleteWorkerController } from "@/src/modules/worker-management/interface-adapters/delete-worker.controller";
 `
       : ""
   }
@@ -798,15 +841,15 @@ ${
       : ""
   }${
     flags.customers
-      ? "  customers: CustomerRepository;\n  getOwnProfile: GetOwnProfile;\n  getProfile: GetProfile;\n  listProfiles: ListProfiles;\n  updateProfile: UpdateProfile;\n  getOwnProfileController: ReturnType<typeof getOwnProfileController>;\n  getProfileController: ReturnType<typeof getProfileController>;\n  listProfilesController: ReturnType<typeof listProfilesController>;\n  updateProfileController: ReturnType<typeof updateProfileController>;\n"
+      ? "  customers: CustomerRepository;\n  getOwnProfile: GetOwnProfile;\n  getProfile: GetProfile;\n  listProfiles: ListProfiles;\n  updateProfile: UpdateProfile;\n  getOwnProfileController: ReturnType<typeof getOwnProfileController>;\n  getProfileController: ReturnType<typeof getProfileController>;\n  listProfilesController: ReturnType<typeof listProfilesController>;\n  updateProfileController: ReturnType<typeof updateProfileController>;\n  customerUsage: CustomerUsage;\n  deleteCustomer: DeleteCustomer;\n  removeCustomer: RemoveCustomer;\n  deleteCustomerController: ReturnType<typeof deleteCustomerController>;\n"
       : ""
   }${
     flags.services
-      ? "  services: ServiceRepository;\n  listServices: ListServices;\n  updateService: UpdateService;\n  listServicesController: ReturnType<typeof listServicesController>;\n  updateServiceController: ReturnType<typeof updateServiceController>;\n"
+      ? "  services: ServiceRepository;\n  serviceUsage: ServiceUsage;\n  listServices: ListServices;\n  createService: CreateService;\n  updateService: UpdateService;\n  deleteService: DeleteService;\n  listServicesController: ReturnType<typeof listServicesController>;\n  createServiceController: ReturnType<typeof createServiceController>;\n  updateServiceController: ReturnType<typeof updateServiceController>;\n  deleteServiceController: ReturnType<typeof deleteServiceController>;\n"
       : ""
   }${
     flags.workers
-      ? "  workers: WorkerRepository;\n  assignments: AssignmentRepository;\n  listWorkers: ListWorkers;\n  replaceWorkerHours: ReplaceWorkerHours;\n  updateWorker: UpdateWorker;\n  listWorkersController: ReturnType<typeof listWorkersController>;\n  replaceWorkerHoursController: ReturnType<typeof replaceWorkerHoursController>;\n  updateWorkerController: ReturnType<typeof updateWorkerController>;\n"
+      ? "  workers: WorkerRepository;\n  assignments: AssignmentRepository;\n  workerUsage: WorkerUsage;\n  listWorkers: ListWorkers;\n  createWorker: CreateWorker;\n  replaceWorkerHours: ReplaceWorkerHours;\n  updateWorker: UpdateWorker;\n  deleteWorker: DeleteWorker;\n  listWorkersController: ReturnType<typeof listWorkersController>;\n  createWorkerController: ReturnType<typeof createWorkerController>;\n  replaceWorkerHoursController: ReturnType<typeof replaceWorkerHoursController>;\n  updateWorkerController: ReturnType<typeof updateWorkerController>;\n  deleteWorkerController: ReturnType<typeof deleteWorkerController>;\n"
       : ""
   }${
     flags.appointments
@@ -833,15 +876,25 @@ import { listAvailabilityController } from "@/src/modules/appointment-management
 import { listScheduleController } from "@/src/modules/appointment-management/interface-adapters/list-schedule.controller";
 import { rescheduleAppointmentController } from "@/src/modules/appointment-management/interface-adapters/reschedule-appointment.controller";
 ` : ""}${flags.services ? `import { listServices } from "@/src/modules/service-management/application/use-cases/list-services.use-case";
+import { createService } from "@/src/modules/service-management/application/use-cases/create-service.use-case";
 import { updateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import { deleteService } from "@/src/modules/service-management/application/use-cases/delete-service.use-case";
 import { listServicesController } from "@/src/modules/service-management/interface-adapters/list-services.controller";
+import { createServiceController } from "@/src/modules/service-management/interface-adapters/create-service.controller";
 import { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import { deleteServiceController } from "@/src/modules/service-management/interface-adapters/delete-service.controller";
+import { ${flags.appointments ? "appointmentCatalogUsage" : "unusedCatalog"} } from "@/src/composition/catalog-usage";
+` : ""}${flags.workers && !flags.services ? `import { ${flags.appointments ? "appointmentCatalogUsage" : "unusedCatalog"} } from "@/src/composition/catalog-usage";
 ` : ""}${flags.workers ? `import { listWorkers } from "@/src/modules/worker-management/application/use-cases/list-workers.use-case";
+import { createWorker } from "@/src/modules/worker-management/application/use-cases/create-worker.use-case";
 import { replaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
 import { updateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
+import { deleteWorker } from "@/src/modules/worker-management/application/use-cases/delete-worker.use-case";
 import { listWorkersController } from "@/src/modules/worker-management/interface-adapters/list-workers.controller";
+import { createWorkerController } from "@/src/modules/worker-management/interface-adapters/create-worker.controller";
 import { replaceWorkerHoursController } from "@/src/modules/worker-management/interface-adapters/replace-worker-hours.controller";
 import { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
+import { deleteWorkerController } from "@/src/modules/worker-management/interface-adapters/delete-worker.controller";
 ` : ""}${flags.auth ? `import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
 import { identifyPrincipal } from "@/src/composition/identify";
 import { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
@@ -857,13 +910,15 @@ import { addIdentifier } from "@/src/modules/authentication/application/use-case
 import { addIdentifierController, requestOtpController, verifyOtpController } from "@/src/modules/authentication/interface-adapters/otp.controller";
 import { createOtpDelivery } from "@/src/modules/authentication/infrastructure/otp-delivery";
 import { Forbidden } from "@/src/core/errors";
-${flags.appointments ? 'import { transferGuestAppointments } from "@/src/composition/transfer-guest-appointments";\n' : ""}${flags.customers ? 'import { registerCustomer } from "@/src/composition/register-customer";\n' : ""}${flags.workers ? 'import { createStaffAccount } from "@/src/composition/create-staff-account";\n' : ""}` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
+${flags.appointments ? 'import { transferGuestAppointments } from "@/src/composition/transfer-guest-appointments";\n' : ""}${flags.customers ? 'import { registerCustomer } from "@/src/composition/register-customer";\nimport { removeCustomer } from "@/src/composition/remove-customer";\nimport { ' + (flags.appointments ? "appointmentCustomerUsage" : "unusedCustomer") + ' } from "@/src/composition/customer-usage";\n' : ""}${flags.workers ? 'import { createStaffAccount } from "@/src/composition/create-staff-account";\n' : ""}` : ""}${flags.appointments ? `import { updateSettings } from "@/src/composition/update-settings";
 ` : ""}${flags.customers ? `import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import { deleteCustomer } from "@/src/modules/customer-management/application/use-cases/delete-customer.use-case";
 import { getOwnProfileController, getProfileController } from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
 import { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
 import { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
+import { deleteCustomerController } from "@/src/modules/customer-management/interface-adapters/delete-customer.controller";
 ` : ""}import type { Registry } from "@/src/composition/types";
 
 export function appointmentsModule(adapters: Partial<Registry> & Pick<Registry, "config" | "clock">) {
@@ -903,19 +958,33 @@ ${flags.appointments ? '  module.bind("transferGuestAppointments").toHigherOrder
   module.bind("getProfileController").toHigherOrderFunction(getProfileController, ["getProfile"]);
   module.bind("listProfilesController").toHigherOrderFunction(listProfilesController, ["listProfiles"]);
   module.bind("updateProfileController").toHigherOrderFunction(updateProfileController, ["updateProfile"]);
+  module.bind("customerUsage").${flags.appointments ? 'toHigherOrderFunction(appointmentCustomerUsage, ["repository"])' : "toValue(unusedCustomer)"};
+  module.bind("deleteCustomer").toHigherOrderFunction(deleteCustomer, ["customers", "customerUsage"]);
+  module.bind("removeCustomer").toHigherOrderFunction(removeCustomer, ["deleteCustomer", "identity"]);
+  module.bind("deleteCustomerController").toHigherOrderFunction(deleteCustomerController, ["removeCustomer"]);
 ` : ""}${flags.services ? `  module.bind("services").toValue(adapters.services!);
+  module.bind("serviceUsage").${flags.appointments ? 'toHigherOrderFunction(appointmentCatalogUsage, ["repository"])' : "toValue(unusedCatalog)"};
   module.bind("listServices").toHigherOrderFunction(listServices, ["services", "config"]);
+  module.bind("createService").toHigherOrderFunction(createService, ["services"]);
   module.bind("updateService").toHigherOrderFunction(updateService, ["services"]);
+  module.bind("deleteService").toHigherOrderFunction(deleteService, ["services", "serviceUsage"]);
   module.bind("listServicesController").toHigherOrderFunction(listServicesController, ["listServices"]);
+  module.bind("createServiceController").toHigherOrderFunction(createServiceController, ["createService"]);
   module.bind("updateServiceController").toHigherOrderFunction(updateServiceController, ["updateService"]);
+  module.bind("deleteServiceController").toHigherOrderFunction(deleteServiceController, ["deleteService"]);
 ` : ""}${flags.workers ? `  module.bind("workers").toValue(adapters.workers!);
   module.bind("assignments").toValue(adapters.assignments!);
+  module.bind("workerUsage").${flags.appointments ? 'toHigherOrderFunction(appointmentCatalogUsage, ["repository"])' : "toValue(unusedCatalog)"};
   module.bind("listWorkers").toHigherOrderFunction(listWorkers, [${flags.appointments ? '"workers", "config"' : '"workers"'}]);
+  module.bind("createWorker").toHigherOrderFunction(createWorker, ["workers"]);
   module.bind("replaceWorkerHours").toHigherOrderFunction(replaceWorkerHours, ["workers"]);
   module.bind("updateWorker").toHigherOrderFunction(updateWorker, ["workers"]);
+  module.bind("deleteWorker").toHigherOrderFunction(deleteWorker, ["workers", "assignments", "workerUsage"]);
   module.bind("listWorkersController").toHigherOrderFunction(listWorkersController, ["listWorkers"]);
+  module.bind("createWorkerController").toHigherOrderFunction(createWorkerController, ["createWorker"]);
   module.bind("replaceWorkerHoursController").toHigherOrderFunction(replaceWorkerHoursController, ["replaceWorkerHours"]);
   module.bind("updateWorkerController").toHigherOrderFunction(updateWorkerController, ["updateWorker"]);
+  module.bind("deleteWorkerController").toHigherOrderFunction(deleteWorkerController, ["deleteWorker"]);
 ` : ""}${flags.appointments ? `  module.bind("repository").toValue(adapters.repository!);
   module.bind("catalog").toValue(adapters.catalog!);
   module.bind("book").toHigherOrderFunction((repository: Registry["repository"], catalog: Registry["catalog"], config: Registry["config"], clock: Registry["clock"]) => bookAppointment(repository, catalog, undefined, config, clock), ["repository", "catalog", "config", "clock"]);
@@ -942,7 +1011,7 @@ ${flags.appointments ? '  module.bind("transferGuestAppointments").toHigherOrder
 function emitContainer(flags) {
   return `import { createContainer } from "@evyweb/ioctopus";
 import { connectDatabase, type Database } from "@/src/composition/db/connection";
-import { demoAuthEnabled, validateRuntimeEnv } from "@/src/core/env";
+import { validateRuntimeEnv } from "@/src/core/env";
 ${flags.appointments ? `import { MemoryAppointments } from "@/src/modules/appointment-management/infrastructure/memory-appointments.repository";
 import { PostgresAppointments } from "@/src/modules/appointment-management/infrastructure/postgres-appointments.repository";
 import { ComposedBookingCatalog } from "@/src/composition/booking-catalog";
@@ -976,12 +1045,12 @@ function defaultAdapters() {
   if (!url) {
     return {
       config: new MemoryBusinessConfig(barbershop.timeZone),
-${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity({ demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
+${flags.appointments ? "      appointments: new MemoryAppointments(),\n" : ""}${flags.services ? "      services: new MemoryServices(),\n" : ""}${flags.workers ? "      workers: new MemoryWorkers(),\n      assignments: new MemoryAssignments(),\n" : ""}${flags.auth ? "      identity: new MemoryIdentity({ clock }),\n" : ""}${flags.customers ? "      customers: new MemoryCustomers(),\n" : ""}    };
   }
   database = connectDatabase(url);
   return {
     config: new PostgresBusinessConfig(database),
-${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database, { demo: demoAuthEnabled(), clock }),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
+${flags.appointments ? "    appointments: new PostgresAppointments(database),\n" : ""}${flags.services ? "    services: new PostgresServices(database),\n" : ""}${flags.workers ? "    workers: new PostgresWorkers(database),\n    assignments: new PostgresAssignments(database),\n" : ""}${flags.auth ? "    identity: new PostgresIdentity(database, { clock }),\n" : ""}${flags.customers ? "    customers: new PostgresCustomers(database),\n" : ""}  };
 }
 
 export function compose(options: ComposeOptions = {}) {
@@ -1022,7 +1091,40 @@ export const getInjection = <K extends keyof Registry>(key: K): Registry[K] =>
 
 function emitSeed(flags) {
   return `import type { Sql } from "postgres";
-${flags.auth ? 'import { hashToken } from "@/src/modules/authentication/infrastructure/token";\n' : ""}import { barbershop } from "@/src/composition/barbershop";
+${flags.auth ? 'import { hashPassword } from "@/src/modules/authentication/infrastructure/password";\n' : ""}import { barbershop } from "@/src/composition/barbershop";
+
+export async function attachLocalAccounts(client: Sql) {
+  if (process.env.NODE_ENV === "production") return;
+  const identities = await client\`select to_regclass('public.identities') as name\`;
+  const identifiers = await client\`
+    select to_regclass('public.identity_identifiers') as name
+  \`;
+  if (!identities[0]?.name || !identifiers[0]?.name) return;
+${
+  flags.auth
+    ? `  for (const identity of barbershop.identities) {
+    const passwordHash = await hashPassword(identity.password);
+    await client\`
+      update identities
+      set email = \${identity.email}, password_hash = \${passwordHash}
+      where id = \${identity.principal.id}
+        and (password_hash is null or email is null)
+    \`;
+    await client\`
+      insert into identity_identifiers (id, identity_id, kind, value, verified_at)
+      values (
+        \${identity.principal.id + "-email"},
+        \${identity.principal.id},
+        \${"email"},
+        \${identity.email},
+        \${0}
+      )
+      on conflict (kind, value) do nothing
+    \`;
+  }
+`
+    : ""
+}}
 
 export async function seedBarbershop(client: Sql) {
   await client\`
@@ -1058,16 +1160,16 @@ ${flags.services ? `  for (const service of barbershop.services) {
   }
 ` : ""}${flags.auth ? `  for (const identity of barbershop.identities) {
     await client\`
-      insert into identities (id, role, token_hash)
+      insert into identities (id, role)
       values (
         \${identity.principal.id},
-        \${identity.principal.role},
-        \${hashToken(identity.token)}
+        \${identity.principal.role}
       )
       on conflict (id) do nothing
     \`;
   }
-` : ""}}
+` : ""}  await attachLocalAccounts(client);
+}
 `;
 }
 
@@ -1102,15 +1204,15 @@ ${
     : "This backend profile has no website shell.\n"
 }
 
-Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and build. Run \`npm start\` for the built application.
+Use Node.js 24 and npm. Run \`npm run check\` to type-check, test, lint and build. That script clears \`DATABASE_URL\`. Run \`npm start\` for the built application.
 
 ${
   has(plan, "authentication")
-    ? "Sign in with email and password. Local demo tokens work when demo authentication is enabled and are not production secrets.\n"
+    ? "Sign in with email and password. Local development accounts use password local-password and are not production secrets.\n"
     : "This selection has no authentication module.\n"
 }${
   has(plan, "customer-management")
-    ? "Customers read and update their own profile. Administrators list and edit customer profiles. Profiles stay distinct from login identity.\n"
+    ? "Customers read and update their own profile. Administrators list, search, open a profile in a modal, edit and remove unused customer profiles. Profiles stay distinct from login identity.\n"
     : ""
 }${
   has(plan, "appointment-management")
@@ -1128,11 +1230,11 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
 
 This directory is a standalone generated application. Read [ARCHITECTURE.md](ARCHITECTURE.md) before editing. Installed modules: ${modules}.
 
-Use Node.js 24 and npm. Run \`npm run check\` before handing off changes.${
+Use Node.js 24 and npm. Run \`npm run check\` before handing off changes. That script clears \`DATABASE_URL\`. Reuse the existing error classes and \`app/api/errors.ts\`. Localize failures by stable \`code\` and do not retry a write whose outcome is unknown.${
     plan.profile === "full-stack"
-      ? " For UI changes also run \`npm run test:browser\`."
+      ? " For UI changes also run \`npm run test:browser\`. Browser tests use their own port, build output and database."
       : ""
-  } When persistence, schema or migrations change, run \`npm run db:migrate\` and \`npm run test:db\`. After the matching checks pass, stop. Keep business rules in module entities, ports in module application and concrete bindings in \`src/composition\`. Preserve ESLint boundary checks. Do not add or remove modules in this generated snapshot. Runtime capability settings do not install modules.
+  } When persistence, schema or migrations change, run \`npm run db:migrate\` and \`npm run test:db\`. \`npm run test:db\` reads \`DATABASE_URL\` from the environment or \`.env\`. After a failed browser run, diagnose the environment before retrying. If the second run fails the same way, stop and report. After the matching checks pass, stop. Keep business rules in module entities, ports in module application and concrete bindings in \`src/composition\`. Preserve ESLint boundary checks. Do not add or remove modules in this generated snapshot. Runtime capability settings do not install modules.
 
 ${
   has(plan, "appointment-management")
@@ -1155,14 +1257,14 @@ This project is a self-contained Next.js application generated from a resolved m
 
 ${
   has(plan, "customer-management")
-    ? "Customer Management owns customer profiles and authorized profile reads and writes. It depends on Authentication and does not require Appointment Management.\n"
+    ? "Customer Management owns customer profiles and authorized profile reads, writes and unused-customer removal. It depends on Authentication and does not require Appointment Management.\n"
     : ""
 }${
   has(plan, "appointment-management")
     ? "Booking, availability, cancellation and rescheduling stay installed with Appointment Management. Capability settings are authorized runtime configuration.\n"
     : "This selection omits Appointment Management, so booking routes and appointment tables are absent.\n"
 }
-Apply migrations with \`npm run db:migrate\`. Fresh histories must not be applied to an existing populated database.
+Apply migrations with \`npm run db:migrate\`. Fresh histories must not be applied to an existing populated database. API failures return \`{ error, code }\`. Unexpected failures return HTTP 500 without internal details. See [ERRORS.md](ERRORS.md).
 ${
   plan.profile === "full-stack"
     ? "\nBrowser routes in `app/` stay thin and delegate to `src/frontend`. Shared UI lives in `src/frontend/components`, `hooks`, `providers`, `lib`, `config`, `styles` and `i18n`. Public pages live in `src/frontend/website`. Each installed module owns `src/frontend/features/<id>` with views, components, hooks, API clients, messages and `public.ts`. Frontend composition binds those public interfaces from the resolved manifests. See [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) and [UI.md](UI.md).\n"
@@ -1211,6 +1313,30 @@ ${featureSpread("En")}
 ${featureSpread("He")}
   },
 };
+`,
+  );
+}
+
+function writeCustomersPage(destination, plan) {
+  if (!has(plan, "customer-management")) return;
+  const withHistory =
+    has(plan, "appointment-management") &&
+    has(plan, "service-management") &&
+    has(plan, "worker-management");
+  writeFileSync(
+    join(destination, "app/(staff)/customers/page.tsx"),
+    withHistory
+      ? `import { CustomersAdminView } from "@/frontend/composition/CustomersAdminView";
+
+export default function CustomersPage() {
+  return <CustomersAdminView />;
+}
+`
+      : `import { CustomersView } from "@/frontend/features/customer-management/public";
+
+export default function CustomersPage() {
+  return <CustomersView />;
+}
 `,
   );
 }
@@ -1372,6 +1498,9 @@ function writeCompositionPublic(destination, plan) {
   if (has(plan, "service-management")) {
     exports.unshift('export { ComposedServicesView } from "./ServicesView";');
   }
+  if (has(plan, "customer-management") && has(plan, "appointment-management")) {
+    exports.unshift('export { CustomersAdminView } from "./CustomersAdminView";');
+  }
   writeFileSync(
     join(destination, "src/frontend/composition/public.ts"),
     exports.join("\n") + "\n",
@@ -1468,7 +1597,8 @@ export const barbershop = {
   identities: ${
     flags.auth
       ? `seededIdentities.map((entry) => ({
-    token: entry.token,
+    email: entry.email,
+    password: entry.password,
     principal: { id: entry.identity.id, role: entry.identity.role, workerIds: [] },
   }))`
       : "[]"
@@ -1497,10 +1627,12 @@ export function materialize(plan, destination, name) {
     "env.example",
     "drizzle",
     "playwright.config.ts",
+    "next.config.mjs",
     "scripts",
     "UI.md",
     "PRODUCTION.md",
     "FRONTEND_ARCHITECTURE.md",
+    "ERRORS.md",
     "public",
   ]) {
     copyEntry(source, destination, entry);

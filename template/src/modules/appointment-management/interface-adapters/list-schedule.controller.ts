@@ -34,7 +34,7 @@ export const listScheduleController =
   (list: ListSchedule) =>
   async (principal: Principal, query: unknown) => {
     const parsed = input.safeParse(query);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_schedule");
     return {
       appointments: (await list(principal, parsed.data)).map(present),
     };

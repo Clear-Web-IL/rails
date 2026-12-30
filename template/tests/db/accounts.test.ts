@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -39,12 +40,10 @@ if (!url) {
     `;
     expect(identities[0]?.count).toBeGreaterThanOrEqual(5);
     expect(
-      await new PostgresIdentity(database).findByToken("local-dana"),
+      await new PostgresIdentity(database).findByToken(await sessionToken("dana")),
     ).toMatchObject({ id: "dana", role: "customer" });
     expect(
-      await new PostgresIdentity(database, { demo: false }).findByToken(
-        "local-dana",
-      ),
+      await new PostgresIdentity(database).findByToken("nope"),
     ).toBeNull();
 
     const email = "persist-" + Date.now() + "@example.test";

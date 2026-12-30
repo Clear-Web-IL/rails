@@ -14,6 +14,7 @@ import type { Identity, Role } from "@/src/modules/authentication/entities/princ
 import { seededIdentities } from "@/src/modules/authentication/infrastructure/seed";
 import {
   hashPassword,
+  hashPasswordSync,
   verifyPassword,
 } from "@/src/modules/authentication/infrastructure/password";
 import { hashToken } from "@/src/modules/authentication/infrastructure/token";
@@ -35,9 +36,7 @@ type MemoryIdentifier = {
 };
 
 export class MemoryIdentity implements IdentityRepository {
-  private readonly demo: boolean;
   private readonly clock: () => number;
-  private readonly demoTokens = new Map<string, Identity>();
   private readonly accounts = new Map<string, MemoryAccount>();
   private readonly emails = new Map<string, string>();
   private readonly identifiers = new Map<string, MemoryIdentifier>();
@@ -69,22 +68,23 @@ export class MemoryIdentity implements IdentityRepository {
     }
   >();
 
-  constructor(options: { demo?: boolean; clock?: () => number } = {}) {
-    this.demo = options.demo ?? true;
+  constructor(options: { clock?: () => number } = {}) {
     this.clock = options.clock ?? Date.now;
-    if (!this.demo) return;
     for (const entry of seededIdentities) {
-      this.demoTokens.set(hashToken(entry.token), {
-        ...entry.identity,
-        guest: false,
-      });
       this.accounts.set(entry.identity.id, {
         id: entry.identity.id,
         role: entry.identity.role,
-        email: null,
-        passwordHash: null,
+        email: entry.email,
+        passwordHash: hashPasswordSync(entry.password),
         guest: false,
         lastSeenAt: null,
+      });
+      this.emails.set(entry.email, entry.identity.id);
+      this.identifiers.set("email:" + entry.email, {
+        identityId: entry.identity.id,
+        kind: "email",
+        value: entry.email,
+        verifiedAt: 0,
       });
     }
   }
@@ -100,8 +100,7 @@ export class MemoryIdentity implements IdentityRepository {
       const account = this.accounts.get(session.identityId);
       return account ? identityOf(account) : null;
     }
-    if (!this.demo) return null;
-    return this.demoTokens.get(hashed) ?? null;
+    return null;
   }
 
   async findByEmail(email: string) {
@@ -242,6 +241,21 @@ export class MemoryIdentity implements IdentityRepository {
     for (const [hash, session] of this.sessions) {
       if (session.identityId === identityId) this.sessions.delete(hash);
     }
+  }
+
+  async deleteAccount(id: string) {
+    const account = this.accounts.get(id);
+    if (!account || account.role !== "customer") return false;
+    await this.deleteSessionsFor(id);
+    for (const [hash, recovery] of this.recoveries) {
+      if (recovery.identityId === id) this.recoveries.delete(hash);
+    }
+    for (const [key, identifier] of this.identifiers) {
+      if (identifier.identityId === id) this.identifiers.delete(key);
+    }
+    if (account.email) this.emails.delete(account.email);
+    this.accounts.delete(id);
+    return true;
   }
 
   async createRecovery(identityId: string, expiresAt: number) {

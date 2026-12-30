@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Forbidden, InvalidBooking, UnknownCustomer } from "@/src/core/errors";
+import {
+  ChangeRejected,
+  Forbidden,
+  InvalidBooking,
+  UnknownCustomer,
+} from "@/src/core/errors";
+import { deleteCustomer } from "@/src/modules/customer-management/application/use-cases/delete-customer.use-case";
 import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
@@ -32,6 +38,9 @@ function memoryCustomers(): CustomerRepository {
     async saveProfile(profile) {
       profiles.set(profile.id, profile);
       return profile;
+    },
+    async deleteProfile(id) {
+      return profiles.delete(id);
     },
   };
 }
@@ -99,5 +108,24 @@ describe("customer profiles", () => {
     expect(await customers.getProfile("dana")).toMatchObject({
       displayName: "Dana",
     });
+  });
+
+  it("lets only an administrator remove an unused customer", async () => {
+    const customers = memoryCustomers();
+    await customers.saveProfile(namedProfile("temp", "Temp", "050-2222222"));
+    await expect(
+      deleteCustomer(customers, { customerInUse: async () => false })(dana, "temp"),
+    ).rejects.toBeInstanceOf(Forbidden);
+    await expect(
+      deleteCustomer(customers, { customerInUse: async () => true })(admin, "dana"),
+    ).rejects.toBeInstanceOf(ChangeRejected);
+    expect(await customers.getProfile("dana")).toMatchObject({ id: "dana" });
+    expect(
+      await deleteCustomer(customers, { customerInUse: async () => false })(
+        admin,
+        "temp",
+      ),
+    ).toMatchObject({ id: "temp", displayName: "Temp" });
+    expect(await customers.getProfile("temp")).toBeNull();
   });
 });

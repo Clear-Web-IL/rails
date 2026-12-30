@@ -3,7 +3,8 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ApiError } from "@/frontend/lib/api";
+import { feedbackMessage } from "@/frontend/lib/errors";
+import { Status } from "@/frontend/components/feedback/Status";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
 import { registerAccount } from "../api/auth.api";
@@ -21,6 +22,10 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (password.length < 8 || password.length > 128) {
+      setError(t("errorInvalidPassword"));
+      return;
+    }
     setPending(true);
     setError("");
     try {
@@ -32,11 +37,7 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
       await signIn(created.token);
       router.replace(afterRegister);
     } catch (caught) {
-      setError(
-        caught instanceof ApiError && caught.status === 409
-          ? t("accountExists")
-          : t("registerFailed"),
-      );
+      setError(feedbackMessage(caught, t, "registerFailed"));
     } finally {
       setPending(false);
     }
@@ -73,6 +74,8 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "register-error" : undefined}
           />
         </label>
         <button
@@ -87,9 +90,9 @@ export function RegisterView({ afterRegister }: { afterRegister: string }) {
         <Link href="/sign-in">{t("signIn")}</Link>
       </p>
       {error ? (
-        <p className="error" data-testid="register-error">
-          {error}
-        </p>
+        <Status kind="error" testId="register-error">
+          <span id="register-error">{error}</span>
+        </Status>
       ) : null}
     </section>
   );

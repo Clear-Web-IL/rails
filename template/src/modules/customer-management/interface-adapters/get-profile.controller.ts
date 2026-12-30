@@ -12,6 +12,6 @@ export const getOwnProfileController =
 export const getProfileController =
   (get: GetProfile) => async (principal: Principal, id: unknown) => {
     const parsed = z.string().min(1).safeParse(id);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_customer_query");
     return get(principal, parsed.data);
   };

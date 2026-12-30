@@ -11,6 +11,13 @@ import { listWorkers } from "@/src/modules/worker-management/application/use-cas
 import { replaceWorkerHours } from "@/src/modules/worker-management/application/use-cases/replace-worker-hours.use-case";
 import { updateWorker } from "@/src/modules/worker-management/application/use-cases/update-worker.use-case";
 import { updateService } from "@/src/modules/service-management/application/use-cases/update-service.use-case";
+import { createService } from "@/src/modules/service-management/application/use-cases/create-service.use-case";
+import { deleteService } from "@/src/modules/service-management/application/use-cases/delete-service.use-case";
+import { createWorker } from "@/src/modules/worker-management/application/use-cases/create-worker.use-case";
+import { deleteWorker } from "@/src/modules/worker-management/application/use-cases/delete-worker.use-case";
+import { appointmentCatalogUsage } from "@/src/composition/catalog-usage";
+import { appointmentCustomerUsage } from "@/src/composition/customer-usage";
+import { removeCustomer } from "@/src/composition/remove-customer";
 import { identifyCaller } from "@/src/modules/authentication/application/use-cases/identify-caller.use-case";
 import { registerAccount } from "@/src/modules/authentication/application/use-cases/register-account.use-case";
 import { signInWithPassword } from "@/src/modules/authentication/application/use-cases/sign-in.use-case";
@@ -42,12 +49,14 @@ import { createStaffAccount } from "@/src/composition/create-staff-account";
 import { getOwnProfile, getProfile } from "@/src/modules/customer-management/application/use-cases/get-profile.use-case";
 import { listProfiles } from "@/src/modules/customer-management/application/use-cases/list-profiles.use-case";
 import { updateProfile } from "@/src/modules/customer-management/application/use-cases/update-profile.use-case";
+import { deleteCustomer } from "@/src/modules/customer-management/application/use-cases/delete-customer.use-case";
 import {
   getOwnProfileController,
   getProfileController,
 } from "@/src/modules/customer-management/interface-adapters/get-profile.controller";
 import { listProfilesController } from "@/src/modules/customer-management/interface-adapters/list-profiles.controller";
 import { updateProfileController } from "@/src/modules/customer-management/interface-adapters/update-profile.controller";
+import { deleteCustomerController } from "@/src/modules/customer-management/interface-adapters/delete-customer.controller";
 import { bookAppointmentController } from "@/src/modules/appointment-management/interface-adapters/book-appointment.controller";
 import { cancelAppointmentController } from "@/src/modules/appointment-management/interface-adapters/cancel-appointment.controller";
 import { getAppointmentController } from "@/src/modules/appointment-management/interface-adapters/get-appointment.controller";
@@ -60,6 +69,10 @@ import { listWorkersController } from "@/src/modules/worker-management/interface
 import { replaceWorkerHoursController } from "@/src/modules/worker-management/interface-adapters/replace-worker-hours.controller";
 import { updateWorkerController } from "@/src/modules/worker-management/interface-adapters/update-worker.controller";
 import { updateServiceController } from "@/src/modules/service-management/interface-adapters/update-service.controller";
+import { createServiceController } from "@/src/modules/service-management/interface-adapters/create-service.controller";
+import { deleteServiceController } from "@/src/modules/service-management/interface-adapters/delete-service.controller";
+import { createWorkerController } from "@/src/modules/worker-management/interface-adapters/create-worker.controller";
+import { deleteWorkerController } from "@/src/modules/worker-management/interface-adapters/delete-worker.controller";
 import { identifyPrincipal } from "@/src/composition/identify";
 import { updateSettings } from "@/src/composition/update-settings";
 import type { Registry } from "@/src/composition/types";
@@ -159,14 +172,33 @@ export function appointmentsModule(
       ["workers", "config"],
     );
   module
+    .bind("catalogUsage")
+    .toHigherOrderFunction(appointmentCatalogUsage, ["repository"]);
+  module
+    .bind("createService")
+    .toHigherOrderFunction(createService, ["services"]);
+  module
     .bind("updateService")
     .toHigherOrderFunction(updateService, ["services"]);
+  module
+    .bind("deleteService")
+    .toHigherOrderFunction(deleteService, ["services", "catalogUsage"]);
+  module
+    .bind("createWorker")
+    .toHigherOrderFunction(createWorker, ["workers"]);
   module
     .bind("replaceWorkerHours")
     .toHigherOrderFunction(replaceWorkerHours, ["workers"]);
   module
     .bind("updateWorker")
     .toHigherOrderFunction(updateWorker, ["workers"]);
+  module
+    .bind("deleteWorker")
+    .toHigherOrderFunction(deleteWorker, [
+      "workers",
+      "assignments",
+      "catalogUsage",
+    ]);
   module
     .bind("identifyIdentity")
     .toHigherOrderFunction(identifyCaller, ["identity"]);
@@ -204,14 +236,26 @@ export function appointmentsModule(
     .bind("listWorkersController")
     .toHigherOrderFunction(listWorkersController, ["listWorkers"]);
   module
+    .bind("createServiceController")
+    .toHigherOrderFunction(createServiceController, ["createService"]);
+  module
     .bind("updateServiceController")
     .toHigherOrderFunction(updateServiceController, ["updateService"]);
+  module
+    .bind("deleteServiceController")
+    .toHigherOrderFunction(deleteServiceController, ["deleteService"]);
+  module
+    .bind("createWorkerController")
+    .toHigherOrderFunction(createWorkerController, ["createWorker"]);
   module
     .bind("replaceWorkerHoursController")
     .toHigherOrderFunction(replaceWorkerHoursController, ["replaceWorkerHours"]);
   module
     .bind("updateWorkerController")
     .toHigherOrderFunction(updateWorkerController, ["updateWorker"]);
+  module
+    .bind("deleteWorkerController")
+    .toHigherOrderFunction(deleteWorkerController, ["deleteWorker"]);
   module
     .bind("getOwnProfile")
     .toHigherOrderFunction(getOwnProfile, ["customers"]);
@@ -234,6 +278,18 @@ export function appointmentsModule(
   module
     .bind("updateProfileController")
     .toHigherOrderFunction(updateProfileController, ["updateProfile"]);
+  module
+    .bind("customerUsage")
+    .toHigherOrderFunction(appointmentCustomerUsage, ["repository"]);
+  module
+    .bind("deleteCustomer")
+    .toHigherOrderFunction(deleteCustomer, ["customers", "customerUsage"]);
+  module
+    .bind("removeCustomer")
+    .toHigherOrderFunction(removeCustomer, ["deleteCustomer", "identity"]);
+  module
+    .bind("deleteCustomerController")
+    .toHigherOrderFunction(deleteCustomerController, ["removeCustomer"]);
   module
     .bind("identifyController")
     .toHigherOrderFunction(

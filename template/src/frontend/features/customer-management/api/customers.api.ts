@@ -28,3 +28,7 @@ export async function updateCustomer(
     body: JSON.stringify(body),
   });
 }
+
+export async function deleteCustomer(id: string) {
+  return api<Profile>("/api/customers/" + id, { method: "DELETE" });
+}

@@ -13,12 +13,18 @@ const input = z
       })
       .optional(),
     durationMinutes: z.number().int().positive().optional(),
+    price: z.number().optional(),
+    image: z.string().optional(),
+    description: z.string().optional(),
   })
   .refine(
     (value) =>
       value.name !== undefined ||
       value.names !== undefined ||
-      value.durationMinutes !== undefined,
+      value.durationMinutes !== undefined ||
+      value.price !== undefined ||
+      value.image !== undefined ||
+      value.description !== undefined,
   );
 
 export const updateServiceController =
@@ -26,6 +32,7 @@ export const updateServiceController =
   async (principal: Principal, id: unknown, body: unknown) => {
     const parsedId = z.string().min(1).safeParse(id);
     const parsed = input.safeParse(body);
-    if (!parsedId.success || !parsed.success) throw new InvalidBooking();
+    if (!parsedId.success || !parsed.success)
+      throw new InvalidBooking("invalid_service_update");
     return update(principal, parsedId.data, parsed.data);
   };

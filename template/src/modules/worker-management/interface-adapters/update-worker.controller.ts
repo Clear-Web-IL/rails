@@ -12,14 +12,25 @@ const input = z
         he: z.string().optional(),
       })
       .optional(),
+    phone: z.string().optional(),
+    image: z.string().optional(),
+    bio: z.string().optional(),
   })
-  .refine((value) => value.name !== undefined || value.names !== undefined);
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.names !== undefined ||
+      value.phone !== undefined ||
+      value.image !== undefined ||
+      value.bio !== undefined,
+  );
 
 export const updateWorkerController =
   (update: UpdateWorker) =>
   async (principal: Principal, id: unknown, body: unknown) => {
     const parsedId = z.string().min(1).safeParse(id);
     const parsed = input.safeParse(body);
-    if (!parsedId.success || !parsed.success) throw new InvalidBooking();
+    if (!parsedId.success || !parsed.success)
+      throw new InvalidBooking("invalid_worker_update");
     return update(principal, parsedId.data, parsed.data);
   };

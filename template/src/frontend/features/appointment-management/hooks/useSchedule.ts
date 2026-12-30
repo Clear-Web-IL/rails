@@ -74,13 +74,13 @@ export function useSchedule() {
     return staff.workers;
   };
 
-  const loadSchedule = async (id: string, day: string) => {
+  const loadSchedule = async (id: string, day: string, keepLocal = false) => {
     const requestId = ++scheduleRequest.current;
     setLoading(true);
-    setError("");
+    if (!keepLocal) setError("");
     try {
       const result = await fetchSchedule(id, day);
-      if (requestId !== scheduleRequest.current) return;
+      if (requestId !== scheduleRequest.current) return true;
       setAppointments(result.appointments);
       setMoving((current) => {
         if (!current) return current;
@@ -98,15 +98,19 @@ export function useSchedule() {
         }
         return next;
       });
+      return true;
     } catch (caught) {
-      if (requestId !== scheduleRequest.current) return;
-      setAppointments([]);
-      clearMove();
-      setError(
-        caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
-          : t("scheduleFailed"),
-      );
+      if (requestId !== scheduleRequest.current) return false;
+      if (!keepLocal) {
+        setAppointments([]);
+        clearMove();
+        setError(
+          caught instanceof ApiError
+            ? localizeApiError(caught, t)
+            : t("scheduleFailed"),
+        );
+      }
+      return false;
     } finally {
       if (requestId === scheduleRequest.current) setLoading(false);
     }
@@ -168,12 +172,17 @@ export function useSchedule() {
     try {
       await cancelAppointment(id);
       if (moving?.id === id) clearMove();
+      setAppointments((current) =>
+        current.map((item) =>
+          item.id === id ? { ...item, status: "cancelled" } : item,
+        ),
+      );
       setNotice(t("staffCancelledNotice"));
-      await loadSchedule(workerId, date);
+      if (!(await loadSchedule(workerId, date, true))) setError(t("refreshFailed"));
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("cancelFailed"),
       );
     } finally {
@@ -204,7 +213,7 @@ export function useSchedule() {
       setSlots([]);
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("timesFailed"),
       );
     }
@@ -232,14 +241,17 @@ export function useSchedule() {
     setError("");
     setNotice("");
     try {
-      await moveAppointment(targetId, moveStart);
+      const moved = await moveAppointment(targetId, moveStart);
+      setAppointments((current) =>
+        current.map((item) => (item.id === moved.id ? moved : item)),
+      );
       setNotice(t("staffMovedNotice"));
       clearMove();
-      await loadSchedule(workerId, date);
+      if (!(await loadSchedule(workerId, date, true))) setError(t("refreshFailed"));
     } catch (caught) {
       setError(
         caught instanceof ApiError
-          ? localizeApiError(caught.message, t)
+          ? localizeApiError(caught, t)
           : t("moveFailed"),
       );
     } finally {

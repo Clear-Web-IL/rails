@@ -84,17 +84,17 @@ it("rejects unknown selections and out-of-hours intervals without HTTP", async (
   const book = bookAppointment(appointments({ reserve }), catalog());
   await expect(
     book(dana, { start, serviceId: "missing", workerId: "noa" }),
-  ).rejects.toThrow(InvalidBooking);
+  ).rejects.toMatchObject({ code: "missing_catalog" });
   await expect(
     book(dana, { start, serviceId: "cut", workerId: "missing" }),
-  ).rejects.toThrow(InvalidBooking);
+  ).rejects.toMatchObject({ code: "missing_catalog" });
   await expect(
     book(dana, {
       start: Date.parse("2027-01-05T06:00:00Z"),
       serviceId: "cut",
       workerId: "noa",
     }),
-  ).rejects.toThrow(InvalidBooking);
+  ).rejects.toMatchObject({ code: "outside_hours" });
   expect(reserve).not.toHaveBeenCalled();
 });
 

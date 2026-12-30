@@ -7,6 +7,8 @@
     "assets": [],
     "files": [
       "src/frontend/features/worker-management/api/workers.api.ts",
+      "src/frontend/features/worker-management/components/WorkerProfile.tsx",
+      "src/frontend/features/worker-management/components/WorkerProfileFields.tsx",
       "src/frontend/features/worker-management/public.ts",
       "src/frontend/features/worker-management/types/worker.ts",
       "src/frontend/features/worker-management/views/WorkerAdminSection.tsx"

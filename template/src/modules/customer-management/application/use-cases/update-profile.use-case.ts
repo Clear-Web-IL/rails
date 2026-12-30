@@ -19,7 +19,7 @@ export const updateProfile =
       throw new Forbidden();
     }
     if (update.displayName === undefined && update.phone === undefined) {
-      throw new InvalidBooking();
+      throw new InvalidBooking("invalid_customer_profile");
     }
     const current = await customers.getProfile(id);
     if (!current) throw new UnknownCustomer();
@@ -31,7 +31,8 @@ export const updateProfile =
         update.phone ?? current.phone,
       );
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_customer_profile");
       throw error;
     }
     return customers.saveProfile(next);

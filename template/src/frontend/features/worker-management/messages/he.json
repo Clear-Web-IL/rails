@@ -1,9 +1,21 @@
 {
   "hoursUpdated": "שעות העבודה עודכנו. הזמנות קיימות נשארות בלוח גם אם הן מחוץ לשעות החדשות.",
   "hoursSaveFailed": "לא ניתן לעדכן את שעות העבודה.",
-  "workerUpdated": "שמות העובד עודכנו.",
-  "workerSaveFailed": "לא ניתן לעדכן את שמות העובד.",
+  "workerUpdated": "העובד עודכן.",
+  "workerSaveFailed": "לא ניתן לעדכן את העובד.",
+  "bio": "תיאור",
+  "profileImage": "תמונת פרופיל",
+  "profileImageUrl": "כתובת תמונה",
+  "profileImageFile": "העלאת תמונה",
+  "profileImageTooLarge": "יש להשתמש בתמונה קטנה מ־200 ק״ב.",
   "saveWorker": "שמירת עובד",
   "hoursSuffix": "שעות",
-  "saveHours": "שמירת שעות"
+  "saveHours": "שמירת שעות",
+  "addWorker": "הוספת עובד",
+  "addWorkerTitle": "עובד חדש",
+  "workerCreated": "העובד נוסף. הגדירו שעות שבועיות בלשונית הזו.",
+  "removeWorker": "הסרת עובד",
+  "confirmRemoveWorker": "להסיר את העובד? תורים קיימים משאירים אותו בקטלוג.",
+  "workerRemoved": "העובד הוסר.",
+  "workerRemoveFailed": "לא ניתן להסיר את העובד."
 }

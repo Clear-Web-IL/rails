@@ -16,7 +16,8 @@ export const replaceWorkerHours =
     try {
       weeklyHours(hours);
     } catch (error) {
-      if (error instanceof RangeError) throw new InvalidBooking();
+      if (error instanceof RangeError)
+        throw new InvalidBooking("invalid_working_hours");
       throw error;
     }
     const updated = await workers.replaceWorkerHours(id, hours);

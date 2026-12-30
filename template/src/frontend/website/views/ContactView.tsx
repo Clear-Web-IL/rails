@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { site } from "@/frontend/website/content/site";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { Field, Status, TextInput } from "@/frontend/components/ui";
-import { ApiError } from "@/frontend/lib/api";
+import { feedbackMessage } from "@/frontend/lib/errors";
 import { fetchContactConfig, submitContact } from "../api/contact.api";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,21 +39,21 @@ export function ContactView() {
     setError("");
     setPending(true);
     try {
-      await submitContact({
+      const result = await submitContact({
         name: name.trim(),
         email: email.trim(),
         message: message.trim(),
       });
+      if (!result.delivered) {
+        setError(t("contactFailed"));
+        return;
+      }
       setSent(true);
       setName("");
       setEmail("");
       setMessage("");
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 429) {
-        setError(t("contactRateLimited"));
-      } else {
-        setError(t("contactFailed"));
-      }
+      setError(feedbackMessage(caught, t, "contactFailed"));
     } finally {
       setPending(false);
     }
@@ -90,6 +90,8 @@ export function ContactView() {
               autoComplete="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "contact-error" : undefined}
             />
           </Field>
           <Field label={t("contactEmail")}>
@@ -100,6 +102,8 @@ export function ContactView() {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "contact-error" : undefined}
             />
           </Field>
           <Field label={t("contactMessage")}>
@@ -108,6 +112,8 @@ export function ContactView() {
               name="message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "contact-error" : undefined}
             />
           </Field>
           <button data-testid="contact-submit" disabled={pending} type="submit">
@@ -115,7 +121,7 @@ export function ContactView() {
           </button>
           {error ? (
             <Status kind="error" testId="contact-error">
-              {error}
+              <span id="contact-error">{error}</span>
             </Status>
           ) : null}
           {sent ? (

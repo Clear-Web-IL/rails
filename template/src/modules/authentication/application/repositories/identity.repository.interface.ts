@@ -52,6 +52,7 @@ export interface IdentityRepository {
   createSession(identityId: string, expiresAt: number): Promise<string>;
   deleteSession(token: string): Promise<void>;
   deleteSessionsFor(identityId: string): Promise<void>;
+  deleteAccount(id: string): Promise<boolean>;
   createRecovery(identityId: string, expiresAt: number): Promise<string>;
   consumeRecovery(token: string, now: number): Promise<string | null>;
   updatePassword(id: string, password: string): Promise<void>;

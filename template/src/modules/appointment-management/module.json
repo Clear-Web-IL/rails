@@ -55,6 +55,7 @@
       "src/frontend/features/appointment-management/api/appointments.api.ts",
       "src/frontend/features/appointment-management/components/AppointmentCard.tsx",
       "src/frontend/features/appointment-management/components/AvailabilityCalendar.tsx",
+      "src/frontend/features/appointment-management/components/CustomerHistory.tsx",
       "src/frontend/features/appointment-management/components/BookingForm.tsx",
       "src/frontend/features/appointment-management/components/MovePanel.tsx",
       "src/frontend/features/appointment-management/components/ScheduleFilters.tsx",

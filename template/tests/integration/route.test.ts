@@ -5,17 +5,18 @@ import { PATCH } from "../../app/api/appointments/[id]/route";
 import { POST } from "../../app/api/appointments/route";
 import { compose, setClock } from "@/src/composition/container";
 import { dana } from "../fakes";
+import { sessionToken } from "../session";
 
-const headers = {
-  Authorization: "Bearer local-dana",
+const headers = async () => ({
+  Authorization: "Bearer " + (await sessionToken("dana")),
   "Content-Type": "application/json",
-};
-const post = (body: string) =>
+});
+const post = async (body: string) =>
   POST(
     new Request("http://localhost/api/appointments", {
       method: "POST",
       body,
-      headers,
+      headers: await headers(),
     }),
   );
 const book = (
@@ -36,7 +37,9 @@ it("rejects bad inputs before reserving and compares instants across offsets", a
     '{"start":"2027-01-05T10:00:00","workerId":"noa","serviceId":"cut"}',
     '{"start":"2027-01-05T10:00:00Z"}',
   ]) {
-    expect((await post(body)).status).toBe(400);
+    const rejected = await post(body);
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toMatchObject({ code: "invalid_booking" });
   }
   expect((await book(start, "missing")).status).toBe(400);
   expect((await book("2027-01-05T06:00:00Z")).status).toBe(400);
@@ -142,7 +145,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   const appointment = await created.json();
 
   const cancelled = await cancel(
-    new Request("http://localhost/cancel", { headers }),
+    new Request("http://localhost/cancel", { headers: await headers() }),
     {
       params: Promise.resolve({ id: appointment.id }),
     },
@@ -155,7 +158,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   expect((await book(startAt)).status).toBe(201);
 
   const again = await cancel(
-    new Request("http://localhost/cancel", { headers }),
+    new Request("http://localhost/cancel", { headers: await headers() }),
     {
       params: Promise.resolve({ id: appointment.id }),
     },
@@ -163,7 +166,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   expect(again.status).toBe(409);
 
   const unknown = await cancel(
-    new Request("http://localhost/cancel", { headers }),
+    new Request("http://localhost/cancel", { headers: await headers() }),
     {
       params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000" }),
     },
@@ -174,7 +177,7 @@ it("cancels at the exact cutoff, frees the slot and rejects late or repeated cha
   const late = await lateBooking.json();
   setClock(() => Date.parse("2027-01-07T11:00:00Z") + 1);
   const rejected = await cancel(
-    new Request("http://localhost/cancel", { headers }),
+    new Request("http://localhost/cancel", { headers: await headers() }),
     {
       params: Promise.resolve({ id: late.id }),
     },
@@ -193,7 +196,7 @@ it("reschedules onto a free adjacent slot and keeps the original slot on conflic
   const moved = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-08T10:30:00Z" }),
     }),
     { params: Promise.resolve({ id: first.id }) },
@@ -207,7 +210,7 @@ it("reschedules onto a free adjacent slot and keeps the original slot on conflic
   const conflict = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-08T11:00:00Z" }),
     }),
     { params: Promise.resolve({ id: first.id }) },
@@ -235,7 +238,7 @@ it("moves an appointment onto the slots it previously blocked", async () => {
     new Request(
       "http://localhost/api/availability?serviceId=cut&workerId=noa&date=2027-01-13&excludeAppointmentId=" +
         appointment.id,
-      { headers },
+      { headers: await headers() },
     ),
   );
   const openedStarts = (
@@ -247,7 +250,7 @@ it("moves an appointment onto the slots it previously blocked", async () => {
   const moved = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-13T09:45:00.000Z" }),
     }),
     { params: Promise.resolve({ id: appointment.id }) },
@@ -258,7 +261,7 @@ it("moves an appointment onto the slots it previously blocked", async () => {
   const overlap = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-13T11:00:00.000Z" }),
     }),
     { params: Promise.resolve({ id: appointment.id }) },
@@ -273,7 +276,10 @@ it("rejects past booking and rescheduling and hides elapsed availability", async
 
   const past = await book(pastStart);
   expect(past.status).toBe(400);
-  expect(await past.json()).toEqual({ error: "That time has already passed." });
+  expect(await past.json()).toEqual({
+    error: "That time has already passed.",
+    code: "past_start",
+  });
 
   const slots = await availability(
     "serviceId=cut&workerId=noa&date=2027-01-05",
@@ -301,13 +307,16 @@ it("rejects past booking and rescheduling and hides elapsed availability", async
   const moved = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-05T09:00:00Z" }),
     }),
     { params: Promise.resolve({ id: appointment.id }) },
   );
   expect(moved.status).toBe(400);
-  expect(await moved.json()).toEqual({ error: "That time has already passed." });
+  expect(await moved.json()).toEqual({
+    error: "That time has already passed.",
+    code: "past_start",
+  });
   const stored = await book(laterStart);
   expect(stored.status).toBe(409);
 });
@@ -317,7 +326,7 @@ it("rejects rescheduling a cancelled appointment", async () => {
   setClock(() => Date.parse(startAt) - 3 * 60 * 60_000);
   const created = await (await book(startAt)).json();
   const cancelled = await cancel(
-    new Request("http://localhost/cancel", { headers }),
+    new Request("http://localhost/cancel", { headers: await headers() }),
     { params: Promise.resolve({ id: created.id }) },
   );
   expect(cancelled.status).toBe(200);
@@ -325,7 +334,7 @@ it("rejects rescheduling a cancelled appointment", async () => {
   const moved = await PATCH(
     new Request("http://localhost/appointments", {
       method: "PATCH",
-      headers,
+      headers: await headers(),
       body: JSON.stringify({ start: "2027-01-09T10:30:00Z" }),
     }),
     { params: Promise.resolve({ id: created.id }) },

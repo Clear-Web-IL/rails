@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "@/src/core/database";
 import type {
+  WorkerCreate,
   WorkerRepository,
   WorkerUpdate,
 } from "@/src/modules/worker-management/application/repositories/worker.repository.interface";
@@ -43,7 +44,33 @@ export class PostgresWorkers implements WorkerRepository {
         endMinute: entry.endMinute,
       })),
       { en: row.name, he: row.nameHe ?? "" },
+      {
+        phone: row.phone ?? "",
+        image: row.image ?? "",
+        bio: row.bio ?? "",
+      },
     );
+  }
+
+  async createWorker(worker: WorkerCreate) {
+    const created = namedWorker(
+      worker.id,
+      worker.names.en,
+      [],
+      worker.names,
+      worker,
+    );
+    await this.database.db.insert(workers).values({
+      id: created.id,
+      name: created.name,
+      nameHe: created.names.he,
+      phone: created.phone,
+      image: created.image,
+      bio: created.bio,
+    });
+    const saved = await this.getWorker(created.id);
+    if (!saved) throw new Error("Worker was not stored");
+    return saved;
   }
 
   async updateWorker(id: string, update: WorkerUpdate) {
@@ -55,6 +82,9 @@ export class PostgresWorkers implements WorkerRepository {
       .set({
         name: updated.name,
         nameHe: updated.names.he,
+        phone: updated.phone,
+        image: updated.image,
+        bio: updated.bio,
       })
       .where(eq(workers.id, id));
     return this.getWorker(id);
@@ -63,7 +93,13 @@ export class PostgresWorkers implements WorkerRepository {
   async replaceWorkerHours(id: string, hours: readonly Hours[]) {
     const current = await this.getWorker(id);
     if (!current) return null;
-    const updated = namedWorker(current.id, current.name, hours, current.names);
+    const updated = namedWorker(
+      current.id,
+      current.name,
+      hours,
+      current.names,
+      current,
+    );
     await this.database.db.transaction(async (tx) => {
       await tx.delete(workerHours).where(eq(workerHours.workerId, id));
       if (updated.hours.length === 0) return;
@@ -77,5 +113,15 @@ export class PostgresWorkers implements WorkerRepository {
       );
     });
     return this.getWorker(id);
+  }
+
+  async deleteWorker(id: string) {
+    const current = await this.getWorker(id);
+    if (!current) return false;
+    await this.database.db.transaction(async (tx) => {
+      await tx.delete(workerHours).where(eq(workerHours.workerId, id));
+      await tx.delete(workers).where(eq(workers.id, id));
+    });
+    return true;
   }
 }

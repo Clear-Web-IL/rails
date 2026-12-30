@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn, signOut } from "./helpers";
+import { futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 const slot = futureSlot({ weekday: 3, week: 5, localHour: 10 });
 const earlier = futureSlot({
@@ -18,7 +18,7 @@ test("offers adjacent reschedule slots that the appointment currently occupies",
 }) => {
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -27,7 +27,7 @@ test("offers adjacent reschedule slots that the appointment currently occupies",
   const appointment = await created.json();
 
   try {
-    await signIn(page, "local-dana");
+    await signIn(page, "dana");
     await page.goto("/appointments");
     await page.getByTestId("reschedule-" + appointment.id).click();
     await expect(
@@ -44,7 +44,7 @@ test("offers adjacent reschedule slots that the appointment currently occupies",
     ).toContainText(earlier.localStart);
 
     await signOut(page);
-    await signIn(page, "local-noa");
+    await signIn(page, "noa");
     await page.getByTestId("schedule-date").fill(slot.date);
     await page.getByTestId("staff-move-" + appointment.id).click();
     await expect(page.getByTestId("staff-slot-" + slot.start)).toBeVisible();
@@ -57,7 +57,7 @@ test("offers adjacent reschedule slots that the appointment currently occupies",
     ).toContainText(later.localStart);
   } finally {
     await page.request.post("/api/appointments/" + appointment.id + "/cancel", {
-      headers: { Authorization: "Bearer local-dana" },
+      headers: { Authorization: "Bearer " + (await sessionToken(page, "dana")) + "" },
     });
   }
 });

@@ -8,4 +8,5 @@ export {
 export type {
   CustomerRepository,
   CustomerUpdate,
+  CustomerUsage,
 } from "@/src/modules/customer-management/application/repositories/customer.repository.interface";

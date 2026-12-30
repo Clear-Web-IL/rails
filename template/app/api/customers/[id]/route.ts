@@ -18,6 +18,25 @@ export async function GET(
   }
 }
 
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  try {
+    const principal = await getInjection("identifyController")(
+      bearerToken(request),
+    );
+    const profile = await getInjection("deleteCustomerController")(
+      principal,
+      id,
+    );
+    return Response.json(profile);
+  } catch (error) {
+    return errorResponse(error, "Invalid customer", "Customer in use");
+  }
+}
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },

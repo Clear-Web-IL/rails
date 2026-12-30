@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Tabs } from "@/frontend/components/ui";
 import { useLocale } from "@/frontend/providers/LocaleProvider";
 import { useSession } from "@/frontend/providers/SessionProvider";
 import {
@@ -24,8 +25,8 @@ export function AdminView() {
   const [denied, setDenied] = useState(false);
   const [settings, setSettings] = useState<CapabilitySettings | null>(null);
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (initial = false) => {
+    if (initial) setLoading(true);
     try {
       const catalog = await fetchServices();
       const staff = await fetchWorkers();
@@ -50,7 +51,7 @@ export function AdminView() {
       setLoading(false);
       return;
     }
-    void load();
+    void load(true);
   }, [principal]);
 
   if (!principal) return <p className="muted">{t("signInToSettings")}</p>;
@@ -77,44 +78,80 @@ export function AdminView() {
           {notice}
         </p>
       ) : null}
-      {settings ? (
-        <CapabilitySettingsSection
-          settings={settings}
-          onSaved={(next) => {
-            setSettings(next);
-            setNotice(t("capabilitiesUpdated"));
-            setError("");
-            void load();
-          }}
-          onError={(message) => {
-            setError(message);
-            setNotice("");
-          }}
-        />
-      ) : null}
-      <ServiceAdminSection
-        services={services}
-        onSaved={() => {
-          setNotice(t("serviceUpdated"));
-          setError("");
-          void load();
-        }}
-        onError={(message) => {
-          setError(message);
-          setNotice("");
-        }}
-      />
-      <WorkerAdminSection
-        workers={workers}
-        onSaved={(kind) => {
-          setNotice(kind === "hours" ? t("hoursUpdated") : t("workerUpdated"));
-          setError("");
-          void load();
-        }}
-        onError={(message) => {
-          setError(message);
-          setNotice("");
-        }}
+      <Tabs
+        label={t("settingsTitle")}
+        defaultTab="capabilities"
+        tabs={[
+          {
+            id: "capabilities",
+            label: t("capabilities"),
+            panel: settings ? (
+              <CapabilitySettingsSection
+                settings={settings}
+                onSaved={(next) => {
+                  setSettings(next);
+                  setNotice(t("capabilitiesUpdated"));
+                  setError("");
+                  void load();
+                }}
+                onError={(message) => {
+                  setError(message);
+                  setNotice("");
+                }}
+              />
+            ) : null,
+          },
+          {
+            id: "services",
+            label: t("services"),
+            panel: (
+              <ServiceAdminSection
+                services={services}
+                onSaved={(kind) => {
+                  setNotice(
+                    kind === "created"
+                      ? t("serviceCreated")
+                      : kind === "removed"
+                        ? t("serviceRemoved")
+                        : t("serviceUpdated"),
+                  );
+                  setError("");
+                  void load();
+                }}
+                onError={(message) => {
+                  setError(message);
+                  setNotice("");
+                }}
+              />
+            ),
+          },
+          {
+            id: "workers",
+            label: t("workers"),
+            panel: (
+              <WorkerAdminSection
+                workers={workers}
+                onSaved={(kind) => {
+                  setNotice(
+                    kind === "hours"
+                      ? t("hoursUpdated")
+                      : kind === "created"
+                        ? t("workerCreated")
+                        : kind === "removed"
+                          ? t("workerRemoved")
+                          : t("workerUpdated"),
+                  );
+                  setError("");
+                  void load();
+                }}
+                onError={(message) => {
+                  setError(message);
+                  setNotice("");
+                }}
+              />
+            ),
+          },
+        ]}
       />
     </section>
   );

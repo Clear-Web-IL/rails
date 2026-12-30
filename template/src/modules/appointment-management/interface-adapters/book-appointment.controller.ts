@@ -33,9 +33,9 @@ function presentAppointment({
 export const bookAppointmentController =
   (book: BookAppointment) => async (principal: Principal, body: unknown) => {
     const parsed = input.safeParse(body);
-    if (!parsed.success) throw new InvalidBooking();
+    if (!parsed.success) throw new InvalidBooking("invalid_booking");
     const start = Date.parse(parsed.data.start);
-    if (!Number.isFinite(start)) throw new InvalidBooking();
+    if (!Number.isFinite(start)) throw new InvalidBooking("invalid_start");
     return presentAppointment(
       await book(principal, {
         start,

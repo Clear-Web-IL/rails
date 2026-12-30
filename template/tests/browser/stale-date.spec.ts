@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureSlot, signIn, signOut } from "./helpers";
+import { futureSlot, signIn, signOut, sessionToken } from "./helpers";
 
 const slot = futureSlot({ weekday: 5, week: 3 });
 
@@ -19,7 +19,7 @@ async function clearDate(page: import("@playwright/test").Page, testId: string) 
 test("clears booking slots when the date is cleared and ignores a late response", async ({
   page,
 }) => {
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -45,7 +45,7 @@ test("clears reschedule slots and the staff schedule when the date is cleared", 
 }) => {
   const created = await page.request.post("/api/appointments", {
     headers: {
-      Authorization: "Bearer local-dana",
+      Authorization: "Bearer " + (await sessionToken(page, "dana")) + "",
       "Content-Type": "application/json",
     },
     data: { start: slot.start, serviceId: "cut", workerId: "noa" },
@@ -53,7 +53,7 @@ test("clears reschedule slots and the staff schedule when the date is cleared", 
   expect(created.status()).toBe(201);
   const appointment = await created.json();
 
-  await signIn(page, "local-dana");
+  await signIn(page, "dana");
   await page.goto("/appointments");
   await page.getByTestId("reschedule-" + appointment.id).click();
   await expect(page.getByTestId("reschedule-slot-" + slot.start)).toBeVisible();
@@ -62,7 +62,7 @@ test("clears reschedule slots and the staff schedule when the date is cleared", 
   await expect(page.locator("[data-testid^='reschedule-slot-']")).toHaveCount(0);
 
   await signOut(page);
-  await signIn(page, "local-admin");
+  await signIn(page, "admin");
   await page.getByTestId("schedule-date").fill(slot.date);
   await expect(page.getByTestId("schedule-row-" + appointment.id)).toBeVisible();
   await page.getByTestId("staff-move-" + appointment.id).click();

@@ -11,6 +11,9 @@ it("returns the business time zone with the public service list", async () => {
         name: "Cut",
         names: { en: "Cut", he: "תספורת" },
         durationMinutes: 30,
+        price: 0,
+        image: "",
+        description: "",
       },
     ],
   });

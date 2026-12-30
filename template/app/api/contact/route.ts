@@ -12,5 +12,8 @@ export async function POST(request: Request) {
   if (result.status === 202) {
     return Response.json({ delivered: true }, { status: 202 });
   }
-  return Response.json({ error: result.error }, { status: result.status });
+  return Response.json(
+    { error: result.error, code: result.code },
+    { status: result.status },
+  );
 }

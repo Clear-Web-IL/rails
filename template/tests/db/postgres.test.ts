@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
@@ -23,6 +24,7 @@ import { PostgresAppointments } from "@/src/modules/appointment-management/infra
 import { PostgresIdentity } from "@/src/modules/authentication/infrastructure/postgres-identity.repository";
 import { PostgresServices } from "@/src/modules/service-management/infrastructure/postgres-service.repository";
 import { PostgresAssignments } from "@/src/modules/worker-management/infrastructure/postgres-assignment.repository";
+import { PostgresWorkers } from "@/src/modules/worker-management/infrastructure/postgres-worker.repository";
 import { assertBookingContract } from "../repository-contract";
 
 const url = process.env.DATABASE_URL;
@@ -48,22 +50,22 @@ function booking(
   };
 }
 
-const auth = {
-  Authorization: "Bearer local-dana",
+const auth = async () => ({
+  Authorization: "Bearer " + (await sessionToken("dana")),
   "Content-Type": "application/json",
-};
+});
 
-const post = (
+const post = async (
   startAt: string,
   workerId = "noa",
   serviceId = "cut",
-  token = "local-dana",
+  token?: string,
 ) =>
   POST(
     new Request("http://localhost/api/appointments", {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + token,
+        Authorization: "Bearer " + (token ?? (await sessionToken("dana"))),
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ start: startAt, workerId, serviceId }),
@@ -90,10 +92,11 @@ if (!url) {
 
   beforeEach(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30, price_cents = 0, image = '', description = '' where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45, price_cents = 0, image = '', description = '' where id = 'style'`;
     await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
     await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
+    await database.client`update workers set phone = '', image = '', bio = ''`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     setClock(() => Date.parse("2027-01-04T10:00:00Z"));
@@ -101,15 +104,52 @@ if (!url) {
 
   afterAll(async () => {
     await database.client`truncate appointments`;
-    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30 where id = 'cut'`;
-    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45 where id = 'style'`;
+    await database.client`update services set name = 'Cut', name_he = 'תספורת', duration_minutes = 30, price_cents = 0, image = '', description = '' where id = 'cut'`;
+    await database.client`update services set name = 'Cut and style', name_he = 'תספורת ועיצוב', duration_minutes = 45, price_cents = 0, image = '', description = '' where id = 'style'`;
     await database.client`update workers set name = 'Noa', name_he = 'נועה' where id = 'noa'`;
     await database.client`update workers set name = 'Omar', name_he = 'עומר' where id = 'omar'`;
+    await database.client`update workers set phone = '', image = '', bio = ''`;
     await database.client`delete from worker_hours`;
     await seedBarbershop(database.client);
     await closeApp();
     await other.close();
     await database.close();
+  });
+
+  it("persists worker phone, image and bio", async () => {
+    const workers = new PostgresWorkers(database);
+    await workers.updateWorker("noa", {
+      phone: "050-6666666",
+      image: "https://example.test/noa.png",
+      bio: "Senior barber.",
+    });
+    expect(await workers.getWorker("noa")).toMatchObject({
+      id: "noa",
+      phone: "050-6666666",
+      image: "https://example.test/noa.png",
+      bio: "Senior barber.",
+    });
+    await workers.updateWorker("noa", { phone: "", image: "", bio: "" });
+  });
+
+  it("persists service price, image and description", async () => {
+    const services = new PostgresServices(database);
+    await services.updateService("cut", {
+      price: 80,
+      image: "https://example.test/cut.png",
+      description: "Classic haircut.",
+    });
+    expect(await services.getService("cut")).toMatchObject({
+      id: "cut",
+      price: 80,
+      image: "https://example.test/cut.png",
+      description: "Classic haircut.",
+    });
+    await services.updateService("cut", {
+      price: 0,
+      image: "",
+      description: "",
+    });
   });
 
   it("connects, answers a ping and closes cleanly", async () => {
@@ -341,7 +381,7 @@ if (!url) {
     const appointment = await created.json();
     setClock(() => Date.parse("2027-01-05T08:00:00Z"));
     const cancelled = await cancel(
-      new Request("http://localhost/cancel", { headers: auth }),
+      new Request("http://localhost/cancel", { headers: await auth() }),
       {
         params: Promise.resolve({ id: appointment.id }),
       },
@@ -358,7 +398,7 @@ if (!url) {
     expect(
       (
         await cancel(
-          new Request("http://localhost/cancel", { headers: auth }),
+          new Request("http://localhost/cancel", { headers: await auth() }),
           {
             params: Promise.resolve({ id: late.id }),
           },
@@ -377,7 +417,7 @@ if (!url) {
     const moved = await PATCH(
       new Request("http://localhost/appointments", {
         method: "PATCH",
-        headers: auth,
+        headers: await auth(),
         body: JSON.stringify({ start: "2027-01-05T10:30:00Z" }),
       }),
       { params: Promise.resolve({ id: first.id }) },
@@ -386,7 +426,7 @@ if (!url) {
     const conflict = await PATCH(
       new Request("http://localhost/appointments", {
         method: "PATCH",
-        headers: auth,
+        headers: await auth(),
         body: JSON.stringify({ start: "2027-01-05T11:00:00Z" }),
       }),
       { params: Promise.resolve({ id: first.id }) },
@@ -435,11 +475,11 @@ if (!url) {
 
   it("resolves persisted identities and keeps ownerless rows staff-managed", async () => {
     const identity = new PostgresIdentity(database);
-    expect(await identity.findByToken("local-dana")).toMatchObject({
+    expect(await identity.findByToken(await sessionToken("dana"))).toMatchObject({
       id: "dana",
       role: "customer",
     });
-    expect(await identity.findByToken("local-noa")).toMatchObject({
+    expect(await identity.findByToken(await sessionToken("noa"))).toMatchObject({
       id: "noa-staff",
       role: "worker",
     });
@@ -461,7 +501,7 @@ if (!url) {
       (
         await getAppointment(
           new Request("http://localhost/api/appointments/" + ownerless!.id, {
-            headers: auth,
+            headers: await auth(),
           }),
           { params: Promise.resolve({ id: ownerless!.id }) },
         )
@@ -471,7 +511,7 @@ if (!url) {
       (
         await getAppointment(
           new Request("http://localhost/api/appointments/" + ownerless!.id, {
-            headers: { Authorization: "Bearer local-noa" },
+            headers: { Authorization: "Bearer " + (await sessionToken("noa")) + "" },
           }),
           { params: Promise.resolve({ id: ownerless!.id }) },
         )
@@ -484,7 +524,7 @@ if (!url) {
     const appointment = await created.json();
     expect(appointment.ownerId).toBe("dana");
     const listed = await listAppointments(
-      new Request("http://localhost/api/appointments", { headers: auth }),
+      new Request("http://localhost/api/appointments", { headers: await auth() }),
     );
     expect(
       ((await listed.json()).appointments as { id: string }[]).map(
@@ -495,7 +535,7 @@ if (!url) {
       (
         await getAppointment(
           new Request("http://localhost/api/appointments/" + appointment.id, {
-            headers: { Authorization: "Bearer local-yael" },
+            headers: { Authorization: "Bearer " + (await sessionToken("yael")) + "" },
           }),
           { params: Promise.resolve({ id: appointment.id }) },
         )
@@ -505,7 +545,7 @@ if (!url) {
       (
         await cancel(
           new Request("http://localhost/cancel", {
-            headers: { Authorization: "Bearer local-omar" },
+            headers: { Authorization: "Bearer " + (await sessionToken("omar")) + "" },
           }),
           { params: Promise.resolve({ id: appointment.id }) },
         )
@@ -519,7 +559,7 @@ if (!url) {
     const schedule = await listSchedule(
       new Request(
         "http://localhost/api/schedules/noa/appointments?from=2027-01-05&to=2027-01-05",
-        { headers: { Authorization: "Bearer local-noa" } },
+        { headers: { Authorization: "Bearer " + (await sessionToken("noa")) + "" } },
       ),
       { params: Promise.resolve({ workerId: "noa" }) },
     );
@@ -539,7 +579,7 @@ if (!url) {
         await updateService(
           new Request("http://localhost/api/services/cut", {
             method: "PATCH",
-            headers: { Authorization: "Bearer local-noa" },
+            headers: { Authorization: "Bearer " + (await sessionToken("noa")) + "" },
             body: JSON.stringify({ durationMinutes: 40 }),
           }),
           { params: Promise.resolve({ id: "cut" }) },
@@ -550,7 +590,7 @@ if (!url) {
       new Request("http://localhost/api/services/cut", {
         method: "PATCH",
         headers: {
-          Authorization: "Bearer local-admin",
+          Authorization: "Bearer " + (await sessionToken("admin")) + "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ name: "Haircut", durationMinutes: 40 }),
@@ -562,7 +602,7 @@ if (!url) {
       new Request("http://localhost/api/workers/noa/hours", {
         method: "PUT",
         headers: {
-          Authorization: "Bearer local-admin",
+          Authorization: "Bearer " + (await sessionToken("admin")) + "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -592,7 +632,7 @@ if (!url) {
       new Request("http://localhost/api/settings", {
         method: "PATCH",
         headers: {
-          Authorization: "Bearer local-admin",
+          Authorization: "Bearer " + (await sessionToken("admin")) + "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -616,7 +656,7 @@ if (!url) {
       new Request("http://localhost/api/settings", {
         method: "PATCH",
         headers: {
-          Authorization: "Bearer local-admin",
+          Authorization: "Bearer " + (await sessionToken("admin")) + "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

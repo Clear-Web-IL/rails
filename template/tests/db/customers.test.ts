@@ -1,3 +1,4 @@
+import { sessionToken } from "../session";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -57,7 +58,7 @@ if (!url) {
       new Request("http://localhost/api/customers/me", {
         method: "PATCH",
         headers: {
-          Authorization: "Bearer local-dana",
+          Authorization: "Bearer " + (await sessionToken("dana")) + "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ displayName: "Dana Stored" }),
@@ -67,13 +68,13 @@ if (!url) {
     await closeApp();
     const own = await getOwn(
       new Request("http://localhost/api/customers/me", {
-        headers: { Authorization: "Bearer local-dana" },
+        headers: { Authorization: "Bearer " + (await sessionToken("dana")) + "" },
       }),
     );
     expect(await own.json()).toMatchObject({ displayName: "Dana Stored" });
     const hidden = await getCustomer(
       new Request("http://localhost/api/customers/dana", {
-        headers: { Authorization: "Bearer local-yael" },
+        headers: { Authorization: "Bearer " + (await sessionToken("yael")) + "" },
       }),
       { params: Promise.resolve({ id: "dana" }) },
     );
