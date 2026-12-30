@@ -1,6 +1,6 @@
 # Application architecture
 
-This application follows the Clean Architecture layout from [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture). The product is appointment booking. This checkout has layers, Zod entities, dependency injection, boundary lint, a health slice, and a public catalog slice.
+This appointment booking application follows the Clean Architecture layout from [nikolovlazar/nextjs-clean-architecture](https://github.com/nikolovlazar/nextjs-clean-architecture). The exposed flows are health, public catalog, and the first customer booking flow.
 
 ## Layers
 
@@ -11,7 +11,7 @@ src/interface-adapters/      Controllers. Validate input, call use cases, presen
 src/application/             Use cases and interfaces for repositories and services.
 src/entities/                Zod models and domain errors.
 src/infrastructure/          Repository and service implementations.
-tests/                       Unit tests that mirror src/.
+tests/                       Unit tests and HTTP handler integration tests.
 ```
 
 Dependencies point inward:
@@ -37,11 +37,17 @@ Models live in `src/entities/models`. Each model exports a Zod schema and an inf
 
 `GET /api/health` resolves `IGetHealthController`. The controller calls `getHealthUseCase`. The use case reads `IClockService` and returns a `Health` model.
 
-The homepage reads health and catalog data at request time.
+The homepage reads health and catalog data at request time and lets customers choose a service, worker, date, and available time.
 
 `GET /api/services` resolves `IGetServicesController`. The use case lists services from `IServicesRepository` and returns the business time zone. `GET /api/workers` resolves `IGetWorkersController` and lists workers, including weekly hours. Both catalogs use in-memory repositories seeded with `cut`, `style`, `noa`, and `omar`. `IServicesRepository` supports list, get, create, update, and delete. `IWorkersRepository` supports the same writes plus `replaceHours`.
 
-In-memory repositories also exist for accounts, appointments, sessions, settings, and OTP challenges. `IAccountsRepository` looks up accounts by id, email, or phone. `IAppointmentsRepository` lists by worker or owner. `ISettingsRepository` stores the single settings record. `Principal`, `Cookie`, and `Health` have no repositories.
+`GET /api/availability` returns available start and end times in epoch milliseconds for a date in the business time zone. The UI displays those times in that same zone.
+
+`POST /api/auth/sign-in` sets an HTTP-only session cookie and returns only the caller principal. `POST /api/auth/sign-out` revokes the session and expires the cookie. Protected routes resolve the caller from the cookie; clients cannot choose the owner of a booking.
+
+`POST /api/appointments` books an open slot and returns `201`, or `409` if the slot is no longer available. `/booking/[id]` loads confirmation details from `GET /api/appointments/[id]`, which enforces the application's read permissions on every request.
+
+In-memory repositories also exist for accounts, appointments, sessions, settings, and OTP challenges. Next.js route bundles share the same repositories within a server process. `IAccountsRepository` looks up accounts by id, email, or phone. `IAppointmentsRepository` lists by worker or owner. `ISettingsRepository` stores the single settings record. `Principal`, `Cookie`, and `Health` have no repositories.
 
 ## Models
 
@@ -49,7 +55,7 @@ In-memory repositories also exist for accounts, appointments, sessions, settings
 
 ## Application layer
 
-Use cases cover catalog writes, settings, availability, booking, and auth. Booking and reschedule require an open worker slot. Availability is hidden while booking is disabled. Register and guest creation consume a matching OTP. Account use cases also read the caller account, list accounts for an administrator, update a profile, change a password, convert a guest, add an identifier, sign in with OTP, transfer guest appointments, and remove expired guests. Service ports include `IClockService`, `IPasswordHasher`, `IOtpService`, `IOtpDeliveryService`, and `IOtpConsumer`. Seeded catalog and account rows live in `src/infrastructure/seed`. The container binds those use cases and services. Controllers and routes still expose only health and catalog listing.
+Use cases cover catalog writes, settings, availability, booking, and auth. Booking and reschedule require an open worker slot. Availability is hidden while booking is disabled. Register and guest creation consume a matching OTP. Account use cases also read the caller account, list accounts for an administrator, update a profile, change a password, convert a guest, add an identifier, sign in with OTP, transfer guest appointments, and remove expired guests. Service ports include `IClockService`, `IPasswordHasher`, `IOtpService`, `IOtpDeliveryService`, and `IOtpConsumer`. Seeded catalog and non-login-capable worker accounts live in `src/infrastructure/seed`.
 
 `IUnitOfWork` commits related repository writes together. The in-memory implementation stages writes and rejects commits that read concurrently changed data. Booking creation retries transaction-version conflicts with a fresh check of the slot and owner. Cancellation and rescheduling don't retry stale operations. OTP actions consume the matching challenge in the same commit as the account, session, or appointment changes; rejected codes still count as attempts. Both guest-upgrade flows revoke the old guest sessions and issue a replacement in that commit.
 
@@ -57,4 +63,4 @@ OTP resends are serialized by normalized identifier and purpose. A failed send l
 
 ## Next booking work
 
-Add controllers and routes for the new use cases. Keep HTTP and storage out of entities and use cases.
+Add durable storage and customer account provisioning before taking real bookings. Guest booking still needs real OTP delivery and HTTP routes.

@@ -6,6 +6,11 @@ import { getAppointmentUseCase } from "@/src/application/use-cases/appointments/
 import { getAvailabilityUseCase } from "@/src/application/use-cases/appointments/get-availability.use-case";
 import { listAppointmentsUseCase } from "@/src/application/use-cases/appointments/list-appointments.use-case";
 import { rescheduleAppointmentUseCase } from "@/src/application/use-cases/appointments/reschedule-appointment.use-case";
+import {
+  createAppointmentController,
+  getAppointmentController,
+} from "@/src/interface-adapters/controllers/appointments/appointments.controller";
+import { getAvailabilityController } from "@/src/interface-adapters/controllers/appointments/get-availability.controller";
 import { transactional } from "@/di/transactional";
 import { DI_SYMBOLS } from "@/di/types";
 
@@ -62,6 +67,22 @@ export function createAppointmentsModule() {
       DI_SYMBOLS.IServicesRepository,
       DI_SYMBOLS.ISettingsRepository,
       DI_SYMBOLS.IClockService,
+    ]);
+
+  appointmentsModule
+    .bind(DI_SYMBOLS.IGetAvailabilityController)
+    .toHigherOrderFunction(getAvailabilityController, [
+      DI_SYMBOLS.IGetAvailabilityUseCase,
+    ]);
+  appointmentsModule
+    .bind(DI_SYMBOLS.ICreateAppointmentController)
+    .toHigherOrderFunction(createAppointmentController, [
+      DI_SYMBOLS.ICreateAppointmentUseCase,
+    ]);
+  appointmentsModule
+    .bind(DI_SYMBOLS.IGetAppointmentController)
+    .toHigherOrderFunction(getAppointmentController, [
+      DI_SYMBOLS.IGetAppointmentUseCase,
     ]);
 
   return appointmentsModule;

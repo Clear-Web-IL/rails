@@ -67,7 +67,22 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`, `GET /api/health`, `GET /api/services`, or `GET /api/workers`.
+Open `http://localhost:3000` to browse the catalog and see available times. Seeded workers cannot sign in, and customer account provisioning is not exposed yet.
+
+To try booking manually, stop any running dev server and start it with a local test password. In PowerShell:
+
+```powershell
+$env:RAILS_TEST_PASSWORD = '<choose a local test password>'
+npx next dev --hostname localhost
+```
+
+Sign in as `customer@example.test` with that password. The test account is only created when the password is set at development server startup. For automated coverage, run:
+
+```bash
+npm test -- tests/integration/booking-routes.test.ts
+```
+
+Bookings and sessions are stored in memory and disappear when the server restarts.
 
 ## Check
 

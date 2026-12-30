@@ -7,35 +7,63 @@ import { ServicesRepository } from "@/src/infrastructure/repositories/services.r
 import { SessionsRepository } from "@/src/infrastructure/repositories/sessions.repository";
 import { SettingsRepository } from "@/src/infrastructure/repositories/settings.repository";
 import { WorkersRepository } from "@/src/infrastructure/repositories/workers.repository";
-import { InMemoryUnitOfWork } from "@/src/infrastructure/services/in-memory-unit-of-work.service";
+import {
+  createInMemoryTransactionContext,
+  InMemoryUnitOfWork,
+} from "@/src/infrastructure/services/in-memory-unit-of-work.service";
 import { DI_SYMBOLS } from "@/di/types";
+
+function createInMemoryRepositories() {
+  const context = createInMemoryTransactionContext();
+  const unitOfWork = new InMemoryUnitOfWork(context);
+
+  return {
+    context,
+    accounts: new AccountsRepository(unitOfWork.table()),
+    appointments: new AppointmentsRepository(unitOfWork.table()),
+    sessions: new SessionsRepository(unitOfWork.table()),
+    settings: new SettingsRepository(unitOfWork.table()),
+    otpChallenges: new OtpChallengesRepository(unitOfWork.table()),
+    services: new ServicesRepository(unitOfWork.table()),
+    workers: new WorkersRepository(unitOfWork.table()),
+  };
+}
+
+// Next can evaluate the DI graph separately for each route. Share process-local
+// repositories, while each graph keeps its own controllers and transaction errors.
+const storageKey = Symbol.for("rails.inMemoryRepositories");
+const runtime = globalThis as typeof globalThis & {
+  [storageKey]?: ReturnType<typeof createInMemoryRepositories>;
+};
 
 export function createRepositoriesModule() {
   const repositoriesModule = createModule();
-  const unitOfWork = new InMemoryUnitOfWork();
+  const storage = runtime[storageKey] ??= createInMemoryRepositories();
 
-  repositoriesModule.bind(DI_SYMBOLS.IUnitOfWork).toValue(unitOfWork);
+  repositoriesModule
+    .bind(DI_SYMBOLS.IUnitOfWork)
+    .toValue(new InMemoryUnitOfWork(storage.context));
   repositoriesModule
     .bind(DI_SYMBOLS.IAccountsRepository)
-    .toValue(new AccountsRepository(unitOfWork.table()));
+    .toValue(storage.accounts);
   repositoriesModule
     .bind(DI_SYMBOLS.IAppointmentsRepository)
-    .toValue(new AppointmentsRepository(unitOfWork.table()));
+    .toValue(storage.appointments);
   repositoriesModule
     .bind(DI_SYMBOLS.ISessionsRepository)
-    .toValue(new SessionsRepository(unitOfWork.table()));
+    .toValue(storage.sessions);
   repositoriesModule
     .bind(DI_SYMBOLS.ISettingsRepository)
-    .toValue(new SettingsRepository(unitOfWork.table()));
+    .toValue(storage.settings);
   repositoriesModule
     .bind(DI_SYMBOLS.IOtpChallengesRepository)
-    .toValue(new OtpChallengesRepository(unitOfWork.table()));
+    .toValue(storage.otpChallenges);
   repositoriesModule
     .bind(DI_SYMBOLS.IServicesRepository)
-    .toValue(new ServicesRepository(unitOfWork.table()));
+    .toValue(storage.services);
   repositoriesModule
     .bind(DI_SYMBOLS.IWorkersRepository)
-    .toValue(new WorkersRepository(unitOfWork.table()));
+    .toValue(storage.workers);
 
   return repositoriesModule;
 }

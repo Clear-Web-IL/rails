@@ -1,35 +1,49 @@
-import { connection } from "next/server";
+import { cookies } from "next/headers";
 
+import { sessionCookieName } from "@/app/api/_lib/session";
 import { getInjection } from "@/di/container";
+import { AuthenticationError } from "@/src/entities/errors/common";
+import { calendarDateInTimeZone } from "@/src/entities/models/zoned-time";
+
+import { BookingForm } from "./_booking/booking-form";
 
 export default async function HomePage() {
-  await connection();
-  const health = await getInjection("IGetHealthController")();
-  const catalog = await getInjection("IGetServicesController")();
-  const staff = await getInjection("IGetWorkersController")();
+  const sessionId = (await cookies()).get(sessionCookieName)?.value;
+  const principal = sessionId
+    ? getInjection("IGetPrincipalController")(sessionId).catch((error: unknown) => {
+        if (error instanceof AuthenticationError) return null;
+        throw error;
+      })
+    : null;
+  const [health, catalog, staff, settings, caller] = await Promise.all([
+    getInjection("IGetHealthController")(),
+    getInjection("IGetServicesController")(),
+    getInjection("IGetWorkersController")(),
+    getInjection("IGetSettingsUseCase")(),
+    principal,
+  ]);
 
   return (
     <main>
       <h1>Rails</h1>
-      <p>Clean Architecture skeleton for the appointment booking product.</p>
+      <h2>Book an appointment</h2>
+      <p>Time zone: {catalog.timeZone}</p>
+      <BookingForm
+        services={catalog.services.map(({ id, names, durationMinutes, price }) => ({
+          id,
+          names,
+          durationMinutes,
+          price,
+        }))}
+        workers={staff.workers.map(({ id, names, serviceIds }) => ({ id, names, serviceIds }))}
+        timeZone={catalog.timeZone}
+        workerMode={settings.workerMode}
+        today={calendarDateInTimeZone(Date.parse(health.checkedAt), catalog.timeZone)}
+        signedIn={caller !== null}
+      />
       <p>
         Health: {health.status} at {health.checkedAt}
       </p>
-      <p>Time zone: {catalog.timeZone}</p>
-      <h2>Services</h2>
-      <ul>
-        {catalog.services.map((service) => (
-          <li key={service.id}>
-            {service.names.en} · {service.durationMinutes} min · {service.price}
-          </li>
-        ))}
-      </ul>
-      <h2>Workers</h2>
-      <ul>
-        {staff.workers.map((worker) => (
-          <li key={worker.id}>{worker.names.en}</li>
-        ))}
-      </ul>
     </main>
   );
 }

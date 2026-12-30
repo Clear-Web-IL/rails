@@ -19,6 +19,11 @@ import { OtpConsumerService } from "@/src/infrastructure/services/otp-consumer.s
 import { OtpDeliveryService } from "@/src/infrastructure/services/otp-delivery.service";
 import { OtpService } from "@/src/infrastructure/services/otp.service";
 import { PasswordHasherService } from "@/src/infrastructure/services/password-hasher.service";
+import {
+  getPrincipalController,
+  signInController,
+  signOutController,
+} from "@/src/interface-adapters/controllers/auth/session.controller";
 import { transactional } from "@/di/transactional";
 import { DI_SYMBOLS } from "@/di/types";
 
@@ -155,6 +160,16 @@ export function createAuthModule() {
       DI_SYMBOLS.IWorkersRepository,
       DI_SYMBOLS.IClockService,
     ]);
+
+  authModule
+    .bind(DI_SYMBOLS.ISignInController)
+    .toHigherOrderFunction(signInController, [DI_SYMBOLS.ISignInUseCase]);
+  authModule
+    .bind(DI_SYMBOLS.ISignOutController)
+    .toHigherOrderFunction(signOutController, [DI_SYMBOLS.ISignOutUseCase]);
+  authModule
+    .bind(DI_SYMBOLS.IGetPrincipalController)
+    .toHigherOrderFunction(getPrincipalController, [DI_SYMBOLS.IGetPrincipalUseCase]);
 
   return authModule;
 }

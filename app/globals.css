@@ -14,3 +14,38 @@ main {
   margin: 4rem auto;
   padding: 0 1.5rem;
 }
+
+.booking-form,
+.booking-form fieldset,
+.booking-form label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.booking-form {
+  max-width: 24rem;
+}
+
+.booking-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.booking-form input,
+.booking-form select,
+button {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  font: inherit;
+}
+
+.booking-form input,
+.booking-form select {
+  width: 100%;
+}
+
+.booking-form button {
+  justify-self: start;
+}

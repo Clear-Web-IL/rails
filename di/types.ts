@@ -46,6 +46,16 @@ import type { IGetWorkerUseCase } from "@/src/application/use-cases/workers/get-
 import type { IGetWorkersUseCase } from "@/src/application/use-cases/workers/get-workers.use-case";
 import type { IReplaceWorkerHoursUseCase } from "@/src/application/use-cases/workers/replace-worker-hours.use-case";
 import type { IUpdateWorkerUseCase } from "@/src/application/use-cases/workers/update-worker.use-case";
+import type {
+  ICreateAppointmentController,
+  IGetAppointmentController,
+} from "@/src/interface-adapters/controllers/appointments/appointments.controller";
+import type { IGetAvailabilityController } from "@/src/interface-adapters/controllers/appointments/get-availability.controller";
+import type {
+  IGetPrincipalController,
+  ISignInController,
+  ISignOutController,
+} from "@/src/interface-adapters/controllers/auth/session.controller";
 import type { IGetHealthController } from "@/src/interface-adapters/controllers/health/get-health.controller";
 import type { IGetServicesController } from "@/src/interface-adapters/controllers/services/get-services.controller";
 import type { IGetWorkersController } from "@/src/interface-adapters/controllers/workers/get-workers.controller";
@@ -82,8 +92,11 @@ export const DI_SYMBOLS = {
   IGetSettingsUseCase: Symbol.for("IGetSettingsUseCase"),
   IUpdateSettingsUseCase: Symbol.for("IUpdateSettingsUseCase"),
   IGetAvailabilityUseCase: Symbol.for("IGetAvailabilityUseCase"),
+  IGetAvailabilityController: Symbol.for("IGetAvailabilityController"),
   ICreateAppointmentUseCase: Symbol.for("ICreateAppointmentUseCase"),
+  ICreateAppointmentController: Symbol.for("ICreateAppointmentController"),
   IGetAppointmentUseCase: Symbol.for("IGetAppointmentUseCase"),
+  IGetAppointmentController: Symbol.for("IGetAppointmentController"),
   IListAppointmentsUseCase: Symbol.for("IListAppointmentsUseCase"),
   ICancelAppointmentUseCase: Symbol.for("ICancelAppointmentUseCase"),
   IRescheduleAppointmentUseCase: Symbol.for("IRescheduleAppointmentUseCase"),
@@ -94,6 +107,9 @@ export const DI_SYMBOLS = {
   ISignOutUseCase: Symbol.for("ISignOutUseCase"),
   IRequestOtpUseCase: Symbol.for("IRequestOtpUseCase"),
   IGetPrincipalUseCase: Symbol.for("IGetPrincipalUseCase"),
+  ISignInController: Symbol.for("ISignInController"),
+  ISignOutController: Symbol.for("ISignOutController"),
+  IGetPrincipalController: Symbol.for("IGetPrincipalController"),
   IGetAccountUseCase: Symbol.for("IGetAccountUseCase"),
   IListAccountsUseCase: Symbol.for("IListAccountsUseCase"),
   IUpdateAccountUseCase: Symbol.for("IUpdateAccountUseCase"),
@@ -136,8 +152,11 @@ export interface DI_RETURN_TYPES {
   IGetSettingsUseCase: IGetSettingsUseCase;
   IUpdateSettingsUseCase: IUpdateSettingsUseCase;
   IGetAvailabilityUseCase: IGetAvailabilityUseCase;
+  IGetAvailabilityController: IGetAvailabilityController;
   ICreateAppointmentUseCase: ICreateAppointmentUseCase;
+  ICreateAppointmentController: ICreateAppointmentController;
   IGetAppointmentUseCase: IGetAppointmentUseCase;
+  IGetAppointmentController: IGetAppointmentController;
   IListAppointmentsUseCase: IListAppointmentsUseCase;
   ICancelAppointmentUseCase: ICancelAppointmentUseCase;
   IRescheduleAppointmentUseCase: IRescheduleAppointmentUseCase;
@@ -148,6 +167,9 @@ export interface DI_RETURN_TYPES {
   ISignOutUseCase: ISignOutUseCase;
   IRequestOtpUseCase: IRequestOtpUseCase;
   IGetPrincipalUseCase: IGetPrincipalUseCase;
+  ISignInController: ISignInController;
+  ISignOutController: ISignOutController;
+  IGetPrincipalController: IGetPrincipalController;
   IGetAccountUseCase: IGetAccountUseCase;
   IListAccountsUseCase: IListAccountsUseCase;
   IUpdateAccountUseCase: IUpdateAccountUseCase;

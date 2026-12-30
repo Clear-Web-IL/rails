@@ -12,8 +12,12 @@ type Participant = {
 
 type Transaction = { participants: Participant[]; open: boolean };
 
+export function createInMemoryTransactionContext() {
+  return new AsyncLocalStorage<Transaction>();
+}
+
 export class InMemoryUnitOfWork implements IUnitOfWork {
-  private readonly scope = new AsyncLocalStorage<Transaction>();
+  constructor(private readonly scope = createInMemoryTransactionContext()) {}
 
   async run<T>(work: () => Promise<T>): Promise<T> {
     if (this.scope.getStore()?.open) {

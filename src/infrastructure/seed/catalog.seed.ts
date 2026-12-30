@@ -51,8 +51,8 @@ export const seededWorkers: Worker[] = [
   }),
 ];
 
-const seedPasswordHash =
-  "964a3ce1bf9be8de2ac79344a3acfc43:5ab7b05916ffd7b4c111641b61b727538f33f1eabc67eac17dd7d1a426000602";
+// Keep worker links intact without seeding a valid password hash.
+const lockedPasswordHash = "!disabled";
 
 export const seededAccounts: Account[] = [
   accountSchema.parse({
@@ -60,7 +60,7 @@ export const seededAccounts: Account[] = [
     email: "noa@example.test",
     phone: "",
     displayName: "Noa",
-    passwordHash: seedPasswordHash,
+    passwordHash: lockedPasswordHash,
     guest: false,
     roles: ["worker"],
     createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
@@ -70,7 +70,7 @@ export const seededAccounts: Account[] = [
     email: "omar@example.test",
     phone: "",
     displayName: "Omar",
-    passwordHash: seedPasswordHash,
+    passwordHash: lockedPasswordHash,
     guest: false,
     roles: ["worker", "administrator"],
     createdAt: Date.parse("2027-01-01T00:00:00.000Z"),
