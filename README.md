@@ -91,3 +91,18 @@ npm run check
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Who maintains the checks?
+
+RAILS maintainers decide which changes are acceptable, approve exceptions
+and merge contributions. Keep the rules and their tests here so anyone can
+run `npm run check` without an agent or a GAL installation.
+
+| If this happens | Where to fix it |
+| --- | --- |
+| An API route skips its controller and lint passes | RAILS owns the ESLint rule and regression test. |
+| An agent runs the wrong project command | RAILS owns the repository configuration, the command it selects and the GAL version it uses. |
+| The command fails but a supported, enabled hook loses the error | GAL maintains the CLI and agent hooks. Report a minimal reproduction to GAL. |
+
+An agent can help a contributor fix a failed check. It cannot approve a
+change on behalf of the maintainers.
